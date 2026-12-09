@@ -42,6 +42,8 @@ Enter a name for your custom UI. This will be used to name your .package files w
 #### Section 2:
 Select a preset (Light, Colourful or Dark) and a main accent colour. These will be used to generate a colour palette for your UI, and you can change them as many times as you want.
 
+If you have already made a UI, you can use the ‘Import Colour Selections (.txt)’ button to load the Colour_Selections.txt from that UI and automatically reapply the same colours — handy for rebuilding your UI after the tool or Base UI is updated.
+
 #### Section 3:
 This step is optional, but if you want more control over specific parts of the UI you can click the ‘Show Detailed Controls’ button to see additional colours that you can edit. There is also an Opacity control at the bottom.
 
@@ -73,7 +75,7 @@ Please note that once ‘Create UI’ is clicked, the tool will freeze while it 
 When the tool is finished running, you will see a folder with your UI name on it inside Cloud UI Recolour Tool > Creations. This contains:
 
 - {Your UI Name}_CloudUIv1.3.0.package: Your main UI mod, this can go straight into your Mods folder (either Packages or Overrides is fine).
-- Colour_Selections.txt: A reference file with the colours you chose for the UI so you can re-create it later or send to someone else.
+- Colour_Selections.txt: A file with the preset and colours you chose for the UI. Keep it safe — you can import it back into the tool (Section 2) to re-create the same UI later, or send it to someone else.
 - A folder called Non English Logo Packages (if you checked the Generate language logos checkbox): If your game is not in English, locate the file with your language code on the end and put it in your Mods folder
 - A folder called Patches (if you checked the ‘Generate patches’ checkbox): Locate the patches you want in your game and copy the package files into your Overrides folder. Please check the Read me.txt files for each mod before installing - some patches have special instructions, and some patches require the original mod for the patch to work. Information and links to the original mod is included in the Read me file. Not all patches are compatible with each other!
 

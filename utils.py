@@ -230,3 +230,19 @@ def save_choices(choices, location):
     with open(location / "Colour_Selections.txt", "w") as f:
         for k, v in choices.items():
             print(f"{k}: {v}", file=f)
+
+# Read input choices back from a Colour_Selections.txt file
+# Lines are "Key: value"; blank lines, comments and lines without a
+# colon are skipped so files from older/newer tool versions still load
+def parse_colour_selections(text):
+    choices = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key = key.strip()
+        value = value.strip()
+        if key and value:
+            choices[key] = value
+    return choices
