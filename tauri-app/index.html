@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud UI Recolour Tool v1.0.0</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <span class="plumbob" aria-hidden="true"></span>
+      <h1>Cloud UI Recolour Tool</h1>
+      <span class="version">v1.0.0</span>
+    </header>
+
+    <main class="layout">
+      <section class="controls" aria-label="Controls">
+        <fieldset>
+          <legend>1. UI Name</legend>
+          <p class="hint">Enter a name for your custom UI. This will be used to name your exported packages.</p>
+          <input id="ui-name" type="text" value="My Custom UI" />
+        </fieldset>
+
+        <fieldset>
+          <legend>2. Customise UI</legend>
+          <p class="hint">Choose the main colour and overall theme of the UI.</p>
+          <div class="preset-row">
+            <span id="preset-label">Colour Preset:</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="preset-label">
+              <button type="button" data-preset="Light" role="radio">Light</button>
+              <button type="button" data-preset="Colourful" role="radio">Colourful</button>
+              <button type="button" data-preset="Dark" role="radio">Dark</button>
+            </div>
+          </div>
+          <div class="colour-row main-accent-row">
+            <label for="main-accent-hex">Main Accent Colour:</label>
+            <input id="main-accent-hex" class="hex-input" type="text" spellcheck="false" />
+            <button type="button" id="main-accent-swatch" class="swatch" title="Edit"></button>
+            <button type="button" id="main-accent-edit">Edit</button>
+            <input id="main-accent-picker" class="hidden-picker" type="color" />
+          </div>
+          <p class="hint">Already made a UI? Import its Colour_Selections.txt to reapply the same colours.</p>
+          <button type="button" id="import-btn" class="wide">Import Colour Selections (.txt)</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>3. Detailed Customisation (Optional)</legend>
+          <p class="hint">Fine-tune individual colours and the opacity here or skip to use preset defaults.</p>
+          <button type="button" id="toggle-detailed" class="wide" aria-expanded="false">Show Detailed Controls ▶</button>
+          <div id="detailed" hidden>
+            <div id="colour-rows"></div>
+            <div class="colour-row opacity-row">
+              <label for="opacity-number">Opacity</label>
+              <input id="opacity-slider" type="range" min="0" max="1" step="0.01" />
+              <input id="opacity-number" class="opacity-input" type="text" inputmode="decimal" spellcheck="false" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Inkscape</legend>
+          <p class="hint" id="inkscape-status">Checking for Inkscape…</p>
+          <div class="inkscape-row">
+            <input id="inkscape-path" type="text" spellcheck="false" placeholder="Path to Inkscape" />
+            <button type="button" id="inkscape-browse">Browse...</button>
+            <button type="button" id="inkscape-continue">Continue</button>
+          </div>
+          <p class="hint">If you have not yet installed Inkscape you can download it from:
+            <a href="#" id="inkscape-link">https://inkscape.org/release/</a>
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend>4. Run</legend>
+          <p class="hint">Generate a preview from your current selections</p>
+          <button type="button" id="preview-btn" class="wide">✨ Show Preview ✨</button>
+          <p class="hint">Build the UI mod from your current selections</p>
+          <label class="check"><input type="checkbox" id="include-logos" checked /> Generate language logos</label>
+          <label class="check"><input type="checkbox" id="include-patches" checked /> Generate patches</label>
+          <label class="check"><input type="checkbox" id="delete-processing" checked /> Delete processing files</label>
+          <button type="button" id="create-btn" class="wide primary">✨ Create UI ✨</button>
+          <p class="hint" id="run-note">Note: generating the files can take a while. Progress is shown below and a message will pop up once the UI packages have been generated.</p>
+          <div id="progress" hidden>
+            <div class="progress-track"><div id="progress-bar"></div></div>
+            <p class="hint" id="progress-text"></p>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="preview-panel" aria-label="Preview">
+        <div class="preview-title">Preview</div>
+        <div id="preview" class="preview">
+          <p class="preview-placeholder">Click 'Show Preview' to see what the UI will look like</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="modal-backdrop" hidden>
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modal-title">
+        <h2 id="modal-title"></h2>
+        <p id="modal-body"></p>
+        <button type="button" id="modal-ok" class="primary">OK</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

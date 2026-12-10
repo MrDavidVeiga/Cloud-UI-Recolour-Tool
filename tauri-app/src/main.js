@@ -1,0 +1,651 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+
+// Default colour presets (same values as the Python tool)
+const DEFAULT_COLOURS = {
+  "Main Font": { Light: "#545354", Colourful: "#545354", Dark: "#ebebeb" },
+  "Darkest Accent": { Light: "#b179ff", Colourful: "#b179ff", Dark: "#b179ff" },
+  "Dark Accent": { Light: "#c398ff", Colourful: "#c398ff", Dark: "#c398ff" },
+  "Main Accent": { Light: "#dbb6ff", Colourful: "#d4b6ff", Dark: "#d4b6ff" },
+  "Light Accent": { Light: "#e7d6ff", Colourful: "#e7d6ff", Dark: "#e7d6ff" },
+  "Background Light": { Light: "#e7d6ff", Colourful: "#e7d6ff", Dark: "#333333" },
+  "Background Dark": { Light: "#d4b6ff", Colourful: "#d4b6ff", Dark: "#333333" },
+  "HUD Background 1": { Light: "#f2f2f2", Colourful: "#c398ff", Dark: "#1a1a1a" },
+  "HUD Background 2": { Light: "#f9f9f9", Colourful: "#e7d6ff", Dark: "#1a1a1a" },
+  "HUD Accent Light": { Light: "#ffffff", Colourful: "#f7f0ff", Dark: "#333333" },
+  "HUD Accent Dark": { Light: "#b3b3b3", Colourful: "#c398ff", Dark: "#000000" },
+  "MISC": { Light: "#cccccc", Colourful: "#c398ff", Dark: "#000000" },
+  "Opacity": { Light: "0.75", Colourful: "0.80", Dark: "0.85" },
+};
+
+const COLOUR_KEYS = Object.keys(DEFAULT_COLOURS).filter((k) => k !== "Opacity");
+const PRESETS = ["Light", "Colourful", "Dark"];
+
+const state = {
+  preset: "Light",
+  colours: {},
+  opacity: DEFAULT_COLOURS["Opacity"]["Light"],
+  inkscapePath: "",
+  baseUiExists: false,
+  previewSvg: null,
+  generating: false,
+};
+for (const key of COLOUR_KEYS) state.colours[key] = DEFAULT_COLOURS[key]["Light"];
+
+const $ = (id) => document.getElementById(id);
+const colourInputs = {};
+const colourSwatches = {};
+
+// ---------- Colour helpers (ported from utils.py) ----------
+
+function hexToRgbString(hex) {
+  const h = hex.replace(/^#/, "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgb(${r},${g},${b})`;
+}
+
+// Python colorsys.rgb_to_hls / hls_to_rgb equivalents
+function rgbToHls(r, g, b) {
+  const maxc = Math.max(r, g, b);
+  const minc = Math.min(r, g, b);
+  const sumc = maxc + minc;
+  const rangec = maxc - minc;
+  const l = sumc / 2;
+  if (minc === maxc) return [0, l, 0];
+  let s;
+  if (l <= 0.5) s = rangec / sumc;
+  else s = rangec / (2 - sumc);
+  const rc = (maxc - r) / rangec;
+  const gc = (maxc - g) / rangec;
+  const bc = (maxc - b) / rangec;
+  let h;
+  if (r === maxc) h = bc - gc;
+  else if (g === maxc) h = 2 + rc - bc;
+  else h = 4 + gc - rc;
+  h = ((h / 6) % 1 + 1) % 1;
+  return [h, l, s];
+}
+
+function hlsToRgb(h, l, s) {
+  const m2 = l <= 0.5 ? l * (1 + s) : l + s - l * s;
+  const m1 = 2 * l - m2;
+  if (s === 0) return [l, l, l];
+  const hue = (m1v, m2v, huev) => {
+    huev = ((huev % 1) + 1) % 1;
+    if (huev < 1 / 6) return m1v + (m2v - m1v) * huev * 6;
+    if (huev < 1 / 2) return m2v;
+    if (huev < 2 / 3) return m1v + (m2v - m1v) * (2 / 3 - huev) * 6;
+    return m1v;
+  };
+  return [hue(m1, m2, h + 1 / 3), hue(m1, m2, h), hue(m1, m2, h - 1 / 3)];
+}
+
+function parseHex(hex) {
+  const h = hex.replace(/^#/, "");
+  return [
+    parseInt(h.slice(0, 2), 16) / 255,
+    parseInt(h.slice(2, 4), 16) / 255,
+    parseInt(h.slice(4, 6), 16) / 255,
+  ];
+}
+
+function toHex(r, g, b) {
+  const part = (v) => Math.trunc(v * 255).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+function generateShades(inputHex) {
+  const [r, g, b] = parseHex(inputHex);
+  const [h, lOrig, s] = rgbToHls(r, g, b);
+  const lLight = Math.min(lOrig + 0.1, 1);
+  const lDark = Math.max(0, lOrig - 0.1);
+  const lDarkest = Math.max(0, lOrig - 0.2);
+  const light = hlsToRgb(h, lLight, s);
+  const dark = hlsToRgb(h, lDark, s);
+  const darkest = hlsToRgb(h, lDarkest, s);
+  return [toHex(...light), inputHex, toHex(...dark), toHex(...darkest)];
+}
+
+function lightenHex50(hex) {
+  const [r, g, b] = parseHex(hex);
+  let [h, l, s] = rgbToHls(r, g, b);
+  l = Math.min(l + (1 - l) * 0.5, 1);
+  return toHex(...hlsToRgb(h, l, s));
+}
+
+// Update detailed shades from the main accent (ported from gui.py update_shades)
+function updateShades(hexCode, preset) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hexCode)) return;
+  const shades = generateShades(hexCode);
+  const labels = ["Light Accent", "Main Accent", "Dark Accent", "Darkest Accent"];
+  labels.forEach((label, i) => setColour(label, shades[i], false));
+
+  if (preset !== "Dark") {
+    setColour("Background Dark", shades[1], false);
+    setColour("Background Light", shades[0], false);
+  }
+  if (preset === "Colourful") {
+    setColour("HUD Background 1", shades[0], false);
+    setColour("HUD Background 2", shades[0], false);
+    setColour("HUD Accent Light", lightenHex50(shades[0]), false);
+    setColour("HUD Accent Dark", shades[2], false);
+    setColour("MISC", shades[0], false);
+  }
+  schedulePreview();
+}
+
+// ---------- Replacement map (preview; mirrors the Rust backend map) ----------
+
+function previewReplacements() {
+  const c = state.colours;
+  const opacity = state.opacity;
+  return [
+    ["#435c17", c["Darkest Accent"]],
+    ["#618422", c["Dark Accent"]],
+    ["#ff80b2", c["Dark Accent"]],
+    ["rgb(255,128,178)", hexToRgbString(c["Dark Accent"])],
+    ["#7fad2d", c["Main Accent"]],
+    ["rgb(127,173,45)", hexToRgbString(c["Main Accent"])],
+    ["#9acd3f", c["Light Accent"]],
+    ["rgb(154,205,63)", hexToRgbString(c["Light Accent"])],
+    ["#353535", c["Background Light"]],
+    ["#333333", c["Background Dark"]],
+    ["rgb(51,51,51)", hexToRgbString(c["Background Dark"])],
+    ["#111111", c["HUD Background 1"]],
+    ["#222222", c["HUD Background 2"]],
+    ["rgb(34,34,34)", hexToRgbString(c["HUD Background 2"])],
+    ["#171717", c["HUD Accent Light"]],
+    ["rgb(23,23,23)", hexToRgbString(c["HUD Accent Light"])],
+    ["#444444", c["HUD Accent Dark"]],
+    ["rgb(68,68,68)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#5c5c5c", c["MISC"]],
+    ["#cccccc", c["MISC"]],
+    ["rgb(204,204,204)", hexToRgbString(c["MISC"])],
+    ["#ebebeb", c["Main Font"]],
+    ["rgb(235,235,235)", hexToRgbString(c["Main Font"])],
+    ["#545354", c["Main Font"]],
+    ["opacity:0.801", `opacity:${opacity}`, true],
+    ["opacity:0.80", `opacity:${opacity}`, true],
+    ["opacity:0.75", `opacity:${opacity}`, true],
+    ["opacity:0.8", `opacity:${opacity}`, true],
+  ];
+}
+
+// Single-pass replacement so a chosen colour equal to another source
+// colour is not replaced again.
+function applyReplacements(text, replacements) {
+  const lower = text.toLowerCase();
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    let matched = null;
+    for (const [pattern, value, digitBoundary] of replacements) {
+      if (lower.startsWith(pattern, i)) {
+        if (digitBoundary) {
+          const next = text[i + pattern.length];
+          if (next !== undefined && next >= "0" && next <= "9") continue;
+        }
+        matched = [pattern, value];
+        break;
+      }
+    }
+    if (matched) {
+      out += matched[1];
+      i += matched[0].length;
+    } else {
+      out += text[i];
+      i += 1;
+    }
+  }
+  return out;
+}
+
+// ---------- Modal (messagebox equivalent) ----------
+
+function showMessage(title, body) {
+  $("modal-title").textContent = title;
+  $("modal-body").textContent = body;
+  $("modal-backdrop").hidden = false;
+  $("modal-ok").focus();
+}
+$("modal-ok").addEventListener("click", () => { $("modal-backdrop").hidden = true; });
+
+// ---------- Colour rows ----------
+
+function setColour(key, value, updatePreview = true) {
+  state.colours[key] = value;
+  if (colourInputs[key]) colourInputs[key].value = value;
+  if (colourSwatches[key]) colourSwatches[key].style.background = value;
+  if (key === "Main Accent") {
+    $("main-accent-hex").value = value;
+    $("main-accent-swatch").style.background = value;
+  }
+  if (updatePreview) schedulePreview();
+}
+
+function buildColourRows() {
+  const container = $("colour-rows");
+  for (const key of COLOUR_KEYS) {
+    const row = document.createElement("div");
+    row.className = "colour-row";
+
+    const label = document.createElement("label");
+    label.textContent = key;
+    label.htmlFor = `hex-${key}`;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = `hex-${key}`;
+    input.className = "hex-input";
+    input.spellcheck = false;
+    input.value = state.colours[key];
+
+    const swatch = document.createElement("button");
+    swatch.type = "button";
+    swatch.className = "swatch";
+    swatch.title = "Edit";
+    swatch.style.background = state.colours[key];
+
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit";
+
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.className = "hidden-picker";
+    picker.value = state.colours[key];
+
+    const openPicker = () => {
+      if (/^#[0-9a-fA-F]{6}$/.test(state.colours[key])) picker.value = state.colours[key];
+      picker.click();
+    };
+    swatch.addEventListener("click", openPicker);
+    edit.addEventListener("click", openPicker);
+    picker.addEventListener("input", () => setColour(key, picker.value));
+
+    input.addEventListener("input", () => {
+      let val = input.value;
+      if (val && !val.startsWith("#")) val = "#" + val;
+      if (/^#[0-9a-fA-F]{0,6}$/.test(val) || val === "") {
+        input.value = val;
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val);
+      } else {
+        input.value = state.colours[key];
+      }
+    });
+    input.addEventListener("blur", () => {
+      let val = input.value;
+      if (val && !val.startsWith("#")) val = "#" + val;
+      input.value = val;
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val);
+    });
+
+    colourInputs[key] = input;
+    colourSwatches[key] = swatch;
+    row.append(label, input, swatch, edit, picker);
+    container.appendChild(row);
+  }
+}
+
+// ---------- Presets ----------
+
+function applyPreset(preset) {
+  state.preset = preset;
+  document.querySelectorAll(".segmented button").forEach((btn) => {
+    btn.setAttribute("aria-checked", btn.dataset.preset === preset ? "true" : "false");
+  });
+  for (const key of COLOUR_KEYS) setColour(key, DEFAULT_COLOURS[key][preset], false);
+  setOpacity(DEFAULT_COLOURS["Opacity"][preset], false);
+  updateShades($("main-accent-hex").value, preset);
+  schedulePreview();
+}
+
+function setPresetRadioOnly(preset) {
+  state.preset = preset;
+  document.querySelectorAll(".segmented button").forEach((btn) => {
+    btn.setAttribute("aria-checked", btn.dataset.preset === preset ? "true" : "false");
+  });
+}
+
+document.querySelectorAll(".segmented button").forEach((btn) => {
+  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+});
+
+// ---------- Main accent (basic control) ----------
+
+function wireMainAccent() {
+  const input = $("main-accent-hex");
+  const swatch = $("main-accent-swatch");
+  const picker = $("main-accent-picker");
+  input.value = state.colours["Main Accent"];
+  swatch.style.background = state.colours["Main Accent"];
+
+  const openPicker = () => {
+    if (/^#[0-9a-fA-F]{6}$/.test(input.value)) picker.value = input.value;
+    picker.click();
+  };
+  swatch.addEventListener("click", openPicker);
+  $("main-accent-edit").addEventListener("click", openPicker);
+  picker.addEventListener("input", () => {
+    input.value = picker.value;
+    swatch.style.background = picker.value;
+    updateShades(picker.value, state.preset);
+  });
+
+  input.addEventListener("input", () => {
+    let val = input.value;
+    if (val && !val.startsWith("#")) val = "#" + val;
+    if (/^#[0-9a-fA-F]{0,6}$/.test(val) || val === "") {
+      input.value = val;
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        swatch.style.background = val;
+        updateShades(val, state.preset);
+      }
+    }
+  });
+  input.addEventListener("blur", () => {
+    let val = input.value;
+    if (val && !val.startsWith("#")) val = "#" + val;
+    input.value = val;
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      swatch.style.background = val;
+      updateShades(val, state.preset);
+    }
+  });
+}
+
+// ---------- Opacity (slider + typed input, synced both ways) ----------
+
+function setOpacity(value, updatePreview = true) {
+  state.opacity = String(value);
+  const num = parseFloat(value);
+  if (!Number.isNaN(num)) $("opacity-slider").value = String(Math.min(1, Math.max(0, num)));
+  $("opacity-number").value = String(value);
+  if (updatePreview) schedulePreview();
+}
+
+function wireOpacity() {
+  const slider = $("opacity-slider");
+  const number = $("opacity-number");
+  slider.value = state.opacity;
+  number.value = state.opacity;
+
+  slider.addEventListener("input", () => {
+    const val = parseFloat(slider.value).toFixed(2);
+    state.opacity = val;
+    number.value = val;
+    schedulePreview();
+  });
+
+  number.addEventListener("input", () => {
+    const val = number.value.trim();
+    if (val === "") return;
+    const num = parseFloat(val);
+    if (!Number.isNaN(num) && num >= 0 && num <= 1 && /^-?\d*\.?\d*$/.test(val)) {
+      state.opacity = val;
+      slider.value = String(num);
+      schedulePreview();
+    }
+  });
+
+  number.addEventListener("blur", () => {
+    const num = parseFloat(number.value);
+    if (Number.isNaN(num)) {
+      number.value = state.opacity;
+      return;
+    }
+    const clamped = Math.min(1, Math.max(0, num));
+    setOpacity(String(clamped));
+  });
+}
+
+// ---------- Detailed toggle ----------
+
+$("toggle-detailed").addEventListener("click", () => {
+  const detailed = $("detailed");
+  const show = detailed.hidden;
+  detailed.hidden = !show;
+  $("toggle-detailed").textContent = show ? "Hide Detailed Controls ▼" : "Show Detailed Controls ▶";
+  $("toggle-detailed").setAttribute("aria-expanded", show ? "true" : "false");
+});
+
+// ---------- Validation (ported from validate_all_inputs) ----------
+
+function validateAllInputs() {
+  const invalid = [];
+  for (const key of COLOUR_KEYS) {
+    const val = (colourInputs[key]?.value ?? state.colours[key]).trim();
+    if (val === "") invalid.push(`${key} (cannot be blank)`);
+    else if (!/^#[0-9a-fA-F]{6}$/.test(val)) invalid.push(`${key} (invalid hex code)`);
+  }
+  const opacityVal = $("opacity-number").value.trim();
+  if (opacityVal === "" || Number.isNaN(parseFloat(opacityVal)) || parseFloat(opacityVal) < 0 || parseFloat(opacityVal) > 1) {
+    invalid.push("Opacity (must be a number between 0 and 1)");
+  }
+  const uiName = $("ui-name").value.trim();
+  const invalidChars = '<>:"/\\|?*';
+  if ([...uiName].some((ch) => invalidChars.includes(ch))) {
+    invalid.push(`UI Name (contains invalid characters: ${invalidChars})`);
+  }
+  if (invalid.length) {
+    showMessage("Invalid Input", "Please fix the following field(s):\n\n" + invalid.join("\n"));
+    return false;
+  }
+  return true;
+}
+
+// ---------- Preview (real UI_Preview.svg, recoloured live) ----------
+
+let previewTimer = null;
+function schedulePreview() {
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 150);
+}
+
+async function ensurePreviewLoaded() {
+  if (state.previewSvg !== null) return true;
+  try {
+    state.previewSvg = await invoke("load_preview_svg");
+    return true;
+  } catch (e) {
+    $("preview").innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "preview-placeholder";
+    p.textContent = `Failed to load preview.\nCheck that UI_Preview.svg is in the same folder as Cloud UI Recolour Tool.exe\n${e}`;
+    $("preview").appendChild(p);
+    return false;
+  }
+}
+
+async function renderPreview() {
+  if (!(await ensurePreviewLoaded())) return;
+  const recoloured = applyReplacements(state.previewSvg, previewReplacements());
+  const preview = $("preview");
+  preview.innerHTML = recoloured.replace(/<script[\s\S]*?<\/script>/gi, "");
+}
+
+$("preview-btn").addEventListener("click", async () => {
+  if (!validateAllInputs()) return;
+  state.previewSvg = null;
+  await renderPreview();
+});
+
+// ---------- Import Colour_Selections.txt ----------
+
+$("import-btn").addEventListener("click", async () => {
+  const path = await open({
+    title: "Import Colour Selections",
+    multiple: false,
+    filters: [
+      { name: "Text files", extensions: ["txt"] },
+      { name: "All files", extensions: ["*"] },
+    ],
+  });
+  if (!path) return;
+
+  let result;
+  try {
+    result = await invoke("import_colours", { path });
+  } catch (e) {
+    showMessage("Import failed", `Could not read the selected file.\n\n${e}`);
+    return;
+  }
+
+  if (!result.applied.length) {
+    showMessage(
+      "Import failed",
+      "No recognisable colour selections were found in that file.\nPlease choose a Colour_Selections.txt generated by this tool."
+    );
+    return;
+  }
+
+  for (const [key, value] of Object.entries(result.values)) {
+    if (key === "Opacity") setOpacity(value, false);
+    else setColour(key, value, false);
+  }
+  if (result.preset) setPresetRadioOnly(result.preset);
+  schedulePreview();
+
+  let message = "Your saved colours have been applied.";
+  if (result.detected_preset) {
+    message += `\n\nPreset detected from the imported colours: ${result.detected_preset}`;
+  }
+  if (result.ignored.length) message += "\n\nIgnored (not used by this version): " + result.ignored.join(", ");
+  if (result.invalid.length) message += "\n\nSkipped (invalid value): " + result.invalid.join(", ");
+  showMessage("Import complete", message);
+});
+
+// ---------- Inkscape ----------
+
+function updateInkscapeStatus() {
+  const status = $("inkscape-status");
+  if (state.inkscapePath) {
+    status.textContent = `Inkscape found: ${state.inkscapePath}`;
+    $("inkscape-path").value = state.inkscapePath;
+  } else {
+    status.textContent = "Unable to locate Inkscape. You can manually search for it by clicking the 'Browse...' button.";
+  }
+}
+
+$("inkscape-browse").addEventListener("click", async () => {
+  const path = await open({
+    title: "Locate Inkscape",
+    multiple: false,
+    filters: [
+      { name: "Executable Files", extensions: ["exe"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+  });
+  if (path) $("inkscape-path").value = path;
+});
+
+$("inkscape-continue").addEventListener("click", async () => {
+  const path = $("inkscape-path").value.trim();
+  try {
+    state.inkscapePath = await invoke("set_inkscape_path", { path });
+    updateInkscapeStatus();
+    showMessage("Inkscape", "Valid Inkscape location found and saved for later use.");
+  } catch (e) {
+    showMessage("Invalid Entry", "The path entered is not a valid Inkscape executable.");
+  }
+});
+
+$("inkscape-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  invoke("open_url", { url: "https://inkscape.org/release/" }).catch(() => {});
+});
+
+// ---------- Create UI ----------
+
+$("create-btn").addEventListener("click", async () => {
+  if (state.generating) return;
+  if (!validateAllInputs()) return;
+  if (!state.baseUiExists) {
+    showMessage(
+      "Missing Base UI",
+      "Base UI folder was not found. Please ensure the Base UI folder is in the same folder as Cloud UI Recolour Tool.exe"
+    );
+    return;
+  }
+  if (!state.inkscapePath) {
+    showMessage(
+      "Inkscape Path Required",
+      "Unable to locate Inkscape. Please set a valid Inkscape path in the Inkscape section above."
+    );
+    return;
+  }
+
+  const colours = {};
+  for (const key of COLOUR_KEYS) colours[key] = colourInputs[key].value.trim();
+  colours["Opacity"] = $("opacity-number").value.trim();
+
+  state.generating = true;
+  $("create-btn").disabled = true;
+  $("progress").hidden = false;
+  $("progress-bar").style.width = "0%";
+  $("progress-text").textContent = "Starting…";
+
+  try {
+    await invoke("generate_ui", {
+      request: {
+        ui_name: $("ui-name").value,
+        preset: state.preset,
+        colours,
+        inkscape_path: state.inkscapePath,
+        run_logos: $("include-logos").checked,
+        run_patches: $("include-patches").checked,
+        delete_processing: $("delete-processing").checked,
+      },
+    });
+  } catch (e) {
+    state.generating = false;
+    $("create-btn").disabled = false;
+    showMessage("Error", String(e));
+  }
+});
+
+async function wireGenerateEvents() {
+  await listen("generate-progress", (event) => {
+    const { percent, message } = event.payload;
+    $("progress-bar").style.width = `${percent}%`;
+    $("progress-text").textContent = message;
+  });
+  await listen("generate-done", (event) => {
+    state.generating = false;
+    $("create-btn").disabled = false;
+    $("progress-bar").style.width = "100%";
+    $("progress-text").textContent = "Done!";
+    showMessage("Done!", event.payload.message);
+  });
+  await listen("generate-error", (event) => {
+    state.generating = false;
+    $("create-btn").disabled = false;
+    $("progress-text").textContent = "Failed.";
+    showMessage("Error", event.payload.message);
+  });
+}
+
+// ---------- Init ----------
+
+async function init() {
+  buildColourRows();
+  wireMainAccent();
+  wireOpacity();
+  setPresetRadioOnly(state.preset);
+  await wireGenerateEvents();
+
+  try {
+    const status = await invoke("app_status");
+    state.inkscapePath = status.inkscape_path || "";
+    state.baseUiExists = status.base_ui_exists;
+  } catch (e) {
+    state.inkscapePath = "";
+  }
+  updateInkscapeStatus();
+  renderPreview();
+}
+
+init();

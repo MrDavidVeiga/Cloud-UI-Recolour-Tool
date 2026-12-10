@@ -1,0 +1,1 @@
+{"$schema":"../gen/schemas/desktop-schema.json","description":"Default permissions for the Cloud UI Recolour Tool main window","identifier":"default","permissions":["core:default","dialog:default","core:event:default"],"windows":["main"]}
