@@ -178,9 +178,11 @@ def colour_extractor(preset_val):
     # recoded to #353535 in the Base UI so they can be told apart from
     # Background Dark (#333333), and MISC elements that were #111111
     # were recoded to #5c5c5c so they can be told apart from HUD
-    # Background 1 (#111111). Main Font is not mapped in SVGs, and
-    # fixed colours such as #000000, #ffffff, #ebebeb and #141414 are
-    # left untouched.
+    # Background 1 (#111111). The Main Font source colour in SVGs is
+    # #ebebeb, so it converts to #545354 in Light/Colourful and stays
+    # #ebebeb in Dark; #545354 itself is only mapped in the preview.
+    # Fixed colours such as #000000, #ffffff and #141414 are left
+    # untouched.
     replacements_svg = {
         "#435c17": accent_darker,
         "#618422": accent_dark,
@@ -203,6 +205,8 @@ def colour_extractor(preset_val):
         "#5c5c5c": misc,
         "#cccccc": misc, # residual MISC colour
         "rgb\\(204,204,204\\)": hex_to_rgb_string(misc),
+        "#ebebeb": font_main, # Main Font
+        "rgb\\(235,235,235\\)": hex_to_rgb_string(font_main), # Main Font
         # Longest first with a digit boundary, otherwise 0.801 is
         # matched as 0.80/0.8 and ends up as e.g. opacity:0.8551
         "opacity:0\\.801(?![0-9])": "opacity:" + opacity,
@@ -230,7 +234,7 @@ def colour_extractor(preset_val):
         replacements_layout["0xff545355"] = font_main.replace("#", "0xff")
     
 
-    # Keep font SVG only for preview - it might break the other SVGs
+    # The preview also maps #545354 (its recoded text) to Main Font
     replacements_svg_preview = replacements_svg.copy()
     replacements_svg_preview["#545354"] = font_main
 
