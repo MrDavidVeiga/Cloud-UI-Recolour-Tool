@@ -33,7 +33,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -63,13 +63,13 @@
      id="g1"
      style="display:inline">
     <circle
-       style="display:none;opacity:1;fill:#ffd5e5;stroke:#ffd5e5;stroke-width:1.93174;stroke-linecap:round;stroke-linejoin:round"
+       style="display:none;opacity:1;fill:#9acd3f;stroke:#9acd3f;stroke-width:1.93174;stroke-linecap:round;stroke-linejoin:round"
        id="path1"
        cx="15.666627"
        cy="76.006401"
        r="13.184259" />
     <circle
-       style="display:none;opacity:0.5;fill:#ffffff;stroke:#ffd5e5;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+       style="display:none;opacity:0.5;fill:#171717;stroke:#9acd3f;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
        id="path1-1"
        cx="76.028008"
        cy="15.962021"
