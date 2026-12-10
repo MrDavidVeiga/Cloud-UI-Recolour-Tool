@@ -1,0 +1,85 @@
+name: Build Tauri
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [tauri-ui]
+    paths:
+      - "tauri-app/**"
+      - ".github/workflows/build-tauri.yml"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-x64
+          - os: ubuntu-22.04
+            label: linux-x64
+          - os: macos-14
+            label: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        working-directory: tauri-app
+        run: npm install
+
+      - name: Generate icons from PinkPlumbob.ico
+        working-directory: tauri-app
+        run: npx tauri icon ../PinkPlumbob.ico
+
+      - name: Build
+        working-directory: tauri-app
+        run: npx tauri build --no-bundle
+
+      - name: Assemble package (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $out = "package/Cloud UI Recolour Tool"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool.exe" "$out/Cloud UI Recolour Tool.exe"
+          Copy-Item -Recurse "Base UI" "$out/Base UI"
+          Copy-Item "UI_Preview.svg", "PinkPlumbob.ico", "README.md", "LICENSE", "Credits - For Sharing.txt" $out
+          Compress-Archive -Path $out -DestinationPath "Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip"
+
+      - name: Assemble package (Linux)
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          out="package/Cloud UI Recolour Tool"
+          mkdir -p "$out"
+          cp "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool" "$out/Cloud UI Recolour Tool"
+          cp -r "Base UI" "$out/Base UI"
+          cp "UI_Preview.svg" "PinkPlumbob.ico" "README.md" "LICENSE" "Credits - For Sharing.txt" "$out/"
+          cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip" "Cloud UI Recolour Tool"
+
+      - name: Assemble package (macOS)
+        if: matrix.os == 'macos-14'
+        run: |
+          out="package/Cloud UI Recolour Tool"
+          mkdir -p "$out"
+          cp "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool" "$out/Cloud UI Recolour Tool"
+          cp -r "Base UI" "$out/Base UI"
+          cp "UI_Preview.svg" "PinkPlumbob.ico" "README.md" "LICENSE" "Credits - For Sharing.txt" "$out/"
+          cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip" "Cloud UI Recolour Tool"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}
+          path: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip
