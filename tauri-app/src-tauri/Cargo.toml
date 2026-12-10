@@ -1,0 +1,22 @@
+[package]
+name = "cloud-ui-recolour-tool"
+version = "1.0.0"
+edition = "2021"
+default-run = "cloud-ui-recolour-tool"
+
+[[bin]]
+name = "cloud-ui-recolour-tool"
+path = "src/main.rs"
+
+[lib]
+name = "cloud_ui_recolour_tool_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"

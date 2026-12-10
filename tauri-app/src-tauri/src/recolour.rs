@@ -1,0 +1,620 @@
+// Package generation flow, ported from recolour.py (main UI,
+// language logos and compatibility patches) plus the Inkscape
+// export helpers from utils.py.
+
+use crate::colours::{apply_replacements, Replacement};
+use crate::dbpf::{create_dbpf_package, read_resources};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::Instant;
+
+pub struct GenerateRequest {
+    pub ui_name: String,
+    pub preset: String,
+    pub colours: BTreeMap<String, String>,
+    pub inkscape_path: String,
+    pub run_logos: bool,
+    pub run_patches: bool,
+    pub delete_processing: bool,
+}
+
+pub struct GenerateOutcome {
+    pub ui_folder: PathBuf,
+    pub elapsed_str: String,
+    pub warnings: Vec<String>,
+}
+
+fn collect_by_extension(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                collect_by_extension(&path, extension, out);
+            } else if path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case(extension))
+                .unwrap_or(false)
+            {
+                out.push(path);
+            }
+        }
+    }
+}
+
+fn find_files(dir: &Path, extension: &str) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    collect_by_extension(dir, extension, &mut files);
+    files.sort();
+    files
+}
+
+fn has_part(path: &Path, part: &str) -> bool {
+    path.components()
+        .any(|c| c.as_os_str().to_string_lossy() == part)
+}
+
+fn recolour_file(
+    input: &Path,
+    replacements: &[Replacement],
+    output: &Path,
+) -> Result<(), String> {
+    let contents = fs::read_to_string(input)
+        .map_err(|e| format!("Could not read {}: {e}", input.display()))?;
+    let recoloured = apply_replacements(&contents, replacements);
+    fs::write(output, recoloured)
+        .map_err(|e| format!("Could not write {}: {e}", output.display()))
+}
+
+/// Export PNG from SVG with Inkscape (utils.py export_png).
+pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) {
+    let mut command = Command::new(inkscape_path);
+    command
+        .arg(input)
+        .arg("--export-type=png")
+        .arg(format!("--export-filename={}", output.display()))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let _ = command.status();
+}
+
+fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)]) {
+    if pairs.is_empty() {
+        return;
+    }
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .min(pairs.len());
+    let chunk_size = pairs.len().div_ceil(threads);
+    std::thread::scope(|scope| {
+        for chunk in pairs.chunks(chunk_size) {
+            scope.spawn(move || {
+                for (input, output) in chunk {
+                    export_png(inkscape_path, input, output);
+                }
+            });
+        }
+    });
+}
+
+/// Width and height of a PNG image (utils.py get_png_dimensions).
+fn get_png_dimensions(path: &Path) -> Result<(u32, u32), String> {
+    let data = fs::read(path).map_err(|e| format!("Could not read {}: {e}", path.display()))?;
+    if data.len() < 24 || &data[8..12] != b"\x00\x00\x00\x0d" || &data[12..16] != b"IHDR" {
+        return Err(format!("Invalid PNG: {}", path.display()));
+    }
+    let width = u32::from_be_bytes(data[16..20].try_into().unwrap());
+    let height = u32::from_be_bytes(data[20..24].try_into().unwrap());
+    Ok((width, height))
+}
+
+/// Save colour choices to Colour_Selections.txt (utils.py save_choices).
+fn save_choices(
+    preset: &str,
+    colours: &BTreeMap<String, String>,
+    location: &Path,
+) -> Result<(), String> {
+    let order = [
+        "Main Font",
+        "Darkest Accent",
+        "Dark Accent",
+        "Main Accent",
+        "Light Accent",
+        "Background Light",
+        "Background Dark",
+        "HUD Background 1",
+        "HUD Background 2",
+        "HUD Accent Light",
+        "HUD Accent Dark",
+        "MISC",
+        "Opacity",
+    ];
+    let mut text = format!("Preset: {preset}\n");
+    for key in order {
+        if let Some(value) = colours.get(key) {
+            text.push_str(&format!("{key}: {value}\n"));
+        }
+    }
+    fs::write(location.join("Colour_Selections.txt"), text)
+        .map_err(|e| format!("Could not save Colour_Selections.txt: {e}"))
+}
+
+pub fn run_recolour(
+    base_path: &Path,
+    exe_dir: &Path,
+    request: &GenerateRequest,
+    replacements_svg: &[Replacement],
+    replacements_layout: &[Replacement],
+    progress: &mut dyn FnMut(u32, &str),
+    log: &mut dyn FnMut(&str),
+) -> Result<GenerateOutcome, String> {
+    log("# ----- Starting recolour script ----- #");
+    let start = Instant::now();
+    let mut warnings: Vec<String> = Vec::new();
+
+    let input_path = base_path.join("Base UI");
+    let ui_folder = base_path.join("Creations").join(&request.ui_name);
+    let processing_folder = ui_folder.join("Processing");
+    let svg_path = processing_folder.join("SVG Files");
+    let output_path = processing_folder.join("Output Files");
+    let language_logos = processing_folder.join("Language Logos");
+    let language_custom_svg = language_logos.join("SVG Custom Replacements");
+    let language_english_svg = language_logos.join("SVG English Replacements");
+    let language_png = language_logos.join("PNG");
+    let logo_packages = ui_folder.join("Non English Logo Packages");
+    let patches_input = input_path.join("Patches");
+    let patches_processing = processing_folder.join("Patches");
+    let patches_output = ui_folder.join("Patches");
+
+    if ui_folder.is_dir() {
+        fs::remove_dir_all(&ui_folder)
+            .map_err(|e| format!("Could not remove {}: {e}", ui_folder.display()))?;
+    }
+    for folder in [
+        &ui_folder,
+        &processing_folder,
+        &svg_path,
+        &output_path,
+        &language_logos,
+        &language_custom_svg,
+        &language_english_svg,
+        &language_png,
+        &patches_processing,
+    ] {
+        fs::create_dir_all(folder)
+            .map_err(|e| format!("Could not create {}: {e}", folder.display()))?;
+    }
+
+    log("- Saving Colour_Selections.txt");
+    save_choices(&request.preset, &request.colours, &ui_folder)?;
+
+    // ----- Main UI -----
+    progress(5, "Recolouring main UI…");
+    log("# ----- Running main UI section ----- #");
+    let mut text_files = find_files(&input_path, "xml");
+    text_files.extend(find_files(&input_path, "stbl"));
+    let layout_files: Vec<PathBuf> = find_files(&input_path, "layout")
+        .into_iter()
+        .filter(|f| !has_part(f, "Logos - All languages") && !has_part(f, "Patches"))
+        .collect();
+    let svg_files: Vec<PathBuf> = find_files(&input_path, "svg")
+        .into_iter()
+        .filter(|f| !has_part(f, "Logos - All languages") && !has_part(f, "Patches"))
+        .collect();
+
+    log("- Loading base UI version number");
+    let version_path = input_path.join("CLOUD UI VERSION.txt");
+    let cloud_ui_version = if version_path.is_file() {
+        fs::read_to_string(&version_path)
+            .map(|t| t.trim().to_string())
+            .unwrap_or_default()
+    } else {
+        log("Version file not found");
+        String::new()
+    };
+
+    log("- Copying .xml and .stbl files");
+    for file in &text_files {
+        let dest = output_path.join(file.file_name().unwrap());
+        let copy = if !dest.exists() {
+            true
+        } else {
+            let src_time = fs::metadata(file).and_then(|m| m.modified()).ok();
+            let dest_time = fs::metadata(&dest).and_then(|m| m.modified()).ok();
+            src_time > dest_time
+        };
+        if copy {
+            fs::copy(file, &dest)
+                .map_err(|e| format!("Could not copy {}: {e}", file.display()))?;
+        }
+    }
+
+    log("- Recolouring .layout files");
+    for layout in &layout_files {
+        recolour_file(
+            layout,
+            replacements_layout,
+            &output_path.join(layout.file_name().unwrap()),
+        )?;
+    }
+
+    log("- Recolouring .svg files");
+    for svg in &svg_files {
+        recolour_file(svg, replacements_svg, &svg_path.join(svg.file_name().unwrap()))?;
+    }
+
+    progress(20, "Exporting .png files…");
+    log("- Exporting .png files");
+    let processed_svgs = find_files(&svg_path, "svg");
+    let pairs: Vec<(PathBuf, PathBuf)> = processed_svgs
+        .iter()
+        .map(|svg| {
+            (
+                svg.clone(),
+                output_path.join(svg.with_extension("png").file_name().unwrap()),
+            )
+        })
+        .collect();
+    export_pngs_parallel(&request.inkscape_path, &pairs);
+
+    // Occasionally an export from svg to png can fail; retry missing ones.
+    let input_stems: Vec<String> = processed_svgs
+        .iter()
+        .filter_map(|f| f.file_stem().map(|s| s.to_string_lossy().into_owned()))
+        .collect();
+    let output_stems = |output_path: &Path| -> Vec<String> {
+        find_files(output_path, "png")
+            .iter()
+            .filter(|f| !has_part(f, "Language Logos"))
+            .filter_map(|f| f.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .collect()
+    };
+    let existing = output_stems(&output_path);
+    for filename in &input_stems {
+        if !existing.contains(filename) {
+            log(&format!(
+                "- Error exporting {filename} from .svg to .png. Attempting to re-export."
+            ));
+            export_png(
+                &request.inkscape_path,
+                &svg_path.join(format!("{filename}.svg")),
+                &output_path.join(format!("{filename}.png")),
+            );
+        }
+    }
+    let existing = output_stems(&output_path);
+    let missing: Vec<&String> = input_stems
+        .iter()
+        .filter(|name| !existing.contains(name))
+        .collect();
+    if !missing.is_empty() {
+        let missing_str = missing
+            .iter()
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        warnings.push(format!("Missing files:\n{missing_str}"));
+    } else {
+        log("- No missing output files identified");
+    }
+
+    progress(45, "Generating UI .package file…");
+    log("- Generating UI .package file");
+    let resource_data = read_resources(&output_path);
+    let output_package = ui_folder.join(format!(
+        "{}_CloudUI{}.package",
+        request.ui_name.replace(' ', ""),
+        cloud_ui_version
+    ));
+    if let Err(e) = create_dbpf_package(&output_package, &resource_data, exe_dir, log) {
+        log(&format!("\n!!! An error occurred during package creation: {e}"));
+        warnings.push(format!("An error occurred during package creation: {e}"));
+    }
+
+    // ----- Language logos -----
+    if request.run_logos {
+        progress(55, "Generating language logos…");
+        log("# ----- Running language logos section ----- #");
+        fs::create_dir_all(&logo_packages)
+            .map_err(|e| format!("Could not create {}: {e}", logo_packages.display()))?;
+
+        let logos_root = input_path
+            .join("Loading Screen - Startup")
+            .join("Logos - All languages");
+        let custom_replacements = logos_root.join("Non English Replacements");
+        let english_replacements = logos_root.join("English Replacements");
+        let svg_files_custom = find_files(&custom_replacements, "svg");
+        let english_pngs = find_files(&english_replacements, "png");
+        let english_templates: Vec<PathBuf> = fs::read_dir(&logos_root)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| {
+                        p.extension()
+                            .and_then(|e| e.to_str())
+                            .map(|e| e.eq_ignore_ascii_case("svg"))
+                            .unwrap_or(false)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        log("- Recolouring english replacement language logos");
+        for svg in &english_templates {
+            recolour_file(
+                svg,
+                replacements_svg,
+                &language_english_svg.join(svg.file_name().unwrap()),
+            )?;
+        }
+        log("- Exporting to .png");
+        let template_svgs = find_files(&language_english_svg, "svg");
+        let pairs: Vec<(PathBuf, PathBuf)> = template_svgs
+            .iter()
+            .map(|svg| (svg.clone(), svg.with_extension("png")))
+            .collect();
+        export_pngs_parallel(&request.inkscape_path, &pairs);
+
+        log("- Recolouring english language logos");
+        for original_logo in &english_pngs {
+            if let Ok((w, h)) = get_png_dimensions(original_logo) {
+                let match_path = language_english_svg.join(format!("Logo_{w}x{h}.png"));
+                if match_path.exists() {
+                    let _ = fs::copy(&match_path, language_png.join(original_logo.file_name().unwrap()));
+                }
+            }
+        }
+
+        log("- Recolouring custom language logos");
+        for svg in &svg_files_custom {
+            recolour_file(
+                svg,
+                replacements_svg,
+                &language_custom_svg.join(svg.file_name().unwrap()),
+            )?;
+        }
+        log("- Exporting custom language logos to .png");
+        let custom_svgs = find_files(&language_custom_svg, "svg");
+        let pairs: Vec<(PathBuf, PathBuf)> = custom_svgs
+            .iter()
+            .map(|svg| {
+                (
+                    svg.clone(),
+                    language_png.join(svg.with_extension("png").file_name().unwrap()),
+                )
+            })
+            .collect();
+        export_pngs_parallel(&request.inkscape_path, &pairs);
+
+        log("- Generating language logo .package files");
+        let mut language_codes: Vec<String> = Vec::new();
+        for file in find_files(&language_png, "png") {
+            if let Some(code) = language_code(&file) {
+                if !language_codes.contains(&code) {
+                    language_codes.push(code);
+                }
+            }
+        }
+        language_codes.sort();
+        for lang_code in &language_codes {
+            let images: Vec<PathBuf> = fs::read_dir(&language_png)
+                .map(|entries| {
+                    entries
+                        .flatten()
+                        .map(|e| e.path())
+                        .filter(|p| {
+                            p.is_file()
+                                && p.file_name()
+                                    .map(|n| n.to_string_lossy().contains(lang_code.as_str()))
+                                    .unwrap_or(false)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let temp = processing_folder.join("temp");
+            fs::create_dir_all(&temp)
+                .map_err(|e| format!("Could not create {}: {e}", temp.display()))?;
+            for image in &images {
+                let _ = fs::copy(image, temp.join(image.file_name().unwrap()));
+            }
+            let resource_data = read_resources(&temp);
+            let output_package = logo_packages.join(format!(
+                "{}_languageLogos_{}.package",
+                request.ui_name.replace(' ', ""),
+                lang_code
+            ));
+            if let Err(e) = create_dbpf_package(&output_package, &resource_data, exe_dir, log) {
+                log(&format!("\n!!! An error occurred during package creation: {e}"));
+                warnings.push(format!("An error occurred during package creation: {e}"));
+            }
+            let _ = fs::remove_dir_all(&temp);
+        }
+    }
+
+    // ----- Compatibility patches -----
+    if request.run_patches {
+        progress(80, "Generating patches…");
+        log("# ----- Running compatibility patches section ----- #");
+        fs::create_dir_all(&patches_output)
+            .map_err(|e| format!("Could not create {}: {e}", patches_output.display()))?;
+
+        let mut available_patches: Vec<PathBuf> = fs::read_dir(&patches_input)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.is_dir())
+                    .collect()
+            })
+            .unwrap_or_default();
+        available_patches.sort();
+
+        for patch in &available_patches {
+            let folder_name = patch.file_name().unwrap().to_string_lossy().into_owned();
+            log(&format!("- Creating patch for: {folder_name}"));
+            let folder_processing = patches_processing.join(&folder_name);
+            let folder_output = patches_output.join(&folder_name);
+            fs::create_dir_all(&folder_processing)
+                .map_err(|e| format!("Could not create {}: {e}", folder_processing.display()))?;
+            fs::create_dir_all(&folder_output)
+                .map_err(|e| format!("Could not create {}: {e}", folder_output.display()))?;
+
+            log("- Copying readme file if it exists");
+            let patch_readme = patch.join("Read me.txt");
+            if patch_readme.exists() {
+                let _ = fs::copy(&patch_readme, folder_output.join("Read me.txt"));
+            }
+
+            log("- Copying other files if they exist, e.g. not .svg or .layout");
+            if let Ok(entries) = fs::read_dir(patch) {
+                for entry in entries.flatten() {
+                    let file = entry.path();
+                    let extension = file
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    if file.is_file()
+                        && extension != "svg"
+                        && extension != "layout"
+                        && file.file_name().map(|n| n != "Read me.txt").unwrap_or(false)
+                    {
+                        let _ = fs::copy(&file, folder_processing.join(file.file_name().unwrap()));
+                    }
+                }
+            }
+
+            log("- Recolouring .layout files");
+            let patch_layouts: Vec<PathBuf> = fs::read_dir(patch)
+                .map(|entries| {
+                    entries
+                        .flatten()
+                        .map(|e| e.path())
+                        .filter(|p| {
+                            p.extension()
+                                .and_then(|e| e.to_str())
+                                .map(|e| e.eq_ignore_ascii_case("layout"))
+                                .unwrap_or(false)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            for layout in &patch_layouts {
+                recolour_file(
+                    layout,
+                    replacements_layout,
+                    &folder_processing.join(layout.file_name().unwrap()),
+                )?;
+            }
+
+            log("- Recolouring and exporting .svg files");
+            let patch_svgs: Vec<PathBuf> = fs::read_dir(patch)
+                .map(|entries| {
+                    entries
+                        .flatten()
+                        .map(|e| e.path())
+                        .filter(|p| {
+                            p.extension()
+                                .and_then(|e| e.to_str())
+                                .map(|e| e.eq_ignore_ascii_case("svg"))
+                                .unwrap_or(false)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            for svg in &patch_svgs {
+                let patch_svg_path = folder_processing.join(svg.file_name().unwrap());
+                recolour_file(svg, replacements_svg, &patch_svg_path)?;
+                export_png(
+                    &request.inkscape_path,
+                    &patch_svg_path,
+                    &patch_svg_path.with_extension("png"),
+                );
+                let _ = fs::remove_file(&patch_svg_path);
+            }
+
+            log("- Generate patch .package");
+            let resource_data = read_resources(&folder_processing);
+            let output_package = folder_output.join(format!(
+                "addon_{}_{}.package",
+                request.ui_name.replace(' ', ""),
+                folder_name.replace(' ', "")
+            ));
+            if let Err(e) = create_dbpf_package(&output_package, &resource_data, exe_dir, log) {
+                log(&format!("\n!!! An error occurred during package creation: {e}"));
+                warnings.push(format!("An error occurred during package creation: {e}"));
+            }
+        }
+    }
+
+    log("# ----- Export(s) completed ----- #");
+    if request.delete_processing {
+        let _ = fs::remove_dir_all(&processing_folder);
+    }
+
+    let elapsed = start.elapsed().as_secs();
+    let (minutes, seconds) = (elapsed / 60, elapsed % 60);
+    let elapsed_str = if minutes >= 1 {
+        format!("{minutes} min {seconds} sec")
+    } else {
+        format!("{seconds} sec")
+    };
+    progress(100, "Done!");
+
+    Ok(GenerateOutcome {
+        ui_folder,
+        elapsed_str,
+        warnings,
+    })
+}
+
+/// Language code from a logo filename: _([a-z]{2}_[a-z]{2})%%+IMAG.png
+fn language_code(file: &Path) -> Option<String> {
+    let name = file.file_name()?.to_str()?.to_lowercase();
+    let suffix = "%%+imag.png";
+    if !name.ends_with(suffix) {
+        return None;
+    }
+    let stem = &name[..name.len() - suffix.len()];
+    let bytes = stem.as_bytes();
+    if bytes.len() < 6 {
+        return None;
+    }
+    let code = &stem[stem.len() - 5..];
+    let code_bytes = code.as_bytes();
+    if stem.as_bytes()[stem.len() - 6] == b'_'
+        && code_bytes[0].is_ascii_lowercase()
+        && code_bytes[1].is_ascii_lowercase()
+        && code_bytes[2] == b'_'
+        && code_bytes[3].is_ascii_lowercase()
+        && code_bytes[4].is_ascii_lowercase()
+    {
+        Some(code.to_string())
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn language_codes() {
+        assert_eq!(
+            language_code(Path::new("S3_1_2_3_logo_de_de%%+IMAG.png")),
+            Some("de_de".to_string())
+        );
+        assert_eq!(language_code(Path::new("logo.png")), None);
+    }
+}

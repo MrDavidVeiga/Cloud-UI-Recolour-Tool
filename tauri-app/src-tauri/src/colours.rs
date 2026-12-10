@@ -1,0 +1,389 @@
+// Colour presets, replacement maps and Colour_Selections.txt handling.
+// Ported from gui.py (default_colours, colour_extractor) and utils.py
+// (parse_colour_selections, infer_preset, recolour_files, invert_hex,
+// hex_to_rgb_string).
+
+use std::collections::BTreeMap;
+
+pub const PRESETS: [&str; 3] = ["Light", "Colourful", "Dark"];
+
+pub const COLOUR_KEYS: [&str; 12] = [
+    "Main Font",
+    "Darkest Accent",
+    "Dark Accent",
+    "Main Accent",
+    "Light Accent",
+    "Background Light",
+    "Background Dark",
+    "HUD Background 1",
+    "HUD Background 2",
+    "HUD Accent Light",
+    "HUD Accent Dark",
+    "MISC",
+];
+
+pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'static str>> {
+    let mut map = BTreeMap::new();
+    let mut add = |key: &'static str, light: &'static str, colourful: &'static str, dark: &'static str| {
+        let mut presets = BTreeMap::new();
+        presets.insert("Light", light);
+        presets.insert("Colourful", colourful);
+        presets.insert("Dark", dark);
+        map.insert(key, presets);
+    };
+    add("Main Font", "#545354", "#545354", "#ebebeb");
+    add("Darkest Accent", "#b179ff", "#b179ff", "#b179ff");
+    add("Dark Accent", "#c398ff", "#c398ff", "#c398ff");
+    add("Main Accent", "#dbb6ff", "#d4b6ff", "#d4b6ff");
+    add("Light Accent", "#e7d6ff", "#e7d6ff", "#e7d6ff");
+    add("Background Light", "#e7d6ff", "#e7d6ff", "#333333");
+    add("Background Dark", "#d4b6ff", "#d4b6ff", "#333333");
+    add("HUD Background 1", "#f2f2f2", "#c398ff", "#1a1a1a");
+    add("HUD Background 2", "#f9f9f9", "#e7d6ff", "#1a1a1a");
+    add("HUD Accent Light", "#ffffff", "#f7f0ff", "#333333");
+    add("HUD Accent Dark", "#b3b3b3", "#c398ff", "#000000");
+    add("MISC", "#cccccc", "#c398ff", "#000000");
+    add("Opacity", "0.75", "0.80", "0.85");
+    map
+}
+
+pub fn hex_to_rgb_string(hex_color: &str) -> String {
+    let h = hex_color.trim_start_matches('#');
+    let r = u8::from_str_radix(&h[0..2], 16).unwrap_or(0);
+    let g = u8::from_str_radix(&h[2..4], 16).unwrap_or(0);
+    let b = u8::from_str_radix(&h[4..6], 16).unwrap_or(0);
+    format!("rgb({r},{g},{b})")
+}
+
+pub fn invert_hex(hex_color: &str) -> String {
+    let h = hex_color.trim_start_matches('#');
+    let r = u8::from_str_radix(&h[0..2], 16).unwrap_or(0);
+    let g = u8::from_str_radix(&h[2..4], 16).unwrap_or(0);
+    let b = u8::from_str_radix(&h[4..6], 16).unwrap_or(0);
+    format!("#{:02x}{:02x}{:02x}", 255 - r, 255 - g, 255 - b)
+}
+
+/// One replacement: (source pattern, replacement, require non-digit after match).
+pub type Replacement = (String, String, bool);
+
+fn rep(pattern: &str, value: &str) -> Replacement {
+    (pattern.to_string(), value.to_string(), false)
+}
+
+/// SVG replacements. Source colours are the ones used in the current
+/// Base UI: a dark interface with a green accent scale. The greys are
+/// standardised across roles (e.g. #444444 is the static button colour),
+/// so they intentionally change in block. Background Light elements were
+/// recoded to #353535 in the Base UI so they can be told apart from
+/// Background Dark (#333333), and MISC elements that were #111111 were
+/// recoded to #5c5c5c so they can be told apart from HUD Background 1
+/// (#111111). #ebebeb is the Main Font colour in the SVGs, so it
+/// converts to the chosen Main Font (#545354 in Light/Colourful).
+pub fn replacements_svg(colours: &BTreeMap<String, String>) -> Vec<Replacement> {
+    let get = |key: &str| colours.get(key).cloned().unwrap_or_default();
+    let opacity = get("Opacity");
+    vec![
+        rep("#435c17", &get("Darkest Accent")),
+        rep("#618422", &get("Dark Accent")),
+        rep("#ff80b2", &get("Dark Accent")), // residual flood colour
+        rep("rgb(255,128,178)", &hex_to_rgb_string(&get("Dark Accent"))),
+        rep("#7fad2d", &get("Main Accent")),
+        rep("rgb(127,173,45)", &hex_to_rgb_string(&get("Main Accent"))),
+        rep("#9acd3f", &get("Light Accent")),
+        rep("rgb(154,205,63)", &hex_to_rgb_string(&get("Light Accent"))),
+        rep("#353535", &get("Background Light")),
+        rep("#333333", &get("Background Dark")),
+        rep("rgb(51,51,51)", &hex_to_rgb_string(&get("Background Dark"))),
+        rep("#111111", &get("HUD Background 1")),
+        rep("#222222", &get("HUD Background 2")),
+        rep("rgb(34,34,34)", &hex_to_rgb_string(&get("HUD Background 2"))),
+        rep("#171717", &get("HUD Accent Light")),
+        rep("rgb(23,23,23)", &hex_to_rgb_string(&get("HUD Accent Light"))),
+        rep("#444444", &get("HUD Accent Dark")), // static buttons
+        rep("rgb(68,68,68)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("#5c5c5c", &get("MISC")),
+        rep("#cccccc", &get("MISC")), // residual MISC colour
+        rep("rgb(204,204,204)", &hex_to_rgb_string(&get("MISC"))),
+        rep("#ebebeb", &get("Main Font")),
+        rep("rgb(235,235,235)", &hex_to_rgb_string(&get("Main Font"))),
+        // Longest first with a digit boundary, otherwise 0.801 is
+        // matched as 0.80/0.8 and ends up as e.g. opacity:0.8551
+        ("opacity:0.801".to_string(), format!("opacity:{opacity}"), true),
+        ("opacity:0.80".to_string(), format!("opacity:{opacity}"), true),
+        ("opacity:0.75".to_string(), format!("opacity:{opacity}"), true),
+        ("opacity:0.8".to_string(), format!("opacity:{opacity}"), true),
+    ]
+}
+
+/// Preview replacements: SVG map plus #545354 -> Main Font
+/// (kept preview-only, as in the Python tool).
+pub fn replacements_svg_preview(colours: &BTreeMap<String, String>) -> Vec<Replacement> {
+    let mut replacements = replacements_svg(colours);
+    let font_main = colours.get("Main Font").cloned().unwrap_or_default();
+    replacements.push(rep("#545354", &font_main));
+    replacements
+}
+
+pub fn replacements_layout(
+    preset: &str,
+    colours: &BTreeMap<String, String>,
+) -> Vec<Replacement> {
+    let get = |key: &str| colours.get(key).cloned().unwrap_or_default();
+    let layout_value = |key: &str| get(key).replace('#', "0xff");
+    let font_main = get("Main Font");
+    // Pie menu highlighted text: Main Font in Light/Colourful,
+    // inverse of Main Font in Dark.
+    let pie = if preset == "Dark" {
+        invert_hex(&font_main).replace('#', "0xff")
+    } else {
+        font_main.replace('#', "0xff")
+    };
+    vec![
+        rep("0xffff5599", &layout_value("Darkest Accent")),
+        rep("0xffff80b2", &layout_value("Dark Accent")),
+        rep("0xffffaacc", &layout_value("Main Accent")),
+        rep("0xffffd5e5", &layout_value("Light Accent")),
+        rep("0xff545354", &layout_value("Main Font")), // text colour
+        rep("0xfffaf7f9", &layout_value("HUD Background 1")), // divider colours
+        rep("0xffcccccc", &layout_value("MISC")), // table alternate row colour
+        rep("0xff545355", &pie),
+    ]
+}
+
+/// Replace in a single pass, so a chosen colour that happens to equal
+/// another source colour is not replaced again by a later pattern.
+/// Matching is case-insensitive, like the Python re.IGNORECASE version.
+pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
+    let bytes = text.as_bytes();
+    let lower: Vec<u8> = bytes.iter().map(|b| b.to_ascii_lowercase()).collect();
+    let patterns: Vec<(Vec<u8>, &str, bool)> = replacements
+        .iter()
+        .map(|(pattern, value, boundary)| {
+            (
+                pattern.bytes().map(|b| b.to_ascii_lowercase()).collect(),
+                value.as_str(),
+                *boundary,
+            )
+        })
+        .collect();
+
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let mut matched: Option<(&[u8], &str)> = None;
+        for (pattern, value, digit_boundary) in &patterns {
+            if lower[i..].starts_with(pattern) {
+                if *digit_boundary {
+                    if let Some(next) = bytes.get(i + pattern.len()) {
+                        if next.is_ascii_digit() {
+                            continue;
+                        }
+                    }
+                }
+                matched = Some((pattern.as_slice(), value));
+                break;
+            }
+        }
+        if let Some((pattern, value)) = matched {
+            out.extend_from_slice(value.as_bytes());
+            i += pattern.len();
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Read Colour_Selections.txt choices back. Lines are "Key: value";
+/// blank lines, comments and lines without a colon are skipped so
+/// files from older/newer tool versions still load.
+pub fn parse_colour_selections(text: &str) -> Vec<(String, String)> {
+    let mut choices = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') || !line.contains(':') {
+            continue;
+        }
+        let (key, value) = line.split_once(':').unwrap();
+        let key = key.trim();
+        let value = value.trim();
+        if !key.is_empty() && !value.is_empty() {
+            choices.push((key.to_string(), value.to_string()));
+        }
+    }
+    choices
+}
+
+#[derive(PartialEq)]
+enum Normalised {
+    Number(f64),
+    Text(String),
+}
+
+fn normalise(value: &str) -> Normalised {
+    let value = value.trim().to_lowercase();
+    if !value.is_empty() && !value.starts_with('#') {
+        if let Ok(number) = value.parse::<f64>() {
+            return Normalised::Number(number);
+        }
+        return Normalised::Text(format!("#{value}"));
+    }
+    Normalised::Text(value)
+}
+
+/// Identify which preset a set of imported choices most likely came
+/// from, for Colour_Selections.txt files without a Preset line.
+/// Each imported value that exactly matches a preset default scores
+/// for that preset (Main Font counts extra, as it separates Dark
+/// from Light/Colourful). A preset is only returned when it is the
+/// clear winner and at least one match actually discriminates
+/// between presets; otherwise None is returned and the current
+/// selection is kept.
+pub fn infer_preset(choices: &BTreeMap<String, String>) -> Option<&'static str> {
+    let defaults = default_colours();
+    let mut scores: BTreeMap<&str, i32> = PRESETS.iter().map(|p| (*p, 0)).collect();
+    let mut discriminating: BTreeMap<&str, i32> = PRESETS.iter().map(|p| (*p, 0)).collect();
+
+    for (key, preset_defaults) in &defaults {
+        let Some(imported_raw) = choices.get(*key) else {
+            continue;
+        };
+        let imported = normalise(imported_raw);
+        let mut distinct: Vec<Normalised> = Vec::new();
+        for value in preset_defaults.values() {
+            let normalised = normalise(value);
+            if !distinct.contains(&normalised) {
+                distinct.push(normalised);
+            }
+        }
+        for (preset, default) in preset_defaults {
+            if imported == normalise(default) {
+                *scores.get_mut(preset).unwrap() += if *key == "Main Font" { 3 } else { 1 };
+                if distinct.len() > 1 {
+                    *discriminating.get_mut(preset).unwrap() += 1;
+                }
+            }
+        }
+    }
+
+    let mut ranked: Vec<&str> = PRESETS.to_vec();
+    ranked.sort_by_key(|preset| -scores[preset]);
+    let winner = ranked[0];
+    let runner_up = scores[ranked[1]];
+    if scores[winner] > runner_up && discriminating[winner] > 0 {
+        Some(winner)
+    } else {
+        None
+    }
+}
+
+pub fn is_valid_hex(value: &str) -> bool {
+    value.len() == 7
+        && value.starts_with('#')
+        && value[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+pub fn is_valid_opacity(value: &str) -> bool {
+    if value.is_empty() {
+        return true; // allow empty so the user can delete
+    }
+    match value.parse::<f64>() {
+        Ok(val) => (0.0..=1.0).contains(&val),
+        Err(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn colours_for(preset: &str) -> BTreeMap<String, String> {
+        let defaults = default_colours();
+        let mut colours = BTreeMap::new();
+        for (key, presets) in defaults {
+            colours.insert(key.to_string(), presets[preset].to_string());
+        }
+        colours
+    }
+
+    #[test]
+    fn light_converts_ebebeb_to_545354() {
+        let replacements = replacements_svg(&colours_for("Light"));
+        assert_eq!(
+            apply_replacements("fill:#ebebeb;stroke:rgb(235,235,235)", &replacements),
+            "fill:#545354;stroke:rgb(84,83,84)"
+        );
+    }
+
+    #[test]
+    fn colourful_converts_ebebeb_to_545354() {
+        let replacements = replacements_svg(&colours_for("Colourful"));
+        assert_eq!(apply_replacements("#EBEBEB", &replacements), "#545354");
+    }
+
+    #[test]
+    fn dark_keeps_ebebeb() {
+        let replacements = replacements_svg(&colours_for("Dark"));
+        assert_eq!(
+            apply_replacements("fill:#ebebeb;stroke:rgb(235,235,235)", &replacements),
+            "fill:#ebebeb;stroke:rgb(235,235,235)"
+        );
+    }
+
+    #[test]
+    fn opacity_0801_boundary() {
+        let mut colours = colours_for("Light");
+        colours.insert("Opacity".to_string(), "0.85".to_string());
+        let replacements = replacements_svg(&colours);
+        assert_eq!(
+            apply_replacements("opacity:0.801;opacity:0.8;opacity:0.75", &replacements),
+            "opacity:0.85;opacity:0.85;opacity:0.85"
+        );
+    }
+
+    #[test]
+    fn single_pass_no_cascade() {
+        // Main Accent chosen as #ebebeb must not be reconverted to Main Font.
+        let mut colours = colours_for("Light");
+        colours.insert("Main Accent".to_string(), "#ebebeb".to_string());
+        let replacements = replacements_svg(&colours);
+        assert_eq!(apply_replacements("#7fad2d", &replacements), "#ebebeb");
+    }
+
+    #[test]
+    fn preview_font_source() {
+        let replacements = replacements_svg_preview(&colours_for("Dark"));
+        assert_eq!(apply_replacements("#545354", &replacements), "#ebebeb");
+    }
+
+    #[test]
+    fn layout_pie_menu_dark_inverts() {
+        let replacements = replacements_layout("Dark", &colours_for("Dark"));
+        assert_eq!(apply_replacements("0xff545355", &replacements), "0xff141414");
+        let replacements = replacements_layout("Light", &colours_for("Light"));
+        assert_eq!(apply_replacements("0xff545355", &replacements), "0xff545354");
+    }
+
+    #[test]
+    fn parse_and_infer_dark() {
+        let text = "Main Font: #ebebeb\nDarkest Accent: #435c17\nOpacity: 1\n# comment\nunknown line\n";
+        let parsed: BTreeMap<String, String> = parse_colour_selections(text).into_iter().collect();
+        assert_eq!(parsed["Main Font"], "#ebebeb");
+        assert_eq!(infer_preset(&parsed), Some("Dark"));
+    }
+
+    #[test]
+    fn infer_light_defaults() {
+        assert_eq!(infer_preset(&colours_for("Light")), Some("Light"));
+        assert_eq!(infer_preset(&colours_for("Colourful")), Some("Colourful"));
+        assert_eq!(infer_preset(&colours_for("Dark")), Some("Dark"));
+    }
+
+    #[test]
+    fn infer_ambiguous_returns_none() {
+        let mut choices = BTreeMap::new();
+        choices.insert("Main Font".to_string(), "#545354".to_string());
+        assert_eq!(infer_preset(&choices), None);
+    }
+}

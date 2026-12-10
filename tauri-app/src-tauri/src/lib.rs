@@ -1,0 +1,373 @@
+mod colours;
+mod dbpf;
+mod recolour;
+
+use colours::{
+    infer_preset, is_valid_hex, is_valid_opacity, parse_colour_selections, replacements_layout,
+    replacements_svg, COLOUR_KEYS, PRESETS,
+};
+use recolour::{run_recolour, GenerateRequest};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use tauri::{AppHandle, Emitter};
+
+/// Folder the app lives in: Base UI, UI_Preview.svg, Creations and
+/// inkscape_path.txt sit beside the executable, as in the Python
+/// package. On macOS the .app bundle is checked too, so the files can
+/// sit beside the .app.
+fn exe_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|p| p.to_path_buf()))
+        .unwrap_or_default()
+}
+
+fn base_path() -> PathBuf {
+    let exe = exe_dir();
+    let mut candidates = vec![exe.clone()];
+    // macOS: <folder>/App.app/Contents/MacOS/<exe> -> <folder>
+    if let Some(folder) = exe
+        .parent()
+        .and_then(|p| p.parent())
+        .and_then(|p| p.parent())
+    {
+        candidates.push(folder.to_path_buf());
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.clone());
+        if let Some(parent) = cwd.parent() {
+            candidates.push(parent.to_path_buf());
+        }
+    }
+    for candidate in &candidates {
+        if candidate.join("Base UI").is_dir() || candidate.join("UI_Preview.svg").is_file() {
+            return candidate.clone();
+        }
+    }
+    exe
+}
+
+/// Check if a path is a working Inkscape (utils.py is_valid_inkscape).
+fn is_valid_inkscape(path: &str) -> bool {
+    if path.is_empty() {
+        return false;
+    }
+    let mut command = Command::new(path);
+    command.arg("--version");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    match command.output() {
+        Ok(output) => {
+            output.status.success()
+                && String::from_utf8_lossy(&output.stdout).contains("Inkscape")
+        }
+        Err(_) => false,
+    }
+}
+
+fn common_inkscape_paths() -> Vec<String> {
+    let mut paths: Vec<String> = Vec::new();
+    if cfg!(windows) {
+        paths.push(r"C:\Program Files\Inkscape\bin\inkscape.exe".to_string());
+        paths.push(r"C:\Program Files (x86)\Inkscape\bin\inkscape.exe".to_string());
+    } else if cfg!(target_os = "macos") {
+        paths.push("/Applications/Inkscape.app/Contents/MacOS/inkscape".to_string());
+        paths.push("/opt/homebrew/bin/inkscape".to_string());
+        paths.push("/usr/local/bin/inkscape".to_string());
+    } else {
+        paths.push("/usr/bin/inkscape".to_string());
+        paths.push("/usr/local/bin/inkscape".to_string());
+        paths.push("/snap/bin/inkscape".to_string());
+    }
+    paths.push("inkscape".to_string()); // PATH lookup
+    paths
+}
+
+/// Return a valid Inkscape path if found, otherwise "" (main.py valid_inkscape).
+fn valid_inkscape(base: &Path) -> String {
+    let saved_path_file = base.join("inkscape_path.txt");
+    if saved_path_file.is_file() {
+        if let Ok(saved) = fs::read_to_string(&saved_path_file) {
+            let saved = saved.trim();
+            if !saved.is_empty() && is_valid_inkscape(saved) {
+                return saved.to_string();
+            }
+        }
+    }
+    for path in common_inkscape_paths() {
+        if is_valid_inkscape(&path) {
+            let _ = fs::write(&saved_path_file, &path);
+            return path;
+        }
+    }
+    String::new()
+}
+
+#[derive(Serialize)]
+struct AppStatus {
+    inkscape_path: String,
+    base_ui_exists: bool,
+    base_path: String,
+}
+
+#[tauri::command]
+fn app_status() -> AppStatus {
+    let base = base_path();
+    AppStatus {
+        inkscape_path: valid_inkscape(&base),
+        base_ui_exists: base.join("Base UI").is_dir(),
+        base_path: base.display().to_string(),
+    }
+}
+
+#[tauri::command]
+fn set_inkscape_path(path: String) -> Result<String, String> {
+    let path = path.trim().to_string();
+    if is_valid_inkscape(&path) {
+        let settings_path = base_path().join("inkscape_path.txt");
+        let _ = fs::write(&settings_path, &path);
+        Ok(path)
+    } else {
+        Err("The path entered is not a valid Inkscape executable.".to_string())
+    }
+}
+
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://inkscape.org/") {
+        return Err("Only the Inkscape download page can be opened.".to_string());
+    }
+    open_with_system(&url)
+}
+
+fn open_with_system(target: &str) -> Result<(), String> {
+    let mut command = if cfg!(windows) {
+        let mut cmd = Command::new("explorer");
+        cmd.arg(target);
+        cmd
+    } else if cfg!(target_os = "macos") {
+        let mut cmd = Command::new("open");
+        cmd.arg(target);
+        cmd
+    } else {
+        let mut cmd = Command::new("xdg-open");
+        cmd.arg(target);
+        cmd
+    };
+    command
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn load_preview_svg() -> Result<String, String> {
+    let path = base_path().join("UI_Preview.svg");
+    fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+struct ImportResult {
+    applied: Vec<String>,
+    ignored: Vec<String>,
+    invalid: Vec<String>,
+    values: BTreeMap<String, String>,
+    preset: Option<String>,
+    detected_preset: Option<String>,
+}
+
+#[tauri::command]
+fn import_colours(path: String) -> Result<ImportResult, String> {
+    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    // utf-8-sig equivalent: strip a BOM if present
+    let text = String::from_utf8_lossy(&bytes)
+        .trim_start_matches('\u{feff}')
+        .to_string();
+
+    let mut applied: Vec<String> = Vec::new();
+    let mut ignored: Vec<String> = Vec::new();
+    let mut invalid: Vec<String> = Vec::new();
+    let mut values: BTreeMap<String, String> = BTreeMap::new();
+    let mut preset_from_file: Option<String> = None;
+
+    for (key, value) in parse_colour_selections(&text) {
+        if key == "Preset" {
+            if let Some(preset) = PRESETS
+                .iter()
+                .find(|option| option.eq_ignore_ascii_case(&value))
+            {
+                preset_from_file = Some(preset.to_string());
+                applied.push(key);
+            } else {
+                invalid.push(format!("{key}: {value}"));
+            }
+            continue;
+        }
+        if !COLOUR_KEYS.contains(&key.as_str()) && key != "Opacity" {
+            ignored.push(key);
+            continue;
+        }
+        if key == "Opacity" {
+            if value.is_empty() || !is_valid_opacity(&value) {
+                invalid.push(format!("{key}: {value}"));
+                continue;
+            }
+            values.insert(key.clone(), value);
+        } else {
+            let value = if value.starts_with('#') {
+                value
+            } else {
+                format!("#{value}")
+            };
+            if !is_valid_hex(&value) {
+                invalid.push(format!("{key}: {value}"));
+                continue;
+            }
+            values.insert(key.clone(), value.to_lowercase());
+        }
+        applied.push(key);
+    }
+
+    // Files without a (valid) Preset line: identify the preset from
+    // the imported colours themselves. Only the preset selection is
+    // set; imported colours are left as they are.
+    let mut detected_preset: Option<String> = None;
+    if preset_from_file.is_none() && !values.is_empty() {
+        if let Some(preset) = infer_preset(&values) {
+            detected_preset = Some(preset.to_string());
+        }
+    }
+    let preset = preset_from_file.or_else(|| detected_preset.clone());
+
+    Ok(ImportResult {
+        applied,
+        ignored,
+        invalid,
+        values,
+        preset,
+        detected_preset,
+    })
+}
+
+#[derive(Deserialize)]
+struct GenerateUiRequest {
+    ui_name: String,
+    preset: String,
+    colours: BTreeMap<String, String>,
+    inkscape_path: String,
+    run_logos: bool,
+    run_patches: bool,
+    delete_processing: bool,
+}
+
+#[derive(Serialize, Clone)]
+struct ProgressPayload {
+    percent: u32,
+    message: String,
+}
+
+#[derive(Serialize, Clone)]
+struct MessagePayload {
+    message: String,
+}
+
+#[tauri::command]
+fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String> {
+    let base = base_path();
+    if !base.join("Base UI").is_dir() {
+        return Err(
+            "Base UI folder was not found. Please ensure the Base UI folder is in the same folder as Cloud UI Recolour Tool.exe"
+                .to_string(),
+        );
+    }
+
+    std::thread::spawn(move || {
+        let svg_replacements = replacements_svg(&request.colours);
+        let layout_replacements = replacements_layout(&request.preset, &request.colours);
+        let generate_request = GenerateRequest {
+            ui_name: request.ui_name.clone(),
+            preset: request.preset.clone(),
+            colours: request.colours.clone(),
+            inkscape_path: request.inkscape_path.clone(),
+            run_logos: request.run_logos,
+            run_patches: request.run_patches,
+            delete_processing: request.delete_processing,
+        };
+
+        // console_log.txt beside the app, as in the Python tool
+        let log_path = base.join("console_log.txt");
+        let log_file = fs::File::create(&log_path).ok();
+        let log_cell = std::cell::RefCell::new(log_file);
+        let mut log = |message: &str| {
+            if let Some(file) = log_cell.borrow_mut().as_mut() {
+                let _ = writeln!(file, "{message}");
+            }
+        };
+        let app_progress = app.clone();
+        let mut progress = |percent: u32, message: &str| {
+            let _ = app_progress.emit(
+                "generate-progress",
+                ProgressPayload {
+                    percent,
+                    message: message.to_string(),
+                },
+            );
+        };
+
+        let result = run_recolour(
+            &base,
+            &exe_dir(),
+            &generate_request,
+            &svg_replacements,
+            &layout_replacements,
+            &mut progress,
+            &mut log,
+        );
+
+        match result {
+            Ok(outcome) => {
+                // Open the UI folder, as os.startfile did in Python
+                let _ = open_with_system(&outcome.ui_folder.display().to_string());
+                let mut message = format!(
+                    "A folder containing your custom UI and other helpful files has been opened for you. Copy the relevant .package files from this folder into your Mods folder.\n\nYou can find all the custom UIs you've created by navigating to Cloud UI Recolour Tool > Creations.\n\nUI export completed in {}.",
+                    outcome.elapsed_str
+                );
+                if !outcome.warnings.is_empty() {
+                    message.push_str("\n\n");
+                    message.push_str(&outcome.warnings.join("\n\n"));
+                }
+                let _ = app.emit("generate-done", MessagePayload { message });
+            }
+            Err(error) => {
+                let _ = app.emit("generate-error", MessagePayload { message: error });
+            }
+        }
+    });
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            app_status,
+            set_inkscape_path,
+            open_url,
+            load_preview_svg,
+            import_colours,
+            generate_ui
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Cloud UI Recolour Tool");
+}
