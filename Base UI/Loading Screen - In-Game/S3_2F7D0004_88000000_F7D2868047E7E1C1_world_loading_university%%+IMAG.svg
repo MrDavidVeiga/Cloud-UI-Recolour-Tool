@@ -31,18 +31,18 @@
        id="linearGradient2-2"
        inkscape:collect="always">
       <stop
-         style="stop-color:#ebc7d0;stop-opacity:1;"
+         style="stop-color:#333333;stop-opacity:1;"
          offset="0"
          id="stop2-3" />
       <stop
-         style="stop-color:#fde7f0;stop-opacity:1;"
+         style="stop-color:#353535;stop-opacity:1;"
          offset="1"
          id="stop3-2" />
     </linearGradient>
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -70,7 +70,7 @@
        id="image1"
        style="display:none" />
     <rect
-       style="display:inline;fill:url(#radialGradient3-4);fill-rule:evenodd;stroke-width:1.09464"
+       style="display:inline;fill:#444444;fill-rule:evenodd;stroke-width:1.09464"
        id="rect2-8"
        width="1365.3333"
        height="1056.0303"

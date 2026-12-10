@@ -31,7 +31,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood4-1-4" />
       <feGaussianBlur
          result="blur"
@@ -60,7 +60,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -89,10 +89,10 @@
        style="display:none" />
     <path
        id="path4-6-2"
-       style="display:inline;fill:#f9f9f9;stroke:none;stroke-width:4.44506;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers"
+       style="display:inline;fill:#222222;stroke:none;stroke-width:4.44506;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers"
        d="m 58.882443,0.19596299 a 61.349532,61.349532 0 0 0 -2.15481,0.15454 C 15.241283,5.328253 -9.5752267,48.576123 6.7312033,86.245933 c 0.96943,1.67908 1.71044,2.17653 4.6881397,1.37866 17.25949,-2.96311 28.152,9.51585 24.82111,25.236087 -0.62829,2.78031 -0.36024,3.65845 2.48298,4.96423 3.70604,1.32058 7.5749,2.81764 11.64395,3.79045 a 61.349532,61.349532 0 0 0 1.02098,0.22225 c 0.4509,0.0966 0.9036,0.18941 1.35955,0.27087 a 61.349532,61.349532 0 0 0 7.56527,0.54174 h 1.98986 A 61.349532,61.349532 0 0 0 122.65852,61.371003 61.349532,61.349532 0 0 0 65.666363,0.19596299 Z" />
     <ellipse
-       style="display:inline;fill:#ffffff;stroke:none;stroke-width:1;stroke-dasharray:none;stroke-opacity:1;filter:url(#filter10-5-3)"
+       style="display:inline;fill:#171717;stroke:none;stroke-width:1;stroke-dasharray:none;stroke-opacity:1;filter:url(#filter10-5-3)"
        id="path28-2-7"
        cx="430.76959"
        cy="216.68907"
