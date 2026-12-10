@@ -1,4 +1,3 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
 <graph class="Layout" type="Layout">
   <object cls="Window" clsid="0x4ec1b8d8">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002003" />
@@ -97,7 +96,7 @@
             <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
             <prop name="GlowMask" propid="0x0f3c0011" type="image" key="2f7d0004:00000000:56e9bf0598ff09f4" />
             <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1,1" />
-            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffd5e5" />
+            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff9acd3f" />
           </object>
           <value type="object" />
           <object cls="StdDrawable" clsid="0xb03c196f">
@@ -135,7 +134,7 @@
             <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
             <prop name="GlowMask" propid="0x0f3c0011" type="image" key="2f7d0004:00000000:04647583b327cbc3" />
             <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1,1" />
-            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffd5e5" />
+            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff9acd3f" />
           </object>
           <object cls="StdDrawable" clsid="0xb03c196f">
             <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
@@ -209,7 +208,7 @@
             <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
             <prop name="GlowMask" propid="0x0f3c0011" type="image" key="2f7d0004:00000000:749e2dc29314d1c5" />
             <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1,1" />
-            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffd5e5" />
+            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff9acd3f" />
           </object>
         </prop>
       </object>
@@ -269,14 +268,14 @@
         <prop name="BorderFlags" propid="0x00000006" type="uint32" value="0x00000000" />
         <prop name="TextStyle" propid="0x00000001" type="uint32" value="0x062eae08" />
         <prop name="Colors" propid="0x00000002" type="uint32" count="8">
-          <value>0xff000000</value>
+          <value>0xffebebeb</value>
           <value>0x00000000</value>
-          <value>0xff808080</value>
-          <value>0xfff5f5f5</value>
-          <value>0xff000000</value>
-          <value>0xffffaacc</value>
-          <value>0xff000000</value>
-          <value>0xffffaacc</value>
+          <value>0xff141414</value>
+          <value>0xbf618422</value>
+          <value>0xff141414</value>
+          <value>0xff618422</value>
+          <value>0xff141414</value>
+          <value>0xbf618422</value>
         </prop>
         <prop name="Wrapping" propid="0x00000003" type="int8" value="1" />
         <prop name="HorizontalAlignment" propid="0x00000004" type="int8" value="3" />

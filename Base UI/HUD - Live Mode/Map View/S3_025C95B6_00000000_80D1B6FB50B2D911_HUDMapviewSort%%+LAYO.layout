@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <graph class="Layout" type="Layout">
   <object cls="Sims3CustomWindow" clsid="0x03aa4128">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002013" />
@@ -190,7 +190,7 @@
                     <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                     <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                     <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3accacac" />
+                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a7fad2d" />
                   </object>
                 </prop>
                 <prop name="Children" propid="0xeec1b00b" type="object" count="1">
@@ -213,7 +213,7 @@
                         <prop name="Bottom" propid="4" type="float" value="0" />
                       </struct>
                     </prop>
-                    <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffffffff" />
+                    <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
                     <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="0" />
                     <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
                     <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -269,12 +269,12 @@
                         <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                         <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.38" />
                         <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                          <value>0xff545354</value>
-                          <value>0xffed0000</value>
-                          <value>0xff545354</value>
+                          <value>0xffebebeb</value>
+                          <value>0xff444444</value>
+                          <value>0xffebebeb</value>
                           <value>0xffffffff</value>
                           <value>0xffffffff</value>
-                          <value>0xffffffff</value>
+                          <value>0xff444444</value>
                           <value>0xffffffff</value>
                           <value>0xffffffff</value>
                         </prop>
@@ -295,11 +295,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>

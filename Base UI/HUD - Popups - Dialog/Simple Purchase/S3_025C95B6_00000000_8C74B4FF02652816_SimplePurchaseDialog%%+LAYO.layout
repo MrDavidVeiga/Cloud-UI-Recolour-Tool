@@ -1,4 +1,3 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
 <graph class="Layout" type="Layout">
   <object cls="Dialog" clsid="0x0f0b8b73" id="0x00000001">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200e" />
@@ -64,7 +63,7 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -257,7 +256,7 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -288,7 +287,7 @@
             <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
             <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
             <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3aa0c5ff" />
+            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
           </object>
           <object cls="SimpleLayout" clsid="0x2f418d72">
             <prop name="Anchor" propid="0x0f3d0000" type="uint8" value="10" />
@@ -329,10 +328,10 @@
                 <prop name="Bottom" propid="4" type="float" value="0.333333343" />
               </struct>
             </prop>
-            <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
+            <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="5" />
             <prop name="GlowMask" propid="0x0f3c0011" type="image" key="2f7d0004:00000000:53c3820ce90db3ab" />
-            <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1,1" />
-            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+            <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.03,1.03" />
+            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff618422" />
           </object>
         </prop>
         <prop name="Alignment" propid="0xeec1d004" type="uint32" value="1" />
@@ -346,14 +345,14 @@
         </prop>
         <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
         <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-          <value>0xff545354</value>
-          <value>0xff000000</value>
+          <value>0xffebebeb</value>
+          <value>0xff444444</value>
+          <value>0xff141414</value>
           <value>0xffffffff</value>
-          <value>0xff545354</value>
-          <value>0xff545354</value>
+          <value>0xff141414</value>
+          <value>0xff444444</value>
           <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff545354</value>
+          <value>0xffebebeb</value>
         </prop>
         <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
         <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />
@@ -387,7 +386,7 @@
             <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
             <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
             <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3aa0c5ff" />
+            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
           </object>
           <object cls="SimpleLayout" clsid="0x2f418d72">
             <prop name="Anchor" propid="0x0f3d0000" type="uint8" value="6" />
@@ -428,10 +427,10 @@
                 <prop name="Bottom" propid="4" type="float" value="0.333333343" />
               </struct>
             </prop>
-            <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
+            <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="5" />
             <prop name="GlowMask" propid="0x0f3c0011" type="image" key="2f7d0004:00000000:53c3820ce90db3ab" />
-            <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1,1" />
-            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+            <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.03,1.03" />
+            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff618422" />
           </object>
         </prop>
         <prop name="Alignment" propid="0xeec1d004" type="uint32" value="1" />
@@ -445,14 +444,14 @@
         </prop>
         <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
         <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-          <value>0xff545354</value>
-          <value>0xff000000</value>
+          <value>0xffebebeb</value>
+          <value>0xff444444</value>
+          <value>0xff141414</value>
           <value>0xffffffff</value>
-          <value>0xff545354</value>
-          <value>0xff545354</value>
+          <value>0xff141414</value>
+          <value>0xff444444</value>
           <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff545354</value>
+          <value>0xffebebeb</value>
         </prop>
         <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
         <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />

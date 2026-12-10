@@ -64,7 +64,7 @@
         <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x00000240" />
         <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
         <prop name="Area" propid="0xeec1b005" type="rectf" value="10,10,190,190" />
-        <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xffffd5e5" />
+        <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff9acd3f" />
         <prop name="FillDrawable" propid="0xeec1b007" type="object">
           <object cls="ImageDrawable" clsid="0xcf3c4eae">
             <prop name="AlignmentHorizontal" propid="0x4f3c4a29" type="uint32" value="3" />
@@ -103,7 +103,7 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="4" />
