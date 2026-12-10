@@ -34,7 +34,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -63,7 +63,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.01918;stroke:#cccccc"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.01918;stroke:#5c5c5c"
        id="rect1"
        width="48.551723"
        height="48.767033"
@@ -71,7 +71,7 @@
        y="76.541626"
        ry="6.5668631" />
     <rect
-       style="fill:#e6e6e6;fill-rule:evenodd;stroke:#e6e6e6;stroke-width:1.01918"
+       style="fill:#5c5c5c;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.01918"
        id="rect1-7"
        width="48.551723"
        height="48.767033"
@@ -79,7 +79,7 @@
        y="76.724899"
        ry="6.5668631" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke:#ffd5e5;stroke-width:1.01918"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke:#9acd3f;stroke-width:1.01918"
        id="rect1-7-5"
        width="48.551723"
        height="48.767033"

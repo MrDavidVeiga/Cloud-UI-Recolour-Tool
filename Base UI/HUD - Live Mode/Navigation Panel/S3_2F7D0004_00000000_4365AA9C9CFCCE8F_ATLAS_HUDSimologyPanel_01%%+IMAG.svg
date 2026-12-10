@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
-
 <svg
    version="1.1"
    id="svg1"
@@ -11,7 +9,7 @@
    inkscape:export-filename="S3_2F7D0004_00000000_4365AA9C9CFCCE8F_ATLAS_HUDSimologyPanel_01%%+IMAG.png"
    inkscape:export-xdpi="96"
    inkscape:export-ydpi="96"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -19,6 +17,29 @@
    xmlns:svg="http://www.w3.org/2000/svg">
   <defs
      id="defs1">
+    <mask
+       id="shared_extra_mask_ATLAS_HUDSimologyPanel_01_mask_bbox_exact"
+       maskUnits="userSpaceOnUse"
+       x="0"
+       y="0"
+       width="128"
+       height="256">
+      <rect
+         x="0"
+         y="0"
+         width="128"
+         height="256"
+         fill="white"
+         id="rect1" />
+      <rect
+         x="46"
+         y="82"
+         width="30"
+         height="22"
+         fill="black"
+         shape-rendering="crispEdges"
+         id="rect2" />
+    </mask>
     <filter
        style="color-interpolation-filters:sRGB;"
        inkscape:label="Drop Shadow"
@@ -31,7 +52,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood6" />
       <feGaussianBlur
          result="blur"
@@ -64,12 +85,13 @@
        x="-0.093147834"
        y="-0.11863326"
        width="1.1862957"
-       height="1.2372665">
+       height="1.2372665"
+       color-interpolation-filters="sRGB">
       <feFlood
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood7" />
       <feGaussianBlur
          result="blur"
@@ -94,6 +116,10 @@
          in="SourceGraphic"
          in2="comp1"
          id="feComposite9" />
+      <feColorMatrix
+         type="matrix"
+         values="0 0 0 0 0.603921568627 0 0 0 0 0.803921568627 0 0 0 0 0.247058823529 0 0 0 1 0"
+         id="feColorMatrix2" />
     </filter>
     <filter
        style="color-interpolation-filters:sRGB;"
@@ -102,12 +128,13 @@
        x="-0.093147834"
        y="-0.11863326"
        width="1.1862957"
-       height="1.2372665">
+       height="1.2372665"
+       color-interpolation-filters="sRGB">
       <feFlood
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood9" />
       <feGaussianBlur
          result="blur"
@@ -132,6 +159,10 @@
          in="SourceGraphic"
          in2="comp1"
          id="feComposite11" />
+      <feColorMatrix
+         type="matrix"
+         values="0 0 0 0 0.266666666667 0 0 0 0 0.266666666667 0 0 0 0 0.266666666667 0 0 0 1 0"
+         id="feColorMatrix3" />
     </filter>
     <clipPath
        clipPathUnits="userSpaceOnUse"
@@ -141,10 +172,48 @@
          style="fill:#0000ff;fill-rule:evenodd"
          d="M 0.23242188,0 C 0.10352122,0 0,0.10352122 0,0.23242188 V 33.548828 c 0,0.128901 0.10352122,0.234375 0.23242188,0.234375 C 0.10352122,33.783203 0,33.886724 0,34.015625 v 39.019531 c 0,0.128901 0.10352122,0.232422 0.23242188,0.232422 H 38.292969 c -0.128901,0 -0.232422,0.103521 -0.232422,0.232422 v 75.00977 H 0.23242188 C 0.10352122,148.50977 0,148.61524 0,148.74414 v 37.48438 c 0,0.1289 0.10352122,0.23242 0.23242188,0.23242 H 44.517578 75.449219 c 0.1289,0 0.232422,-0.10352 0.232422,-0.23242 V 73.5 c 0,-0.128901 -0.103522,-0.232422 -0.232422,-0.232422 h 0.4375 c 0.1289,0 0.232422,-0.103521 0.232422,-0.232422 V 34.015625 c 0,-0.128901 -0.103522,-0.232422 -0.232422,-0.232422 h 51.880861 c 0.1289,0 0.23242,-0.105474 0.23242,-0.234375 V 0.23242188 C 128,0.10352122 127.89648,0 127.76758,0 Z" />
     </clipPath>
+    <filter
+       style="color-interpolation-filters:sRGB"
+       inkscape:label="Drop Shadow"
+       id="filter7-2"
+       x="-0.093147834"
+       y="-0.11863326"
+       width="1.1862957"
+       height="1.2372665">
+      <feFlood
+         result="flood"
+         in="SourceGraphic"
+         flood-opacity="0.305882"
+         flood-color="#111111"
+         id="feFlood6-7" />
+      <feGaussianBlur
+         result="blur"
+         in="SourceGraphic"
+         stdDeviation="1.000000"
+         id="feGaussianBlur6-6" />
+      <feOffset
+         result="offset"
+         in="blur"
+         dx="0.000000"
+         dy="0.000000"
+         id="feOffset6-1" />
+      <feComposite
+         result="comp1"
+         operator="in"
+         in="flood"
+         in2="offset"
+         id="feComposite6-4" />
+      <feComposite
+         result="comp2"
+         operator="over"
+         in="SourceGraphic"
+         in2="comp1"
+         id="feComposite7-2" />
+    </filter>
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -152,14 +221,14 @@
      inkscape:pagecheckerboard="true"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="4.5585938"
-     inkscape:cx="-36.195372"
-     inkscape:cy="125.36761"
-     inkscape:window-width="3440"
-     inkscape:window-height="1369"
-     inkscape:window-x="-8"
-     inkscape:window-y="-8"
+     inkscape:cx="29.504713"
+     inkscape:cy="105.62468"
+     inkscape:window-width="2560"
+     inkscape:window-height="1351"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
      inkscape:window-maximized="1"
-     inkscape:current-layer="svg1" />
+     inkscape:current-layer="g1" />
   <image
      width="128"
      height="256"
@@ -173,15 +242,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.49348;stroke-linejoin:round;filter:url(#filter9)"
-       id="rect1"
-       width="28.414402"
-       height="22.31027"
-       x="2.7936554"
-       y="81.765373"
-       ry="4.1477728" />
-    <rect
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.49348;stroke-linejoin:round;filter:url(#filter7)"
+       style="fill:#171717;stroke:#171717;stroke-width:0.49348;stroke-linejoin:round;filter:url(#filter7)"
        id="rect1-8"
        width="28.414402"
        height="22.31027"
@@ -189,21 +250,31 @@
        y="117.7386"
        ry="4.1477728" />
     <rect
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.49348;stroke-linejoin:round;filter:url(#filter11)"
-       id="rect1-1"
+       style="fill:#9acd3f;fill-opacity:1;stroke:#9acd3f;stroke-width:0.49348;stroke-linejoin:round;stroke-opacity:1;filter:url(#filter7-2)"
+       id="rect1-8-2"
        width="28.414402"
        height="22.31027"
-       x="82.743744"
-       y="41.732605"
-       ry="4.1477728" />
+       x="2.79374"
+       y="81.765739"
+       ry="4.1477728"
+       rx="4.1477728" />
     <rect
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.498926;stroke-linejoin:round"
-       id="rect2"
+       style="fill:#171717;stroke:#171717;stroke-width:0.498926;stroke-linejoin:round"
+       id="rect4"
        width="2.359257"
        height="52.671032"
        x="0.72513843"
        y="189.60249"
        ry="1.1734997" />
+    <rect
+       style="fill:#444444;fill-opacity:1;stroke:#444444;stroke-width:0.49348;stroke-linejoin:round;stroke-opacity:1;filter:url(#filter7)"
+       id="rect5"
+       width="28.414402"
+       height="22.31027"
+       x="82.743736"
+       y="41.732738"
+       ry="4.1477728"
+       rx="4.1477728" />
   </g>
   <image
      width="128"
@@ -213,5 +284,6 @@
      id="image2"
      style="display:inline"
      clip-path="url(#clipPath6)"
-     inkscape:label="Retained Image" />
+     inkscape:label="Retained Image"
+     mask="url(#shared_extra_mask_ATLAS_HUDSimologyPanel_01_mask_bbox_exact)" />
 </svg>

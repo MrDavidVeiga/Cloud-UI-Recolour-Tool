@@ -30,7 +30,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -59,7 +59,7 @@
      inkscape:label="Image"
      id="g1">
     <ellipse
-       style="display:inline;fill:#ffffff;stroke-width:1.11269"
+       style="display:inline;fill:rgb(68,68,68);stroke-width:1.11269"
        id="path21-7-0"
        cx="-94.225632"
        cy="78.287628"
@@ -68,7 +68,7 @@
        transform="scale(-1,1)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#cccccc;stroke-width:1.11269"
+       style="display:inline;fill:rgb(23,23,23);stroke-width:1.11269"
        id="path21-7-0-6"
        cx="-14.182746"
        cy="117.8671"
@@ -77,7 +77,7 @@
        transform="scale(-1,1)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#cccccc;stroke-width:1.91638"
+       style="display:inline;fill:rgb(23,23,23);stroke-width:1.91638"
        id="path21-7-0-3-6-9"
        cx="-92.603355"
        cy="27.892376"

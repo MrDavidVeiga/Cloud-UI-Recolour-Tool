@@ -33,7 +33,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -61,7 +61,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.02408"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.02408"
        id="rect2"
        width="89.191193"
        height="89.036072"
@@ -70,7 +70,7 @@
        ry="8.7139502"
        inkscape:label="Item background - Deselected" />
     <rect
-       style="display:inline;fill:#ffd5e5;fill-rule:evenodd;stroke:#ffaacc;stroke-width:3.06067;stroke-dasharray:none"
+       style="display:inline;fill:#9acd3f;fill-rule:evenodd;stroke:#7fad2d;stroke-width:3.06067;stroke-dasharray:none"
        id="rect2-9-8"
        width="90.995041"
        height="90.836777"
@@ -79,7 +79,7 @@
        ry="8.8901854"
        inkscape:label="Item background - Selected" />
     <rect
-       style="display:inline;fill:#cccccc;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.02408"
+       style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.02408"
        id="rect2-7"
        width="89.191193"
        height="89.036072"

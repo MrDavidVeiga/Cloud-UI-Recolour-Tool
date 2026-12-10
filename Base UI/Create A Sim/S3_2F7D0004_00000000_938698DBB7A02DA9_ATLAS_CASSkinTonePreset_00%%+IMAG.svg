@@ -34,7 +34,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -63,25 +63,25 @@
      inkscape:label="Image"
      id="g1">
     <circle
-       style="opacity:1;fill:#ffd5e5;stroke:#ffaacc;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round"
+       style="opacity:1;fill:#9acd3f;stroke:#7fad2d;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round"
        id="path1"
        cx="73.048843"
        cy="72.719803"
        r="16.574659" />
     <circle
-       style="fill:#ffffff;stroke:#cccccc;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round"
+       style="fill:#111111;stroke:#5c5c5c;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round"
        id="path1-3"
        cx="73.023567"
        cy="20.82305"
        r="16.574659" />
     <circle
-       style="fill:#e6e6e6;stroke:#cccccc;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round"
+       style="opacity:0.2;fill:#9acd3f;stroke:#9acd3f;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round"
        id="path1-3-1"
        cx="21.506855"
        cy="21.223221"
        r="16.574659" />
     <circle
-       style="fill:#e6e6e6;stroke:#cccccc;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round;opacity:0.5"
+       style="fill:#121212;stroke:#121212;stroke-width:0.974931;stroke-linecap:round;stroke-linejoin:round;opacity:0.5"
        id="path1-3-1-0"
        cx="20.971292"
        cy="73.023567"

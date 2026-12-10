@@ -94,7 +94,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(62,62,62)"
+         flood-color="#111111"
          id="feFlood1" />
       <feGaussianBlur
          result="blur"
@@ -123,7 +123,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -151,7 +151,7 @@
        id="image1"
        style="display:none" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.00671"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.00671"
        id="rect1"
        width="82.481583"
        height="81.38475"
@@ -159,7 +159,7 @@
        y="0.65809768"
        ry="5.4290395" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.521532"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.521532"
        id="rect1-8"
        width="42.88604"
        height="42.008572"
@@ -167,7 +167,7 @@
        y="140.84833"
        ry="2.802321" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.340849"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.340849"
        id="rect1-8-1"
        width="27.749792"
        height="27.730434"
@@ -184,7 +184,7 @@
        inkscape:label="Meter"
        style="display:none;filter:url(#filter7)" />
     <rect
-       style="fill:#e6e6e6;fill-rule:evenodd"
+       style="fill:#5c5c5c;fill-rule:evenodd"
        id="rect5"
        width="76.083961"
        height="12.641882"
@@ -192,7 +192,7 @@
        y="193.97145"
        ry="6.320941" />
     <rect
-       style="display:inline;fill:none;fill-rule:evenodd;stroke:#cccccc;stroke-width:1;stroke-dasharray:none;filter:url(#filter6)"
+       style="display:inline;fill:none;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1;stroke-dasharray:none;filter:url(#filter6)"
        id="rect3-2"
        width="77.743225"
        height="11.997917"

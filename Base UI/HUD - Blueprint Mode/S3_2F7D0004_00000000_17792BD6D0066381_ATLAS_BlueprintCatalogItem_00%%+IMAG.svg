@@ -84,7 +84,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -113,7 +113,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.98786"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.98786"
        id="rect1-8-1-2-1"
        width="88.258133"
        height="88.78537"
@@ -122,7 +122,7 @@
        ry="14.072518"
        inkscape:label="Regular buy item" />
     <rect
-       style="display:inline;fill:#ffd5e5;fill-rule:evenodd;stroke-width:1.98786"
+       style="display:inline;fill:#9acd3f;fill-rule:evenodd;stroke-width:1.98786"
        id="rect1"
        width="88.258133"
        height="88.78537"

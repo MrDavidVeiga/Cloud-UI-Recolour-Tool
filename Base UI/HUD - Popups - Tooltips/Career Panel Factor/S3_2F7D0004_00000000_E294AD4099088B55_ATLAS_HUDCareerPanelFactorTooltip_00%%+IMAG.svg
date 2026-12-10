@@ -39,7 +39,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood1" />
       <feGaussianBlur
          result="blur"
@@ -68,7 +68,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -96,7 +96,7 @@
        id="image1"
        style="display:none" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.994039"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.994039"
        id="rect1"
        width="82.262207"
        height="81.384743"
@@ -104,7 +104,7 @@
        y="0.76778066"
        ry="5.4217324" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.51539"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.51539"
        id="rect1-8"
        width="42.707855"
        height="42.140621"
@@ -112,7 +112,7 @@
        y="108.82935"
        ry="2.8073463" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.338528"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.338528"
        id="rect1-8-1"
        width="28.049477"
        height="27.682081"
@@ -121,7 +121,7 @@
        ry="1.8441397" />
     <path
        sodipodi:type="star"
-       style="opacity:1;fill:#ffaacc;fill-opacity:1;stroke:#ffaacc;stroke-width:5.84666;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:0.988235;filter:url(#filter2)"
+       style="opacity:1;fill:#7fad2d;fill-opacity:1;stroke:#7fad2d;stroke-width:5.84666;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:0.988235;filter:url(#filter2)"
        id="path2"
        inkscape:flatsided="true"
        sodipodi:sides="3"

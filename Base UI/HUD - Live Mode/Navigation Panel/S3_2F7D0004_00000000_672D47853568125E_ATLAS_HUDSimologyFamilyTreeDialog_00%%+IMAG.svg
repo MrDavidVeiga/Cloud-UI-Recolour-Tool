@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
-
 <svg
    version="1.1"
    id="svg1"
@@ -11,7 +9,7 @@
    inkscape:export-filename="S3_2F7D0004_00000000_672D47853568125E_ATLAS_HUDSimologyFamilyTreeDialog_00%%+IMAG.png"
    inkscape:export-xdpi="96"
    inkscape:export-ydpi="96"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -43,7 +41,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood2" />
       <feGaussianBlur
          result="blur"
@@ -69,10 +67,46 @@
          in2="comp1"
          id="feComposite3" />
     </filter>
+    <filter
+       id="f_path2"
+       color-interpolation-filters="sRGB"
+       x="-0.0061633121"
+       y="-0.0060250696"
+       width="1.0123266"
+       height="1.0120501">
+      <feColorMatrix
+         type="matrix"
+         values="0 0 0 0 0.266666666667 0 0 0 0 0.266666666667 0 0 0 0 0.266666666667 0 0 0 1 0"
+         id="feColorMatrix1" />
+    </filter>
+    <filter
+       id="f_path2_8"
+       color-interpolation-filters="sRGB"
+       x="-0.0061634446"
+       y="-0.0060250696"
+       width="1.0123269"
+       height="1.0120501">
+      <feColorMatrix
+         type="matrix"
+         values="0 0 0 0 0.603921568627 0 0 0 0 0.803921568627 0 0 0 0 0.247058823529 0 0 0 1 0"
+         id="feColorMatrix2" />
+    </filter>
+    <filter
+       id="f_path2_1"
+       color-interpolation-filters="sRGB"
+       x="-0.0061633121"
+       y="-0.0060250696"
+       width="1.0123266"
+       height="1.0120501">
+      <feColorMatrix
+         type="matrix"
+         values="0 0 0 0 0.0901960784314 0 0 0 0 0.0901960784314 0 0 0 0 0.0901960784314 0 0 0 1 0"
+         id="feColorMatrix3" />
+    </filter>
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -80,13 +114,13 @@
      inkscape:pagecheckerboard="true"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="1.6117063"
-     inkscape:cx="259.97292"
-     inkscape:cy="236.39543"
-     inkscape:window-width="1718"
-     inkscape:window-height="1360"
-     inkscape:window-x="1706"
-     inkscape:window-y="0"
-     inkscape:window-maximized="0"
+     inkscape:cx="260.28315"
+     inkscape:cy="236.70566"
+     inkscape:window-width="2560"
+     inkscape:window-height="1351"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
+     inkscape:window-maximized="1"
      inkscape:current-layer="layer1" />
   <g
      inkscape:groupmode="layer"
@@ -106,35 +140,32 @@
      id="layer1"
      inkscape:label="Edits">
     <path
-       style="fill:#f2f2f2;stroke:#f2f2f2;stroke-width:0.5;stroke-linejoin:round;opacity:0.801;filter:url(#filter3)"
+       style="fill:#111111;stroke:#111111;stroke-width:0.5;stroke-linejoin:round;opacity:0.801;filter:url(#filter3)"
        d="M 2.5593994,8.0272071 C 2.8916632,3.7711567 5.3268928,1.7560109 9.3456855,1.5511511 H 318.51928 c 5.17694,0.041103 6.91581,2.7618834 7.01971,6.3460211 V 234.50214 c -1.28811,26.34843 -34.15954,34.9631 -49.90574,10.9683 -2.09334,-3.30893 -10.31443,-6.00601 -20.18166,-6.25193 H 11.407027 C 6.7989453,239.1891 2.8748196,238.23065 2.60497,232.30848 Z"
        id="path1"
        sodipodi:nodetypes="cccccccccc" />
-    <ellipse
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.518469;stroke-linejoin:round"
-       id="path2"
-       cx="28.579958"
-       cy="315.93069"
-       rx="21.030453"
-       ry="21.512987" />
-    <ellipse
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.518469;stroke-linejoin:round"
-       id="path2-8"
-       cx="380.70612"
-       cy="100.51773"
-       rx="21.030453"
-       ry="21.512987" />
-    <ellipse
-       style="fill:#ffffff;stroke:#ffffff;stroke-width:0.518469;stroke-linejoin:round"
-       id="path2-1"
-       cx="452.53049"
-       cy="28.426897"
-       rx="21.030453"
-       ry="21.512987" />
     <path
        id="rect1-4-9"
        style="fill:#fcfcfc;fill-rule:evenodd;stroke-width:1.4198;fill-opacity:1"
        d="m 394.92552,23.977326 c -0.44201,-8e-6 -0.88588,0.169096 -1.2246,0.507806 l -12.72681,12.728243 -3.23633,-3.236322 c -0.64758,-0.647592 -1.69032,-0.647585 -2.3379,0 -0.64759,0.64758 -0.64759,1.690303 0,2.337891 l 4.46876,4.468747 c 0.2948,0.294803 0.67261,0.454084 1.05664,0.480472 0.0393,0.0037 0.0794,0.0049 0.11906,0.006 0.45751,0.01247 0.91888,-0.157153 1.26954,-0.50781 L 396.1476,26.930049 c 0.6774,-0.677416 0.6774,-1.767893 0,-2.445309 -0.33865,-0.338673 -0.78063,-0.507769 -1.22268,-0.507762 z"
        inkscape:label="Tick" />
+    <circle
+       style="fill:#9acd3f;fill-opacity:1;stroke:#9acd3f;stroke-width:0.706;stroke-opacity:1;paint-order:stroke fill markers"
+       id="path3"
+       cx="380.79999"
+       cy="100.129"
+       r="21.030001" />
+    <circle
+       style="fill:#444444;fill-opacity:1;stroke:#444444;stroke-width:0.706;stroke-opacity:1;paint-order:stroke fill markers"
+       id="circle3"
+       cx="28.673"
+       cy="315.54102"
+       r="21.030001" />
+    <circle
+       style="fill:#171717;fill-opacity:1;stroke:#171717;stroke-width:0.706;stroke-opacity:1;paint-order:stroke fill markers"
+       id="circle4"
+       cx="452.62399"
+       cy="28.038"
+       r="21.030001" />
   </g>
 </svg>
