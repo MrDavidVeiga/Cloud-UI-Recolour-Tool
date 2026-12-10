@@ -195,10 +195,12 @@ def colour_extractor(preset_val):
         "#e6e6e6": misc, # WHAT IS THIS?
         "#cccccc": misc, # deselected tab, other misc stuff    
         "#808080": hud_accent_dark, # DARK MODE - unavailable tab
-        "opacity:0.75": "opacity:" + opacity,
-        "opacity:0.80": "opacity:" + opacity,
-        "opacity:0.8": "opacity:" + opacity,
-        "opacity:0.801": "opacity:" + opacity
+        # Longest first with a digit boundary, otherwise 0.801 is
+        # matched as 0.80/0.8 and ends up as e.g. opacity:0.8551
+        "opacity:0\\.801(?![0-9])": "opacity:" + opacity,
+        "opacity:0\\.80(?![0-9])": "opacity:" + opacity,
+        "opacity:0\\.75(?![0-9])": "opacity:" + opacity,
+        "opacity:0\\.8(?![0-9])": "opacity:" + opacity
     }
 
     # Colour replacements for LAYOUT files
