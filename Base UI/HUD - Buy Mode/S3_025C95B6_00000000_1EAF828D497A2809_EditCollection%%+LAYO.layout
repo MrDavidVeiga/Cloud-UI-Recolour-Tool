@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <graph class="Layout" type="Layout">
   <object cls="Dialog" clsid="0x0f0b8b73" id="0x00000001">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200e" />
@@ -440,15 +440,22 @@
                 <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                 <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.85" />
                 <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                  <value>0xff545354</value>
+                  <value>0xffebebeb</value>
+
                   <value>0xff7a89a2</value>
-                  <value>0xff545354</value>
+
+                  <value>0xffebebeb</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
-                </prop>
+</prop>
               </object>
               <value type="object" />
             </prop>
@@ -558,15 +565,22 @@
                 <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                 <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.9" />
                 <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                  <value>0xff545354</value>
+                  <value>0xffebebeb</value>
+
                   <value>0xff7a89a2</value>
-                  <value>0xff545354</value>
+
+                  <value>0xffebebeb</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
-                </prop>
+</prop>
               </object>
               <value type="object" />
             </prop>
@@ -724,14 +738,21 @@
                 <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.75" />
                 <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
                   <value>0xffa4d4ff</value>
+
                   <value>0x80bfdaff</value>
+
                   <value>0xffd2eaff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0xffffffff</value>
+
                   <value>0x80bfdaff</value>
+
                   <value>0xffd2eaff</value>
+
                   <value>0xffffffff</value>
-                </prop>
+</prop>
               </object>
               <value type="object" />
             </prop>

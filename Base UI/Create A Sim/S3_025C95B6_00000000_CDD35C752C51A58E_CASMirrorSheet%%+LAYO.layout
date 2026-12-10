@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <graph class="Layout" type="Layout">
   <object cls="Sims3CustomWindow" clsid="0x03aa4128" id="0x00000001">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002053" />
@@ -56,7 +56,7 @@
                 <prop name="Bottom" propid="4" type="float" value="0" />
               </struct>
             </prop>
-            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
             <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="4" />
             <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
             <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -80,7 +80,7 @@
                 <prop name="Bottom" propid="4" type="float" value="0" />
               </struct>
             </prop>
-            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
             <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="4" />
             <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
             <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -104,7 +104,7 @@
                 <prop name="Bottom" propid="4" type="float" value="0" />
               </struct>
             </prop>
-            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
             <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="4" />
             <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
             <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -145,7 +145,7 @@
             <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
             <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
             <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80697985" />
+            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80618422" />
           </object>
         </prop>
         <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -155,14 +155,14 @@
             <prop name="Drawables" propid="0x0f3ac75f" type="object" count="3">
               <object cls="StdDrawable" clsid="0xb03c196f">
                 <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-                  <value type="image" key="2f7d0004:00000000:8406d6c7a190e11e" />
-                  <value type="image" key="2f7d0004:00000000:8406d6c7a190e11e" />
-                  <value type="image" key="2f7d0004:00000000:8406d6c7a190e11e" />
                   <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
                   <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
                   <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
-                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
-                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
                 </prop>
                 <prop name="DrawMask" propid="0x0f3c000f" type="image" count="8">
                   <value type="image" key="" />
@@ -191,19 +191,20 @@
                 <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0x00404040" />
               </object>
               <object cls="IconDrawable" clsid="0xbf7bfe30">
+                <prop name="Image" propid="0x4f3c4a26" type="image" key="2f7d0004:00000000:8406d6c7a190e11e" />
                 <prop name="AlignmentHorizontal" propid="0x4f3c4a29" type="uint32" value="3" />
                 <prop name="AlignmentVertical" propid="0x4f3c4a28" type="uint32" value="3" />
                 <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                 <prop name="Scale" propid="0x4f3c4a2a" type="float" value="1" />
                 <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                  <value>0xff545354</value>
-                  <value>0xffcac9c9</value>
-                  <value>0xff545354</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
+                  <value>0xffebebeb</value>
+                  <value>0xff444444</value>
+                  <value>0xff7fad2d</value>
+                  <value>0xff141414</value>
+                  <value>0xff141414</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
+                  <value>0xff141414</value>
                 </prop>
               </object>
               <value type="object" />
@@ -222,11 +223,11 @@
         <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
         <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
           <value>0xff000000</value>
+          <value>0xff444444</value>
+          <value>0xff141414</value>
           <value>0xff000000</value>
           <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff000000</value>
+          <value>0xff444444</value>
           <value>0xff000000</value>
           <value>0xff000000</value>
         </prop>
@@ -258,7 +259,7 @@
             <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
             <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
             <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80697985" />
+            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80618422" />
           </object>
         </prop>
         <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -268,9 +269,9 @@
             <prop name="Drawables" propid="0x0f3ac75f" type="object" count="3">
               <object cls="StdDrawable" clsid="0xb03c196f">
                 <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-                  <value type="image" key="2f7d0004:00000000:2f1bb6e241a2c55f" />
-                  <value type="image" key="2f7d0004:00000000:2f1bb6e241a2c55f" />
-                  <value type="image" key="2f7d0004:00000000:2f1bb6e241a2c55f" />
+                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
+                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
+                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
                   <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
                   <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
                   <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
@@ -304,19 +305,20 @@
                 <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0x00404040" />
               </object>
               <object cls="IconDrawable" clsid="0xbf7bfe30">
+                <prop name="Image" propid="0x4f3c4a26" type="image" key="2f7d0004:00000000:2f1bb6e241a2c55f" />
                 <prop name="AlignmentHorizontal" propid="0x4f3c4a29" type="uint32" value="3" />
                 <prop name="AlignmentVertical" propid="0x4f3c4a28" type="uint32" value="3" />
                 <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                 <prop name="Scale" propid="0x4f3c4a2a" type="float" value="1" />
                 <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                  <value>0xff545354</value>
-                  <value>0xffcac9c9</value>
-                  <value>0xff545354</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
+                  <value>0xffebebeb</value>
+                  <value>0xff444444</value>
+                  <value>0xff7fad2d</value>
+                  <value>0xff141414</value>
+                  <value>0xff141414</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
+                  <value>0xff141414</value>
                 </prop>
               </object>
               <value type="object" />
@@ -335,11 +337,11 @@
         <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
         <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
           <value>0xff000000</value>
+          <value>0xff444444</value>
+          <value>0xff141414</value>
           <value>0xff000000</value>
           <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff000000</value>
+          <value>0xff444444</value>
           <value>0xff000000</value>
           <value>0xff000000</value>
         </prop>
@@ -371,7 +373,7 @@
             <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
             <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
             <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80697985" />
+            <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80618422" />
           </object>
         </prop>
         <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -381,14 +383,14 @@
             <prop name="Drawables" propid="0x0f3ac75f" type="object" count="3">
               <object cls="StdDrawable" clsid="0xb03c196f">
                 <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-                  <value type="image" key="2f7d0004:00000000:ea3bde172590d7cf" />
-                  <value type="image" key="2f7d0004:00000000:68920e2002de31a9" />
-                  <value type="image" key="2f7d0004:00000000:ea3bde172590d7cf" />
-                  <value type="image" key="2f7d0004:00000000:2f96c23cee63e7b6" />
-                  <value type="image" key="2f7d0004:00000000:2f96c23cee63e7b6" />
-                  <value type="image" key="2f7d0004:00000000:68920e2002de31a9" />
-                  <value type="image" key="2f7d0004:00000000:2f96c23cee63e7b6" />
-                  <value type="image" key="2f7d0004:00000000:2f96c23cee63e7b6" />
+                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
+                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
+                  <value type="image" key="2f7d0004:00000000:a7d6bb9a43581d18" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
+                  <value type="image" key="2f7d0004:00000000:d906201ed22101f5" />
                 </prop>
                 <prop name="DrawMask" propid="0x0f3c000f" type="image" count="8">
                   <value type="image" key="" />
@@ -423,14 +425,14 @@
                 <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                 <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.95" />
                 <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                  <value>0xff545354</value>
-                  <value>0xffcac9c9</value>
-                  <value>0xff545354</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
-                  <value>0xffffffff</value>
+                  <value>0xffebebeb</value>
+                  <value>0xff444444</value>
+                  <value>0xff7fad2d</value>
+                  <value>0xff141414</value>
+                  <value>0xff141414</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
+                  <value>0xff141414</value>
                 </prop>
               </object>
               <value type="object" />
@@ -449,11 +451,11 @@
         <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
         <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
           <value>0xff000000</value>
+          <value>0xff444444</value>
+          <value>0xff141414</value>
           <value>0xff000000</value>
           <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff000000</value>
-          <value>0xff000000</value>
+          <value>0xff444444</value>
           <value>0xff000000</value>
           <value>0xff000000</value>
         </prop>
@@ -561,7 +563,7 @@
                     <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                     <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                     <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x947999d3" />
+                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x94618422" />
                   </object>
                 </prop>
                 <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -612,14 +614,14 @@
                         <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                         <prop name="Scale" propid="0x4f3c4a2a" type="float" value="1" />
                         <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                          <value>0xffffaacc</value>
-                          <value>0xff545354</value>
-                          <value>0xffffd5e5</value>
-                          <value>0xffffffff</value>
-                          <value>0xffffffff</value>
-                          <value>0xff545354</value>
-                          <value>0xffffd5e5</value>
-                          <value>0xffffffff</value>
+                          <value>0xffebebeb</value>
+                          <value>0xff444444</value>
+                          <value>0xff7fad2d</value>
+                          <value>0xff9acd3f</value>
+                          <value>0xff9acd3f</value>
+                          <value>0xff444444</value>
+                          <value>0xff7fad2d</value>
+                          <value>0xff9acd3f</value>
                         </prop>
                       </object>
                       <value type="object" />
@@ -638,11 +640,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -673,7 +675,7 @@
                     <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                     <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                     <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x947999d3" />
+                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x94618422" />
                   </object>
                 </prop>
                 <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -724,13 +726,13 @@
                         <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                         <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.9" />
                         <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                          <value>0xffffaacc</value>
-                          <value>0xff545354</value>
-                          <value>0xffffaacc</value>
+                          <value>0xff7fad2d</value>
+                          <value>0xff444444</value>
+                          <value>0xff7fad2d</value>
                           <value>0xffffffff</value>
                           <value>0xffffffff</value>
-                          <value>0xff545354</value>
-                          <value>0xffffaacc</value>
+                          <value>0xff444444</value>
+                          <value>0xff7fad2d</value>
                           <value>0xffffffff</value>
                         </prop>
                       </object>
@@ -750,11 +752,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
