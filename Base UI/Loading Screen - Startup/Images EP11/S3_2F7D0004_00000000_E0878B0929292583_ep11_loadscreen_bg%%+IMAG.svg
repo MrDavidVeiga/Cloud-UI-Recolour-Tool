@@ -34,18 +34,18 @@
        id="linearGradient2-5"
        inkscape:collect="always">
       <stop
-         style="stop-color:#fafafa;stop-opacity:1;"
+         style="stop-color:#353535;stop-opacity:1;"
          offset="0.28621909"
          id="stop2-5" />
       <stop
-         style="stop-color:#ffdbe9;stop-opacity:1;"
+         style="stop-color:#333333;stop-opacity:1;"
          offset="1"
          id="stop3-1" />
     </linearGradient>
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
