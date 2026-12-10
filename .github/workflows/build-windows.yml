@@ -1,0 +1,53 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - veiga-base-ui
+    paths:
+      - ".github/workflows/build-windows.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pyinstaller sv-ttk
+
+      - name: Build executable
+        run: >-
+          python -m PyInstaller --onefile --windowed
+          --name "Cloud UI Recolour Tool"
+          --icon PinkPlumbob.ico
+          --collect-data sv_ttk
+          main.py
+
+      - name: Assemble package
+        shell: pwsh
+        run: |
+          $package = "package/Cloud UI Recolour Tool"
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item "dist/Cloud UI Recolour Tool.exe" $package
+          Copy-Item "Base UI" $package -Recurse
+          Copy-Item "UI_Preview.svg" $package
+          Copy-Item "PinkPlumbob.ico" $package
+          Copy-Item "README.md" $package
+          Copy-Item "LICENSE" $package
+          Copy-Item "Credits - For Sharing.txt" $package
+          Compress-Archive -Path "package/Cloud UI Recolour Tool" -DestinationPath "Cloud-UI-Recolour-Tool-veiga.zip"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cloud-UI-Recolour-Tool-veiga
+          path: Cloud-UI-Recolour-Tool-veiga.zip
