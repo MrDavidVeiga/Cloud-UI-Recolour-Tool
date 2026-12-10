@@ -30,7 +30,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -60,27 +60,27 @@
      id="g1">
     <path
        id="rect2-8-1-9-2-4"
-       style="display:inline;opacity:0.25;fill:#cccccc;stroke-width:1.03906"
+       style="display:inline;opacity:0.25;fill:#5c5c5c;stroke-width:1.03906"
        d="m 430.58574,155.95086 c 0,3.6522 3.28929,6.59252 7.37493,6.59252 h 27.84112 v -38.23514 h -27.84112 c -4.08564,0 -7.37493,2.94033 -7.37493,6.59252 z"
        inkscape:label="Unavailable" />
     <path
        id="rect2-8-1-9-2"
-       style="display:inline;opacity:0.5;fill:#cccccc;stroke-width:1.04081"
+       style="display:inline;opacity:0.5;fill:#5c5c5c;stroke-width:1.04081"
        d="m 430.39836,96.050512 c 0,3.6522 3.30034,6.592518 7.39973,6.592518 h 27.93475 V 64.407896 h -27.93475 c -4.09939,0 -7.39973,2.94033 -7.39973,6.59252 z"
        inkscape:label="Deselected" />
     <path
        id="rect2-8-1-9"
-       style="display:inline;fill:#ffffff;stroke-width:1.05722"
+       style="display:inline;fill:#171717;stroke-width:1.05722"
        d="m 430.62458,36.027376 c 0,3.6522 3.40528,6.59252 7.635,6.59252 h 28.82293 V 4.3847559 h -28.82293 c -4.22972,0 -7.635,2.94033 -7.635,6.5925201 z"
        inkscape:label="Selected" />
     <path
        id="rect4-7-3"
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.07218"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.07218"
        inkscape:label="MAIN"
        d="m 27.84375,479.30238 c -11.34207,0 -20.472656,8.96456 -20.472656,20.09961 v 343.57617 c 0,11.13505 9.130586,20.09961 20.472656,20.09961 h 1.222656 1.34375 c 3.65516,0 7.324219,2.67852 7.324219,6.14648 v 0 1.17578 c 0,18.99603 15.291083,34.28907 34.287109,34.28907 H 367.18945 c 18.99603,0 34.28907,-15.29304 34.28907,-34.28907 V 513.59144 c 0,-18.99603 -15.29304,-34.28906 -34.28907,-34.28906 H 173.21094 72.021484 Z"
        sodipodi:nodetypes="sssscsccssssssccs" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.01275"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.01275"
        id="rect4-0"
        width="341.63428"
        height="404.10211"
@@ -90,16 +90,16 @@
        inkscape:label="Main inner background" />
     <path
        id="rect4-7"
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.07218"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.07218"
        inkscape:label="MAIN"
        d="M 27.214844 9.1640625 C 15.872774 9.1640625 6.7421875 18.128622 6.7421875 29.263672 L 6.7421875 372.83984 C 6.7421875 383.97489 15.872774 392.93945 27.214844 392.93945 L 28.4375 392.93945 L 29.78125 392.93945 C 32.9696 392.93945 36.164606 394.97849 36.929688 397.80078 L 36.929688 416.54297 L 36.929688 424.37891 C 36.929688 435.27676 45.703703 444.05078 56.601562 444.05078 L 381.17773 444.05078 C 392.07558 444.05078 400.84961 435.27676 400.84961 424.37891 L 400.84961 416.54297 L 400.84961 400.26172 L 400.84961 396.0918 L 400.84961 376.14453 L 400.84961 43.453125 C 400.84961 24.457095 385.55658 9.1640625 366.56055 9.1640625 L 172.58203 9.1640625 L 71.392578 9.1640625 L 27.214844 9.1640625 z " />
     <path
        id="rect4"
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.897837"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.897837"
        inkscape:label="Main inner background"
        d="m 74.791658,19.806286 c -13.77168,0 -24.85938,9.409732 -24.85938,21.097271 v 167.196903 108.20973 11.89788 c 0,5.097 4.8359,9.1994 10.8418,9.1994 h 14.01758 291.916012 14.01758 c 6.0059,0 10.8418,-4.1024 10.8418,-9.1994 V 316.31019 208.10046 40.903557 c 0,-11.687539 -11.0877,-21.097271 -24.85938,-21.097271 z" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.497022"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.497022"
        id="rect4-5"
        width="341.63428"
        height="97.32814"
@@ -108,13 +108,13 @@
        ry="9.3576822"
        inkscape:label="Main inner background" />
     <circle
-       style="opacity:1;fill:#ffffff;stroke:none;stroke-width:1.32117;stroke-linecap:round;stroke-linejoin:round"
+       style="opacity:1;fill:#171717;stroke:none;stroke-width:1.32117;stroke-linecap:round;stroke-linejoin:round"
        id="path1"
        cx="439.91202"
        cy="315.98453"
        r="13.778175" />
     <circle
-       style="fill:#ffffff;stroke:none;stroke-width:1.32117;stroke-linecap:round;stroke-linejoin:round;opacity:0.5"
+       style="fill:#171717;stroke:none;stroke-width:1.32117;stroke-linecap:round;stroke-linejoin:round;opacity:0.5"
        id="path1-6"
        cx="479.71573"
        cy="356.01694"
