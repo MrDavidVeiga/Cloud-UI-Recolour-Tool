@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <graph class="Layout" type="Layout">
   <object cls="Button" clsid="0xeeefe2c3" id="0x00000001">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200b" />
@@ -84,11 +84,11 @@
     <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
     <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
       <value>0xff000000</value>
+      <value>0xff444444</value>
+      <value>0xff141414</value>
       <value>0xff000000</value>
       <value>0xff000000</value>
-      <value>0xff000000</value>
-      <value>0xff000000</value>
-      <value>0xff000000</value>
+      <value>0xff444444</value>
       <value>0xff000000</value>
       <value>0xff000000</value>
     </prop>
