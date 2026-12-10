@@ -11,7 +11,7 @@
    inkscape:export-filename="..\Finals\S3_2F7D0004_00000000_4B8357F995FB76F8_int_tone_progress_norm%%+IMAG.png"
    inkscape:export-xdpi="72"
    inkscape:export-ydpi="72"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -29,14 +29,14 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="4.0188"
-     inkscape:cx="93.062606"
+     inkscape:cx="93.187021"
      inkscape:cy="60.465811"
      inkscape:window-width="1718"
      inkscape:window-height="1360"
      inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="0"
-     inkscape:current-layer="svg1" />
+     inkscape:current-layer="g1" />
   <image
      width="125"
      height="77"
@@ -51,7 +51,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;opacity:1;fill:#e6e6e6;fill-rule:evenodd;stroke-width:1.42828"
+       style="display:inline;opacity:1;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.42828"
        id="rect1-8"
        width="118.16495"
        height="71.470436"
@@ -60,7 +60,7 @@
        ry="8.9448004"
        inkscape:label="Background" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke-width:1.13345"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:1.13345"
        id="rect1"
        width="107.26777"
        height="49.58012"
@@ -69,7 +69,7 @@
        ry="3.6601555"
        inkscape:label="Foreground" />
     <rect
-       style="display:inline;opacity:1;fill:#ffffff;fill-rule:evenodd;stroke-width:0.763155"
+       style="display:inline;opacity:1;fill:#555555;fill-rule:evenodd;stroke-width:0.763155;fill-opacity:1"
        id="rect2"
        width="107.15138"
        height="7.2918882"

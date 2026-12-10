@@ -33,7 +33,7 @@
          id="feColorMatrix1" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(145,145,145)"
+         flood-color="rgb(68,68,68)"
          result="flood1"
          id="feFlood1" />
       <feComposite
@@ -86,7 +86,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"

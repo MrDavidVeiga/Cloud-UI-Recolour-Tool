@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -52,7 +52,7 @@
      id="g1"
      style="display:inline">
     <rect
-       style="fill:#e6e6e6;fill-rule:evenodd;stroke-width:1.03217"
+       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.03217"
        id="rect1-8"
        width="75.271202"
        height="58.594688"
@@ -61,7 +61,7 @@
        ry="7.3333502"
        inkscape:label="Background" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.76752"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.76752"
        id="rect1"
        width="48.703072"
        height="50.072834"

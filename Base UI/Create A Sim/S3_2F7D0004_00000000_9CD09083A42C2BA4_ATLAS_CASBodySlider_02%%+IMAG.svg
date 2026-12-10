@@ -31,7 +31,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood8" />
       <feGaussianBlur
          result="blur"
@@ -60,7 +60,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -93,27 +93,27 @@
        transform="matrix(1.3821565,0,0,1.3821565,-563.16207,-550.00387)"
        style="display:inline;filter:url(#filter10)">
       <path
-         style="opacity:0.77;fill:#ff80b2;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#618422;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 408.65248,412.59681 3.5521,0.006 3.45558,14.51095 z"
          id="path50-5-6" />
       <path
-         style="opacity:0.77;fill:#ff80b2;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#618422;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 422.63993,412.56919 -3.56181,0.0324 -3.41796,14.5122 z"
          id="path51-9-1" />
       <path
-         style="opacity:0.77;fill:#ff5599;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#435c17;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 412.20458,412.60233 6.87354,-7.7e-4 -3.41796,14.51172 z"
          id="path52-8-5" />
       <path
-         style="opacity:0.77;fill:#ff5599;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#435c17;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 415.62411,398.10112 -6.97163,14.49569 3.5521,0.006 z"
          id="path53-4-4" />
       <path
-         style="opacity:0.77;fill:#ffaacc;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#7fad2d;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 419.07812,412.60159 3.56181,-0.0324 -7.01582,-14.46807 z"
          id="path54-0-2" />
       <path
-         style="opacity:0.77;fill:#ff80b2;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#618422;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 412.20458,412.60233 6.87354,-7.4e-4 -3.45401,-14.50047 z"
          id="path55-7-0" />
     </g>

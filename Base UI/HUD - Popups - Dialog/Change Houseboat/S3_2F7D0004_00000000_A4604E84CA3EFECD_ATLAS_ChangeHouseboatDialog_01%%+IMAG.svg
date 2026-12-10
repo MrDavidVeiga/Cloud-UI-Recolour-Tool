@@ -31,7 +31,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(191,191,191)"
+         flood-color="#111111"
          id="feFlood5-1-0" />
       <feGaussianBlur
          result="blur"
@@ -60,7 +60,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -88,7 +88,7 @@
        id="image1"
        style="display:none" />
     <ellipse
-       style="display:inline;fill:#ffd5e5;stroke-width:1.11269"
+       style="display:inline;fill:#9acd3f;stroke-width:1.11269"
        id="path21-7-0"
        cx="-14.415719"
        cy="14.465924"
@@ -97,7 +97,7 @@
        transform="scale(-1,1)"
        inkscape:label="Circle button" />
     <rect
-       style="display:inline;fill:#ffaacc;fill-rule:evenodd;stroke-width:1.00372;filter:url(#filter6-3-0)"
+       style="display:inline;fill:#7fad2d;fill-rule:evenodd;stroke-width:1.00372;filter:url(#filter6-3-0)"
        id="rect1-6-8"
        width="11.037765"
        height="41.106155"

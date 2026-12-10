@@ -11,7 +11,7 @@
    inkscape:export-filename="S3_2F7D0004_00000000_9DB4EF65F97FD482_FlagPost_Active%%+IMAG.png"
    inkscape:export-xdpi="96"
    inkscape:export-ydpi="96"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -29,11 +29,11 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="8.5745189"
-     inkscape:cx="-1.2828708"
+     inkscape:cx="-1.2245585"
      inkscape:cy="2.5657416"
      inkscape:window-width="1718"
      inkscape:window-height="1360"
-     inkscape:window-x="-7"
+     inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="0"
      inkscape:current-layer="g1" />
@@ -49,7 +49,7 @@
        id="image1"
        style="display:none" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#ffaacc;stroke-width:1.09692"
+       style="display:none;fill:#171717;fill-rule:evenodd;stroke:#7fad2d;stroke-width:1.09692"
        id="rect9-6-6-0-96-5-9-5-2"
        width="31.040876"
        height="31.10103"
@@ -58,7 +58,7 @@
        ry="2.8122647" />
     <path
        sodipodi:type="star"
-       style="opacity:1;fill:#ffaacc;stroke:#ffaacc;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke"
+       style="opacity:1;fill:#9acd3f;stroke:#9acd3f;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke;fill-opacity:1;stroke-opacity:1"
        id="path2"
        inkscape:flatsided="true"
        sodipodi:sides="3"
@@ -75,7 +75,7 @@
        transform="matrix(0.95713497,0,0,0.921485,-37.179638,28.478629)" />
     <path
        id="path3"
-       style="opacity:1;fill:#ffffff;stroke:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke"
+       style="opacity:1;fill:#141414;stroke:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke;fill-opacity:1"
        d="M 17.296875 10.884766 C 16.348886 10.884766 15.585938 11.693513 15.585938 12.697266 L 15.585938 19.464844 C 15.585938 20.468596 16.348886 21.275391 17.296875 21.275391 C 18.244864 21.275391 19.007812 20.468596 19.007812 19.464844 L 19.007812 12.697266 C 19.007812 11.693513 18.244864 10.884766 17.296875 10.884766 z M 17.289062 22.537109 A 1.7202132 1.7202132 0 0 0 15.570312 24.257812 A 1.7202132 1.7202132 0 0 0 17.289062 25.978516 A 1.7202132 1.7202132 0 0 0 19.009766 24.257812 A 1.7202132 1.7202132 0 0 0 17.289062 22.537109 z " />
   </g>
 </svg>

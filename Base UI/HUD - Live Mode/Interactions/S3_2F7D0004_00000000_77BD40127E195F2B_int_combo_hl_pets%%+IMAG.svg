@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -49,7 +49,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#ffd5e5;stroke-width:1.38002;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#9acd3f;stroke-width:1.38002;stroke-dasharray:none"
        id="rect1-82"
        width="34.829525"
        height="20.708151"
@@ -59,7 +59,7 @@
        inkscape:label="Regular interaction" />
     <path
        sodipodi:type="star"
-       style="display:inline;fill:#ffd5e5;stroke:#ffd5e5;stroke-width:11.9348;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+       style="display:inline;fill:#9acd3f;stroke:#9acd3f;stroke-width:11.9348;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
        id="path3"
        inkscape:flatsided="false"
        sodipodi:sides="3"

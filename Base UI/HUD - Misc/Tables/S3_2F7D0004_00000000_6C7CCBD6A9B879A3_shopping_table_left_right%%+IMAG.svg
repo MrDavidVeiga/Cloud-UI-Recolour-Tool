@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -50,7 +50,7 @@
        style="display:none" />
     <path
        id="rect1"
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.976969"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.976969"
        d="M 0 0.96875 L 0 30.25 L 6.296875 30.25 C 9.0999565 30.25 11.357422 27.994488 11.357422 25.191406 L 11.357422 6.0292969 C 11.357422 3.2262154 9.0999565 0.96875 6.296875 0.96875 L 0 0.96875 z " />
   </g>
 </svg>

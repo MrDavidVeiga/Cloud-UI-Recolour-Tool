@@ -8,7 +8,7 @@
    height="64"
    viewBox="0 0 32 64"
    sodipodi:docname="S3_2F7D0004_00000000_6A3BADD06734D1DA_ATLAS_HUDSimDisplay_02%%+IMAG.svg"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    inkscape:export-filename="S3_2F7D0004_00000000_6A3BADD06734D1DA_ATLAS_HUDSimDisplay_02%%+IMAG.png"
    inkscape:export-xdpi="96"
    inkscape:export-ydpi="96"
@@ -107,7 +107,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(191,191,191)"
+         flood-color="rgb(68,68,68)"
          id="feFlood1" />
       <feGaussianBlur
          result="blur"
@@ -145,7 +145,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(191,191,191)"
+         flood-color="rgb(68,68,68)"
          id="feFlood13-3-7-3-1-3" />
       <feGaussianBlur
          result="blur"
@@ -183,7 +183,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(191,191,191)"
+         flood-color="rgb(68,68,68)"
          id="feFlood1-6" />
       <feGaussianBlur
          result="blur"
@@ -212,7 +212,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -221,13 +221,13 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="18.234375"
      inkscape:cx="0.16452442"
-     inkscape:cy="27.173951"
+     inkscape:cy="27.228792"
      inkscape:window-width="1147"
      inkscape:window-height="1211"
-     inkscape:window-x="1735"
+     inkscape:window-x="1395"
      inkscape:window-y="68"
      inkscape:window-maximized="0"
-     inkscape:current-layer="svg1" />
+     inkscape:current-layer="g1" />
   <image
      width="32"
      height="64"
@@ -240,7 +240,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#b3b3b3;fill-opacity:1;stroke:none;stroke-width:1.38266;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
+       style="display:inline;fill:#444444;fill-opacity:1;stroke:none;stroke-width:1.38266;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
        id="rect2"
        width="14.386968"
        height="19.304199"
@@ -250,7 +250,7 @@
        transform="scale(1,-1)" />
     <path
        sodipodi:type="star"
-       style="display:inline;fill:#ffffff;stroke:#ffffff;stroke-width:0.99989;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;filter:url(#filter25-7-9-6)"
+       style="display:inline;fill:#9ACD3F;stroke:#9ACD3F;stroke-width:0.99989;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;filter:url(#filter25-7-9-6);fill-opacity:1"
        id="path24-98-1-3"
        inkscape:flatsided="false"
        sodipodi:sides="3"
@@ -269,7 +269,7 @@
   </g>
   <path
      id="rect5-3-5-0-4-6-2-9-6-91"
-     style="display:inline;fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.624234;filter:url(#filter2-9)"
+     style="display:inline;fill:#9ACD3F;fill-rule:evenodd;stroke-width:0.624234;filter:url(#filter2-9)"
      d="m -8.0651529,32.371395 c -0.22088,0.006 -0.44291,0.0669 -0.64843,0.18554 -0.65771,0.37972 -0.88168,1.21535 -0.50196,1.87305 l 4.29102,7.43359 c 0.27085,0.46913 0.7747,0.71558 1.27929,0.68165 0.50525,0.0347 1.00811,-0.21193 1.27929,-0.68167 l 4.29297,-7.4336 c 0.37971,-0.65769 0.15574,-1.49332 -0.50195,-1.87304 -0.65770997,-0.37972 -1.49332997,-0.15575 -1.87305997,0.50195 l -3.19726003,5.53712 -3.19726,-5.53712 c -0.26106,-0.45217 -0.73673,-0.70063 -1.22267,-0.6875 z"
      inkscape:label="Moodlet Scroll"
      transform="matrix(1,0,0,-1,13.052271,78.154965)" />

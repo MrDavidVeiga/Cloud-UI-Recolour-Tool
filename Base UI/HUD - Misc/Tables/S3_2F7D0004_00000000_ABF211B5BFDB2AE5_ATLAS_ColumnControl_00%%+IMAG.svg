@@ -33,7 +33,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -61,7 +61,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:1.00249"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:1.00249"
        id="rect1"
        width="87.836388"
        height="18.87664"
@@ -69,7 +69,7 @@
        y="0.98202169"
        inkscape:label="Main button" />
     <rect
-       style="display:none;fill:#cccccc;fill-rule:evenodd;stroke-width:0.304972"
+       style="display:none;fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.304972"
        id="rect1-8"
        width="8.1289558"
        height="18.87664"

@@ -11,7 +11,7 @@
    inkscape:export-filename="..\Finals\S3_2F7D0004_00000000_BADBE93EFED41315_int_stretch_progress_norm%%+IMAG.png"
    inkscape:export-xdpi="72"
    inkscape:export-ydpi="72"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -29,11 +29,11 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="4"
-     inkscape:cx="30.25"
+     inkscape:cx="30.375"
      inkscape:cy="69.5"
      inkscape:window-width="1718"
      inkscape:window-height="1360"
-     inkscape:window-x="1706"
+     inkscape:window-x="824"
      inkscape:window-y="0"
      inkscape:window-maximized="0"
      inkscape:current-layer="g1" />
@@ -54,11 +54,11 @@
      transform="scale(0.75)">
     <path
        id="rect1-8"
-       style="display:inline;fill:#e6e6e6;fill-rule:evenodd;stroke-width:1.35069"
+       style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.35069"
        inkscape:label="Background"
        d="m 13.484375,1.8808594 c -6.6072262,0 -11.9257812,5.318555 -11.9257812,11.9257816 v 71.441406 c 0,6.607226 5.318555,11.925781 11.9257812,11.925781 h 55.402344 c 6.607226,0 11.927734,-5.318555 11.927734,-11.925781 v -0.662109 c 0,-2.186891 2.855706,-5.171876 5.232422,-5.171876 h 6.720703 c 5.375888,0 9.703122,-4.327237 9.703122,-9.703124 V 11.583984 c 0,-5.3758875 -4.327234,-9.7031246 -9.703122,-9.7031246 H 68.886719 32.919922 Z" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke-width:1.01741"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:1.01741"
        id="rect1"
        width="64.821938"
        height="66.106827"
@@ -67,7 +67,7 @@
        ry="4.8802075"
        inkscape:label="Foreground" />
     <rect
-       style="display:inline;opacity:1;fill:#ffffff;fill-rule:evenodd;stroke-width:0.710839"
+       style="display:inline;opacity:1;fill:#555555;fill-rule:evenodd;stroke-width:0.710839;fill-opacity:1"
        id="rect2"
        width="64.751602"
        height="10.469009"

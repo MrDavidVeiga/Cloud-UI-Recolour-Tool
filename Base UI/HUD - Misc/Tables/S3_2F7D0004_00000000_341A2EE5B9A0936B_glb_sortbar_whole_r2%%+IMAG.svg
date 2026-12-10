@@ -21,7 +21,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -50,14 +50,14 @@
        style="display:none" />
     <path
        id="rect1"
-       style="fill:#ffaacc;fill-rule:evenodd;stroke:#ffaacc;stroke-width:0.944772;stroke-dasharray:none"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke:#7fad2d;stroke-width:0.944772;stroke-dasharray:none"
        d="m 6.1052828,1.0944958 c -2.806657,0 -5.068359,2.3267672 -5.068359,5.216797 v 1.808594 6.3222652 5.216797 h 5.068359 5.6582032 0.66211 V 8.3112928 2.942152 1.0944958 H 10.867002 9.7712988 Z" />
     <path
        id="rect1-6"
-       style="fill:#ffaacc;fill-rule:evenodd;stroke:#ffaacc;stroke-width:0.944772;stroke-dasharray:none"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke:#7fad2d;stroke-width:0.944772;stroke-dasharray:none"
        d="m 238.8316,1.0944958 c 2.80665,0 5.06836,2.3267672 5.06836,5.216797 v 1.808594 6.3222642 5.216797 h -5.06836 -5.65821 -0.66211 V 8.3112928 2.942152 1.0944958 h 1.5586 1.0957 z" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke:none;stroke-width:4.5565"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke:none;stroke-width:4.5565"
        id="rect2"
        width="229.58344"
        height="19.509226"

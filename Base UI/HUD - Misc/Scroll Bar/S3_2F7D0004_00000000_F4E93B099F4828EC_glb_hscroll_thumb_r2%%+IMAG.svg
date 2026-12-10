@@ -31,7 +31,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(191,191,191)"
+         flood-color="#111111"
          id="feFlood5-1-0-7" />
       <feGaussianBlur
          result="blur"
@@ -60,7 +60,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -88,7 +88,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:none;fill:#ffaacc;stroke-width:0.0474144"
+       style="display:none;fill:#7fad2d;stroke-width:0.0474144"
        id="rect33-9-5-4"
        width="11.268839"
        height="40.594608"
@@ -100,7 +100,7 @@
        transform="rotate(-90)" />
   </g>
   <rect
-     style="fill:#ffaacc;fill-rule:evenodd;stroke-width:1.00372;filter:url(#filter6-3-0-5)"
+     style="fill:#7fad2d;fill-rule:evenodd;stroke-width:1.00372;filter:url(#filter6-3-0-5)"
      id="rect1-6-8-1"
      width="11.037765"
      height="41.106155"

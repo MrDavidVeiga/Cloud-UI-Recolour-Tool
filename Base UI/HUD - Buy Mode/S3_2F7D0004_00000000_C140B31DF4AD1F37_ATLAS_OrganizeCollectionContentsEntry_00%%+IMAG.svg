@@ -86,7 +86,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -114,7 +114,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.03387"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.03387"
        id="rect1-8-1-2-1"
        width="45.902313"
        height="46.176525"
@@ -123,7 +123,7 @@
        ry="7.3189988"
        inkscape:label="Regular item" />
     <rect
-       style="display:inline;fill:#e6e6e6;fill-rule:evenodd;stroke-width:1.03387"
+       style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.03387"
        id="rect1-8-2"
        width="45.902313"
        height="46.176525"
@@ -132,7 +132,7 @@
        ry="7.3189988"
        inkscape:label="Hover item" />
     <rect
-       style="display:inline;fill:#ffd5e5;fill-rule:evenodd;stroke:#ffaacc;stroke-width:1.03387"
+       style="display:inline;fill:#9acd3f;fill-rule:evenodd;stroke:#7fad2d;stroke-width:1.03387"
        id="rect1"
        width="45.902313"
        height="46.176525"

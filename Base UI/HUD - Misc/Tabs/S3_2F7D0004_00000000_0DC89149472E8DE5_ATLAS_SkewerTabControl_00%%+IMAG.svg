@@ -33,7 +33,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -61,7 +61,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.948275"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.948275"
        id="rect3"
        width="37.837395"
        height="27.471287"
@@ -70,7 +70,7 @@
        ry="3.8646421"
        inkscape:label="Selected tab" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.706667"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.706667"
        id="rect3-5"
        width="37.837395"
        height="15.255971"
@@ -79,7 +79,7 @@
        ry="0"
        inkscape:label="Selected tab" />
     <rect
-       style="fill:#cccccc;fill-rule:evenodd;stroke-width:0.948275"
+       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.948275"
        id="rect3-4"
        width="37.837395"
        height="27.471287"
@@ -88,7 +88,7 @@
        ry="3.8646421"
        inkscape:label="De-Selected tab" />
     <rect
-       style="fill:#cccccc;fill-rule:evenodd;stroke-width:0.699005"
+       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.699005"
        id="rect3-5-2"
        width="37.837395"
        height="14.926922"
@@ -98,7 +98,7 @@
        inkscape:label="De-Selected tab" />
     <path
        id="rect3-4-6"
-       style="display:inline;fill:#808080;fill-rule:evenodd;stroke-width:0.948275;opacity:0.5"
+       style="display:inline;fill:#444444;fill-rule:evenodd;stroke-width:0.948275;opacity:0.5"
        inkscape:label="Unavailable tab"
        d="m 9.2304688,10.908203 c -2.1410118,0 -3.8652344,1.724223 -3.8652344,3.865235 v 9.871093 9.871094 5.056641 H 43.203125 v -5.056641 -9.871094 -9.871093 c 0,-2.141012 -1.724223,-3.865235 -3.865234,-3.865235 z" />
   </g>

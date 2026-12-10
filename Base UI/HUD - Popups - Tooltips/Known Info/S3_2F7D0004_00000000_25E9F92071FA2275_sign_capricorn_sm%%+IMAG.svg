@@ -93,7 +93,7 @@
          id="feColorMatrix3" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1"
          id="feFlood3" />
       <feBlend
@@ -135,7 +135,7 @@
          id="feColorMatrix5" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1"
          id="feFlood5" />
       <feComposite
@@ -145,7 +145,7 @@
          id="feComposite5" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood2"
          id="feFlood6" />
       <feComposite
@@ -188,7 +188,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
