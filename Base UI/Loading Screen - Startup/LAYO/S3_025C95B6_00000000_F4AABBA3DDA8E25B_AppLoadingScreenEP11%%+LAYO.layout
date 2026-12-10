@@ -55,7 +55,7 @@
     </prop>
     <prop name="Children" propid="0xeec1b00b" type="object" count="4">
       <object cls="Text" clsid="0x6f15f51b">
-        <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002002" />
+        <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002003" />
         <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x06eb4103" />
         <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
         <prop name="Area" propid="0xeec1b005" type="rectf" value="399,-63,616,-40" />
@@ -99,14 +99,14 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff666666" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="4" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="3" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="0" />
         <prop name="Overflow" propid="0x6f43fcd2" type="uint32" value="3" />
       </object>
       <object cls="Text" clsid="0x6f15f51b">
-        <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002002" />
+        <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002003" />
         <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x06eb4102" />
         <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
         <prop name="Area" propid="0xeec1b005" type="rectf" value="1024,-63,1282,-40" />
@@ -150,7 +150,7 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff666666" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="4" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="3" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="0" />
@@ -196,7 +196,7 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff666666" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="3" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="0" />
@@ -221,7 +221,7 @@
             <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002003" />
             <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x06eb40ff" />
             <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-            <prop name="Area" propid="0xeec1b005" type="rectf" value="229,52,791,584" />
+            <prop name="Area" propid="0xeec1b005" type="rectf" value="244,72,776,562" />
             <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
             <prop name="FillDrawable" propid="0xeec1b007" type="object">
               <object cls="ImageDrawable" clsid="0xcf3c4eae">
@@ -242,7 +242,7 @@
                 <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00000413" />
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x06eb4100" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                <prop name="Area" propid="0xeec1b005" type="rectf" value="24,610,551,643" />
+                <prop name="Area" propid="0xeec1b005" type="rectf" value="9,610,536,643" />
                 <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                 <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
@@ -253,7 +253,7 @@
                     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00000013" />
                     <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                     <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                    <prop name="Area" propid="0xeec1b005" type="rectf" value="30,610,532,649" />
+                    <prop name="Area" propid="0xeec1b005" type="rectf" value="15,610,517,649" />
                     <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                     <prop name="FillDrawable" propid="0xeec1b007" type="object">
                       <object cls="StdDrawable" clsid="0xb03c196f">
@@ -307,7 +307,7 @@
                     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00000013" />
                     <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x06eb4101" />
                     <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                    <prop name="Area" propid="0xeec1b005" type="rectf" value="27,608,539,649" />
+                    <prop name="Area" propid="0xeec1b005" type="rectf" value="12,608,524,649" />
                     <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                     <prop name="FillDrawable" propid="0xeec1b007" type="object">
                       <object cls="StdDrawable" clsid="0xb03c196f">
@@ -347,7 +347,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffaacc" />
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff7fad2d" />
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1" />
                     <prop name="Comment" propid="Comment" type="string" value="Fill" />
@@ -363,7 +363,7 @@
                 <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002003" />
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                <prop name="Area" propid="0xeec1b005" type="rectf" value="27,608,539,649" />
+                <prop name="Area" propid="0xeec1b005" type="rectf" value="12,608,524,649" />
                 <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                 <prop name="FillDrawable" propid="0xeec1b007" type="object">
                   <object cls="StdDrawable" clsid="0xb03c196f">
