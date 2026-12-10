@@ -176,7 +176,9 @@ def colour_extractor(preset_val):
     # across roles (e.g. #444444 is the static button colour), so they
     # intentionally change in block. Background Light elements were
     # recoded to #353535 in the Base UI so they can be told apart from
-    # Background Dark (#333333). Main Font is not mapped in SVGs, and
+    # Background Dark (#333333), and MISC elements that were #111111
+    # were recoded to #555555 so they can be told apart from HUD
+    # Background 1 (#111111). Main Font is not mapped in SVGs, and
     # fixed colours such as #000000, #ffffff, #ebebeb and #141414 are
     # left untouched.
     replacements_svg = {
@@ -198,7 +200,8 @@ def colour_extractor(preset_val):
         "rgb\\(23,23,23\\)": hex_to_rgb_string(hud_accent_light),
         "#444444": hud_accent_dark, # static buttons
         "rgb\\(68,68,68\\)": hex_to_rgb_string(hud_accent_dark),
-        "#cccccc": misc, # residual only; MISC has no colour of its own
+        "#555555": misc,
+        "#cccccc": misc, # residual MISC colour
         "rgb\\(204,204,204\\)": hex_to_rgb_string(misc),
         # Longest first with a digit boundary, otherwise 0.801 is
         # matched as 0.80/0.8 and ends up as e.g. opacity:0.8551
