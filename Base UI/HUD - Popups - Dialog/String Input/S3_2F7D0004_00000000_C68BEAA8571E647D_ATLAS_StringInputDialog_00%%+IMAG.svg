@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
-
 <svg
    version="1.1"
    id="svg1"
@@ -11,7 +9,7 @@
    inkscape:export-filename="S3_2F7D0004_00000000_C68BEAA8571E647D_ATLAS_StringInputDialog_00%%+IMAG.png"
    inkscape:export-xdpi="96"
    inkscape:export-ydpi="96"
-   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -31,7 +29,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#444444"
          id="feFlood17" />
       <feGaussianBlur
          result="blur"
@@ -69,7 +67,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood43-6-2-1" />
       <feGaussianBlur
          result="blur"
@@ -107,7 +105,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood43-6-2" />
       <feGaussianBlur
          result="blur"
@@ -135,16 +133,7 @@
     </filter>
     <clipPath
        clipPathUnits="userSpaceOnUse"
-       id="clipPath3">
-      <rect
-         style="fill:#0000ff;fill-rule:evenodd"
-         id="rect4"
-         width="63.51556"
-         height="55.764507"
-         x="132.41379"
-         y="452.35995"
-         ry="0" />
-    </clipPath>
+       id="clipPath3" />
     <filter
        style="color-interpolation-filters:sRGB;"
        inkscape:label="Drop Shadow"
@@ -157,7 +146,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="1.000000"
-         flood-color="rgb(151,151,151)"
+         flood-color="#111111"
          id="feFlood1" />
       <feGaussianBlur
          result="blur"
@@ -186,7 +175,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -194,8 +183,8 @@
      inkscape:pagecheckerboard="true"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="3.2841796"
-     inkscape:cx="380.30807"
-     inkscape:cy="332.19864"
+     inkscape:cx="380.46031"
+     inkscape:cy="356.55784"
      inkscape:window-width="1718"
      inkscape:window-height="1360"
      inkscape:window-x="0"
@@ -216,7 +205,7 @@
      id="g1"
      style="display:inline">
     <ellipse
-       style="display:inline;fill:#ffd5e5"
+       style="display:inline;fill:#9acd3f"
        id="path21-7-0"
        cx="195.52115"
        cy="191.26128"
@@ -225,7 +214,7 @@
        transform="matrix(-1.1126891,0,0,1.1126891,524.15036,277.26436)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#ffffff;stroke-width:1.11269"
+       style="display:inline;fill:#444444;stroke-width:1.11269"
        id="path21-7-0-35"
        cx="-346.62772"
        cy="489.95151"
@@ -234,7 +223,7 @@
        transform="scale(-1,1)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#cccccc;stroke-width:1.11269"
+       style="display:inline;fill:#9b9b9b;stroke-width:1.11269;fill-opacity:1"
        id="path21-7-0-7"
        cx="-466.33066"
        cy="490.09274"
@@ -243,7 +232,7 @@
        transform="scale(-1,1)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#ffd5e5;stroke-width:1.91638"
+       style="display:inline;fill:#9acd3f;stroke-width:1.91638"
        id="path21-7-0-3"
        cx="-384.87784"
        cy="440.26355"
@@ -252,7 +241,7 @@
        transform="scale(-1,1)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#cccccc;stroke-width:1.91638"
+       style="display:inline;fill:#9b9b9b;stroke-width:1.91638;fill-opacity:1"
        id="path21-7-0-3-6"
        cx="-320.46915"
        cy="439.66095"
@@ -261,7 +250,7 @@
        transform="scale(-1,1)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#ffffff;stroke-width:1.91638"
+       style="display:inline;fill:#444444;stroke-width:1.91638"
        id="path21-7-0-3-6-9"
        cx="-448.6969"
        cy="440.31155"
@@ -275,7 +264,7 @@
        d="m 423.44752,486.48837 c -0.31135,0 -0.62275,0.11887 -0.86131,0.35744 -0.47713,0.47712 -0.47712,1.24553 0,1.72265 l 4.00976,4.00977 -4.00976,4.00976 c -0.47712,0.47712 -0.47712,1.24554 0,1.72266 0.47712,0.47712 1.24553,0.47712 1.72265,0 l 4.01172,-4.00977 4.00977,4.00977 c 0.47712,0.47712 1.24553,0.47712 1.72265,0 0.47712,-0.47712 0.47712,-1.24554 0,-1.72266 l -4.00976,-4.00976 4.00976,-4.00977 c 0.47712,-0.47712 0.47712,-1.24554 0,-1.72265 -0.47712,-0.47713 -1.24553,-0.47713 -1.72265,0 l -4.00977,4.00976 -4.01172,-4.00977 c -0.23855,-0.23855 -0.55,-0.35741 -0.86134,-0.35741 z"
        inkscape:label="Cross" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.01119;filter:url(#filter18)"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.01119;filter:url(#filter18)"
        id="rect7"
        width="119.77834"
        height="18.646101"
@@ -285,7 +274,7 @@
        inkscape:label="Text box" />
     <path
        id="path1"
-       style="display:inline;opacity:1;fill:#f2f2f2;stroke-width:4.933;stroke-linecap:round;stroke-linejoin:round;filter:url(#filter2)"
+       style="display:inline;opacity:1;fill:#111111;stroke-width:4.933;stroke-linecap:round;stroke-linejoin:round;filter:url(#filter2)"
        inkscape:label="Main"
        d="M 25.441406,3.8046875 C 12.45247,3.8046875 1.9960938,14.263016 1.9960938,27.251953 V 344.23828 c 0,12.98894 10.4563762,23.44531 23.4453122,23.44531 H 173.96875 403.84961 c 4.54252,5.42915 9.85488,14.94319 22.69922,10.65821 5.68788,-2.85505 7.713,-3.05231 12.16406,1.29101 5.80411,6.58292 13.17982,9.58008 22.28516,9.58008 9.25563,0 23.6246,-7.13656 23.8457,-21.5293 v -16 -7.44531 -21.45898 -103.17383 -16 -74.42188 -101.931637 c 0,-12.988937 -10.45638,-23.4472655 -23.44531,-23.4472655 z" />
     <path
@@ -294,7 +283,7 @@
        d="m 263.31999,435.52772 c -0.44201,-10e-6 -0.88588,0.16909 -1.2246,0.5078 l -12.72681,12.72825 -3.23633,-3.23633 c -0.64758,-0.64759 -1.69032,-0.64758 -2.3379,0 -0.64759,0.64759 -0.64759,1.69031 0,2.3379 l 4.46876,4.46874 c 0.2948,0.29481 0.67261,0.45409 1.05664,0.48048 0.0393,0.004 0.0794,0.005 0.11906,0.006 0.45751,0.0125 0.91888,-0.15715 1.26954,-0.50781 l 13.83372,-13.8323 c 0.6774,-0.67742 0.6774,-1.76789 0,-2.44531 -0.33865,-0.33872 -0.78063,-0.50782 -1.22268,-0.50781 z"
        inkscape:label="Tick" />
     <rect
-       style="display:none;fill:#ffffff;fill-rule:evenodd;stroke-width:1.0415"
+       style="display:none;fill:#171717;fill-rule:evenodd;stroke-width:1.0415"
        id="rect2"
        width="29.687782"
        height="29.535536"
