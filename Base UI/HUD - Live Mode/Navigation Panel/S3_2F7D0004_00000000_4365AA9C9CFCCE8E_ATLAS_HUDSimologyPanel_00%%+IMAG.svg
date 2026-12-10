@@ -27,7 +27,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -64,7 +64,7 @@
        ry="6.1621156"
        inkscape:label="Coloured progress meter" />
     <rect
-       style="display:inline;fill:none;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.0007;stroke-dasharray:none"
+       style="display:inline;fill:none;fill-rule:evenodd;stroke:#444444;stroke-width:1.0007;stroke-dasharray:none"
        id="rect3-2-6"
        width="77.798119"
        height="12.006389"
@@ -85,7 +85,7 @@
        transform="scale(0.74999998)" />
     <path
        id="rect4"
-       style="display:inline;opacity:0.801;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.01891"
+       style="display:inline;opacity:0.801;fill:#111111;fill-rule:evenodd;stroke-width:1.01891"
        inkscape:label="Main - New"
        d="M 220.49614,5.4417973 V 143.32029 h 12.45764 c 4.59742,0 8.29918,-4.70146 8.29918,-10.54044 V 15.980362 c 0,-5.83899 -3.70176,-10.5385647 -8.29918,-10.5385647 z" />
   </g>

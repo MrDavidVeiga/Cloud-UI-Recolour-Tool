@@ -34,7 +34,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -62,7 +62,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke-width:1.04163"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:1.04163"
        id="rect7-8"
        width="19.932291"
        height="29.704544"
@@ -70,7 +70,7 @@
        y="0.86138433"
        ry="3.7454929" />
     <rect
-       style="display:inline;fill:#ffaacc;fill-rule:evenodd;stroke-width:1.04163;opacity:1"
+       style="display:inline;fill:#7fad2d;fill-rule:evenodd;stroke-width:1.04163;opacity:1"
        id="rect7-8-7"
        width="19.932291"
        height="29.704544"
@@ -78,7 +78,7 @@
        y="1.0082482"
        ry="3.7454929" />
     <rect
-       style="display:inline;fill:#cccccc;fill-rule:evenodd;stroke-width:1.04163"
+       style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.04163"
        id="rect7-8-1"
        width="19.932291"
        height="29.704544"
@@ -86,7 +86,7 @@
        y="1.1386187"
        ry="3.7454929" />
     <rect
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:2.69938"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:2.69938"
        id="rect2"
        width="300.32489"
        height="165.31178"
@@ -95,7 +95,7 @@
        ry="11.756232"
        inkscape:label="Dialog" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke-width:1.37783"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:1.37783"
        id="rect7"
        width="32.186386"
        height="32.186386"

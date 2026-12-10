@@ -30,7 +30,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -61,12 +61,12 @@
      id="g1">
     <path
        id="rect4-7"
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.07218"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.07218"
        inkscape:label="MAIN"
        d="m 27.84375,6.142578 c -11.34207,0 -20.472656,8.96456 -20.472656,20.09961 V 369.81836 c 0,11.13505 9.130586,20.09961 20.472656,20.09961 h 1.222656 1.34375 c 3.65516,0 7.324219,2.67852 7.324219,6.14648 v 0 1.17578 c 0,18.99603 15.291083,34.28907 34.287105,34.28907 h 295.16797 c 18.99603,0 34.28907,-15.29304 34.28907,-34.28907 V 40.431641 c 0,-18.996027 -15.29304,-34.289063 -34.28907,-34.289063 H 173.21094 72.02148 Z"
        sodipodi:nodetypes="sssscsccssssssccs" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.01275"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.01275"
        id="rect4"
        width="341.63428"
        height="404.10211"
@@ -76,17 +76,17 @@
        inkscape:label="Main inner background" />
     <path
        id="rect2-8-1-9-2-4"
-       style="display:inline;opacity:0.25;fill:#cccccc;stroke-width:1.03906"
+       style="display:inline;opacity:0.25;fill:#5c5c5c;stroke-width:1.03906"
        d="m 430.02926,155.64432 c 0,3.6522 3.28929,6.59252 7.37493,6.59252 h 27.84112 V 124.0017 h -27.84112 c -4.08564,0 -7.37493,2.94033 -7.37493,6.59252 z"
        inkscape:label="Unavailable" />
     <path
        id="rect2-8-1-9-2"
-       style="display:inline;opacity:0.5;fill:#cccccc;stroke-width:1.04081"
+       style="display:inline;opacity:0.5;fill:#5c5c5c;stroke-width:1.04081"
        d="m 429.84188,95.743977 c 0,3.652199 3.30034,6.592513 7.39973,6.592513 h 27.93475 V 64.101357 h -27.93475 c -4.09939,0 -7.39973,2.94033 -7.39973,6.59252 z"
        inkscape:label="Deselected" />
     <path
        id="rect2-8-1-9"
-       style="display:inline;fill:#ffffff;stroke-width:1.05722"
+       style="display:inline;fill:#171717;stroke-width:1.05722"
        d="m 430.0681,35.720837 c 0,3.6522 3.40528,6.59252 7.635,6.59252 h 28.82293 V 4.0782169 H 437.7031 c -4.22972,0 -7.635,2.94033 -7.635,6.5925201 z"
        inkscape:label="Selected" />
     <image

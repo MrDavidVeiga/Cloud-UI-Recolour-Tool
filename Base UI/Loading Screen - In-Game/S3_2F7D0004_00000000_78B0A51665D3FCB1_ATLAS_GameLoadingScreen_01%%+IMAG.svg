@@ -174,7 +174,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -203,16 +203,16 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.84896;filter:url(#filter4)"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.84896;filter:url(#filter4)"
        id="rect1"
        width="482.4502"
        height="358.38263"
-       x="3.0734043"
+       x="8.0734043"
        y="6.1422448"
        ry="22.309996"
        inkscape:label="MAIN" />
     <rect
-       style="display:inline;fill:#ffffff;filter:url(#filter2)"
+       style="display:inline;fill:#171717;filter:url(#filter2)"
        id="rect33-3"
        width="687.05652"
        height="296.16644"
@@ -220,10 +220,10 @@
        y="1047.0474"
        ry="14.192348"
        inkscape:label="Saves box"
-       transform="matrix(0.19165743,0,0,0.4386231,92.877257,-370.74792)"
+       transform="matrix(0.19165743,0,0,0.4386231,97.877257,-370.74792)"
        rx="35.776939" />
     <rect
-       style="display:inline;fill:#ffffff;filter:url(#filter2-4)"
+       style="display:inline;fill:#171717;filter:url(#filter2-4)"
        id="rect33-3-2"
        width="687.05652"
        height="296.16644"
@@ -231,7 +231,7 @@
        y="1047.0474"
        ry="14.192348"
        inkscape:label="Saves box"
-       transform="matrix(0.19165743,0,0,0.4386231,262.50055,-371.09776)"
+       transform="matrix(0.19165743,0,0,0.4386231,267.50055,-371.09776)"
        rx="35.776939" />
   </g>
 </svg>

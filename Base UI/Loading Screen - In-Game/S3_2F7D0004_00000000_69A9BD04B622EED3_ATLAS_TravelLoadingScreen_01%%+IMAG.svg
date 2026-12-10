@@ -60,7 +60,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -88,11 +88,11 @@
        id="image1"
        style="display:none" />
     <rect
-       style="display:inline;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.03393;opacity:0.75;filter:url(#filter2)"
+       style="display:inline;fill:#111111;fill-rule:evenodd;stroke-width:1.03393;opacity:0.75;filter:url(#filter2)"
        id="rect1"
        width="483.87329"
        height="265.60153"
-       x="1.5769809"
+       x="6.5769809"
        y="2.9357717"
        ry="26.323908" />
   </g>
