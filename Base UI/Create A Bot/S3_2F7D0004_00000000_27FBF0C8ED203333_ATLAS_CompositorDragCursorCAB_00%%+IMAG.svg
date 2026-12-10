@@ -55,7 +55,7 @@
          id="feComposite11" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood2"
          id="feFlood12" />
       <feComposite
@@ -106,7 +106,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -135,7 +135,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#f9f9f9;stroke-width:1.77009;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#222222;stroke-width:1.77009;stroke-dasharray:none"
        id="rect16-9-7-9-3"
        width="47.248566"
        height="47.248566"
@@ -143,7 +143,7 @@
        y="145.8389"
        ry="5.9848185" />
     <rect
-       style="display:inline;fill:#f2f2f2;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.79693;stroke-dasharray:none"
+       style="display:inline;fill:#111111;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.79693;stroke-dasharray:none"
        id="rect16-9-1"
        width="47.964874"
        height="47.964874"
@@ -151,7 +151,7 @@
        y="213.99182"
        ry="6.075551" />
     <rect
-       style="display:inline;fill:#f2f2f2;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.60285;stroke-dasharray:none"
+       style="display:inline;fill:#111111;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.60285;stroke-dasharray:none"
        id="rect16-9-1-0"
        width="42.784485"
        height="42.784485"
@@ -159,7 +159,7 @@
        y="282.21521"
        ry="5.4193683" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.78613;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.78613;stroke-dasharray:none"
        id="rect16-9-7-99"
        width="48.120361"
        height="47.236477"
@@ -167,7 +167,7 @@
        y="145.65102"
        ry="5.9832873" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.46399;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.46399;stroke-dasharray:none"
        id="rect16-9-7-99-9"
        width="39.441525"
        height="38.717056"
@@ -176,11 +176,11 @@
        ry="4.9041605" />
     <path
        id="rect1-1"
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.78765"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.78765"
        inkscape:label="Main CASt background"
        d="M 67.64745,9.6515058 C 39.953506,12.334353 1.5224503,9.8534508 1.5224503,21.796037 v 50.570312 c 0,2.18863 0.93448,5.753907 4.49414,5.753907 h 5.7285157 c 3.90758,0 5.730469,2.290366 5.730469,5.660156 V 302.24721 c 0,4.90695 3.950472,8.85743 8.857422,8.85743 H 37.190419 74.151356 78.096669 83.8662 99.657215 V 9.6866618 H 67.64745 Z" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.34"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.34"
        id="rect2-8-8-2"
        width="72.292564"
        height="281.45618"
@@ -189,7 +189,7 @@
        ry="8.506115"
        inkscape:label="Main CASt background sections" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.94332;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.94332;stroke-dasharray:none"
        id="rect16-9-7-99-1"
        width="52.021431"
        height="51.723774"
@@ -197,7 +197,7 @@
        y="2.0599692"
        ry="6.5516777" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#f9f9f9;stroke-width:1.93248;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#222222;stroke-width:1.93248;stroke-dasharray:none"
        id="rect16-9-7-9"
        width="51.583176"
        height="51.583176"
@@ -205,7 +205,7 @@
        y="2.0605414"
        ry="6.5338693" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.837605"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.837605"
        id="rect2-1"
        width="4.0114555"
        height="45.466145"
@@ -213,7 +213,7 @@
        y="25.216377"
        ry="2.8588605" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.633761"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:0.633761"
        id="rect2-0-5"
        width="3.623667"
        height="28.814657"
@@ -221,7 +221,7 @@
        y="32.408325"
        ry="1.8118335" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#ffaacc;stroke-width:1.95536;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#7fad2d;stroke-width:1.95536;stroke-dasharray:none"
        id="rect16"
        width="52.193764"
        height="52.193764"
@@ -229,7 +229,7 @@
        y="73.371346"
        ry="6.6112103" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#ffaacc;stroke-width:1.77052;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#7fad2d;stroke-width:1.77052;stroke-dasharray:none"
        id="rect16-6"
        width="47.259808"
        height="47.259808"
@@ -237,7 +237,7 @@
        y="213.84917"
        ry="5.9862428" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#ffaacc;stroke-width:1.59688;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#7fad2d;stroke-width:1.59688;stroke-dasharray:none"
        id="rect16-6-7"
        width="42.624882"
        height="42.624882"
@@ -245,7 +245,7 @@
        y="281.96619"
        ry="5.3991518" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#ffaacc;stroke-width:1.42194;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#7fad2d;stroke-width:1.42194;stroke-dasharray:none"
        id="rect16-6-7-4"
        width="37.95541"
        height="37.95541"
@@ -253,7 +253,7 @@
        y="401.63708"
        ry="4.8076854" />
     <rect
-       style="display:inline;fill:#f2f2f2;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.95536;stroke-dasharray:none"
+       style="display:inline;fill:#111111;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.95536;stroke-dasharray:none"
        id="rect16-9"
        width="52.193764"
        height="52.193764"
@@ -261,7 +261,7 @@
        y="73.95359"
        ry="6.6112103" />
     <rect
-       style="display:inline;fill:#f2f2f2;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.44041;stroke-dasharray:none"
+       style="display:inline;fill:#111111;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.44041;stroke-dasharray:none"
        id="rect16-9-1-0-2"
        width="38.448586"
        height="38.448586"
@@ -269,7 +269,7 @@
        y="465.67206"
        ry="4.8701539" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#f9f9f9;stroke-width:1.63939;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#222222;stroke-width:1.63939;stroke-dasharray:none"
        id="rect16-9-7-9-0"
        width="43.759731"
        height="43.759731"
@@ -277,7 +277,7 @@
        y="342.08585"
        ry="5.5428996" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:1.60163;stroke-dasharray:none"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.60163;stroke-dasharray:none"
        id="rect16-9-7-99-4"
        width="43.149761"
        height="42.357178"
