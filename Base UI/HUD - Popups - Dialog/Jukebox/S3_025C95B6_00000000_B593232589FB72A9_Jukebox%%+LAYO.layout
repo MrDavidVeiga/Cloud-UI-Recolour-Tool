@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <graph class="Layout" type="Layout">
   <object cls="Dialog" clsid="0x0f0b8b73" id="0x00000001">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200f" />
@@ -118,7 +118,7 @@
                 <prop name="Bottom" propid="4" type="float" value="0" />
               </struct>
             </prop>
-            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffff80b2" />
+            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff618422" />
             <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
             <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
             <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -240,11 +240,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -317,11 +317,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -395,11 +395,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
+                  <value>0xff141414</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -433,7 +433,7 @@
                     <prop name="Bottom" propid="4" type="float" value="0" />
                   </struct>
                 </prop>
-                <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+                <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
                 <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="0" />
                 <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="2" />
                 <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -493,7 +493,7 @@
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
                 <prop name="Area" propid="0xeec1b005" type="rectf" value="310,46,311,211" />
-                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff002040" />
+                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff618422" />
                 <prop name="FillDrawable" propid="0xeec1b007" type="object">
                   <object cls="StdDrawable" clsid="0xb03c196f">
                     <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
@@ -529,10 +529,10 @@
                     </prop>
                     <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
                     <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.33333,1.33333" />
-                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff618422" />
                   </object>
                 </prop>
-                <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
+                <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff618422" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
                 <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1" />
                 <prop name="Comment" propid="Comment" type="string" value="Divider" />
@@ -578,7 +578,7 @@
                 <prop name="NumSelectableRows" propid="0x05d16376" type="int32" value="1" />
                 <prop name="ForceCellTooltips" propid="0x05d16375" type="bool" value="False" />
                 <prop name="GridLinesVisible" propid="0x065d14c0" type="bool" value="False" />
-                <prop name="AlternateRowColor" propid="0x05d16377" type="uint32" value="0xfffaf7f9" />
+                <prop name="AlternateRowColor" propid="0x05d16377" type="uint32" value="0xff111111" />
                 <prop name="ScrollBarPadding" propid="0x05d16378" type="float" value="4" />
               </object>
               <object cls="Window" clsid="0x4ec1b8d8">
@@ -586,11 +586,11 @@
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
                 <prop name="Area" propid="0xeec1b005" type="rectf" value="58,68,564,212" />
-                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
+                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff171717" />
                 <prop name="FillDrawable" propid="0xeec1b007" type="object">
                   <object cls="StdDrawable" clsid="0xb03c196f">
                     <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-                      <value type="image" key="2f7d0004:00000000:766f8cac65af1d8e" />
+                      <value type="image" key="" />
                       <value type="image" key="" />
                       <value type="image" key="" />
                       <value type="image" key="" />
@@ -622,7 +622,7 @@
                     </prop>
                     <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
                     <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.33333,1.33333" />
-                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff171717" />
                   </object>
                 </prop>
                 <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
@@ -709,7 +709,7 @@
                     <prop name="Bottom" propid="4" type="float" value="0" />
                   </struct>
                 </prop>
-                <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+                <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
                 <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="0" />
                 <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="2" />
                 <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -769,7 +769,7 @@
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
                 <prop name="Area" propid="0xeec1b005" type="rectf" value="97,252,98,509" />
-                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff002040" />
+                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff618422" />
                 <prop name="FillDrawable" propid="0xeec1b007" type="object">
                   <object cls="StdDrawable" clsid="0xb03c196f">
                     <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
@@ -805,10 +805,10 @@
                     </prop>
                     <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
                     <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.33333,1.33333" />
-                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff618422" />
                   </object>
                 </prop>
-                <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
+                <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff618422" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
                 <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1" />
                 <prop name="Comment" propid="Comment" type="string" value="Divider" />
@@ -818,7 +818,7 @@
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
                 <prop name="Area" propid="0xeec1b005" type="rectf" value="330,252,331,509" />
-                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff002040" />
+                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff618422" />
                 <prop name="FillDrawable" propid="0xeec1b007" type="object">
                   <object cls="StdDrawable" clsid="0xb03c196f">
                     <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
@@ -854,10 +854,10 @@
                     </prop>
                     <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
                     <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.33333,1.33333" />
-                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff618422" />
                   </object>
                 </prop>
-                <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
+                <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff618422" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
                 <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1" />
                 <prop name="Comment" propid="Comment" type="string" value="Divider" />
@@ -915,7 +915,7 @@
                 <prop name="NumSelectableRows" propid="0x05d16376" type="int32" value="1" />
                 <prop name="ForceCellTooltips" propid="0x05d16375" type="bool" value="False" />
                 <prop name="GridLinesVisible" propid="0x065d14c0" type="bool" value="False" />
-                <prop name="AlternateRowColor" propid="0x05d16377" type="uint32" value="0xfffaf7f9" />
+                <prop name="AlternateRowColor" propid="0x05d16377" type="uint32" value="0xff111111" />
                 <prop name="ScrollBarPadding" propid="0x05d16378" type="float" value="4" />
               </object>
               <object cls="Window" clsid="0x4ec1b8d8">
@@ -923,11 +923,11 @@
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
                 <prop name="Area" propid="0xeec1b005" type="rectf" value="58,274,564,510" />
-                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
+                <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0xff171717" />
                 <prop name="FillDrawable" propid="0xeec1b007" type="object">
                   <object cls="StdDrawable" clsid="0xb03c196f">
                     <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-                      <value type="image" key="2f7d0004:00000000:766f8cac65af1d8e" />
+                      <value type="image" key="" />
                       <value type="image" key="" />
                       <value type="image" key="" />
                       <value type="image" key="" />
@@ -959,7 +959,7 @@
                     </prop>
                     <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
                     <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.33333,1.33333" />
-                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
+                    <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff171717" />
                   </object>
                 </prop>
                 <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
@@ -1003,7 +1003,7 @@
                         <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                         <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                         <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80697985" />
+                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x80618422" />
                       </object>
                     </prop>
                     <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -1054,12 +1054,12 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="1" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xff545354</value>
-                              <value>0xff7a89a2</value>
-                              <value>0xff545354</value>
+                              <value>0xffebebeb</value>
+                              <value>0xff444444</value>
+                              <value>0xffebebeb</value>
                               <value>0xffffffff</value>
                               <value>0xffffffff</value>
-                              <value>0xffffffff</value>
+                              <value>0xff444444</value>
                               <value>0xffffffff</value>
                               <value>0xffffffff</value>
                             </prop>
@@ -1080,11 +1080,11 @@
                     <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                     <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                       <value>0xff000000</value>
+                      <value>0xff444444</value>
+                      <value>0xff141414</value>
                       <value>0xff000000</value>
                       <value>0xff000000</value>
-                      <value>0xff000000</value>
-                      <value>0xff000000</value>
-                      <value>0xff000000</value>
+                      <value>0xff444444</value>
                       <value>0xff000000</value>
                       <value>0xff000000</value>
                     </prop>
@@ -1113,7 +1113,7 @@
                         <prop name="Bottom" propid="4" type="float" value="0" />
                       </struct>
                     </prop>
-                    <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+                    <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xffebebeb" />
                     <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="0" />
                     <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
                     <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -1228,7 +1228,7 @@
                         <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                         <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                         <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3accedff" />
+                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
                       </object>
                     </prop>
                     <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -1280,14 +1280,14 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.85" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xff545354</value>
-                              <value>0xff7a89a2</value>
-                              <value>0xff545354</value>
+                              <value>0xffebebeb</value>
+                              <value>0xff444444</value>
                               <value>0xffffffff</value>
+                              <value>0xff141414</value>
                               <value>0xffffffff</value>
+                              <value>0xff444444</value>
                               <value>0xffffffff</value>
-                              <value>0xffffffff</value>
-                              <value>0xffffffff</value>
+                              <value>0xff141414</value>
                             </prop>
                           </object>
                           <value type="object" />
@@ -1306,11 +1306,11 @@
                     <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                     <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                       <value>0xff000000</value>
+                      <value>0xff444444</value>
+                      <value>0xff141414</value>
                       <value>0xff000000</value>
                       <value>0xff000000</value>
-                      <value>0xff000000</value>
-                      <value>0xff000000</value>
-                      <value>0xff000000</value>
+                      <value>0xff444444</value>
                       <value>0xff000000</value>
                       <value>0xff000000</value>
                     </prop>
@@ -1346,7 +1346,7 @@
                         <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                         <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                         <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0xff404040" />
+                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
                       </object>
                     </prop>
                     <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -1389,7 +1389,7 @@
                             <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="5" />
                             <prop name="GlowMask" propid="0x0f3c0011" type="image" key="2f7d0004:00000000:191215ac147a4e1c" />
                             <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.1,1.1" />
-                            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xff404040" />
+                            <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
                           </object>
                           <object cls="IconDrawable" clsid="0xbf7bfe30">
                             <prop name="Image" propid="0x4f3c4a26" type="image" key="2f7d0004:00000000:e89ab064542f4db2" />
@@ -1398,14 +1398,14 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.9" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xff545354</value>
-                              <value>0xff7a89a2</value>
-                              <value>0xff545354</value>
+                              <value>0xffebebeb</value>
+                              <value>0xff444444</value>
                               <value>0xffffffff</value>
+                              <value>0xff141414</value>
                               <value>0xffffffff</value>
+                              <value>0xff444444</value>
                               <value>0xffffffff</value>
-                              <value>0xffffffff</value>
-                              <value>0xffffffff</value>
+                              <value>0xff141414</value>
                             </prop>
                           </object>
                           <value type="object" />
@@ -1424,11 +1424,11 @@
                     <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                     <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                       <value>0xff000000</value>
+                      <value>0xff444444</value>
+                      <value>0xff141414</value>
                       <value>0xff000000</value>
                       <value>0xff000000</value>
-                      <value>0xff000000</value>
-                      <value>0xff000000</value>
-                      <value>0xff000000</value>
+                      <value>0xff444444</value>
                       <value>0xff000000</value>
                       <value>0xff000000</value>
                     </prop>
@@ -1508,7 +1508,7 @@
               </struct>
             </prop>
             <prop name="TitleTextStyle" propid="0xeec2a006" type="uint32" value="0xacbf4564" />
-            <prop name="TitleTextColor" propid="0xeec2a007" type="uint32" value="0xffffffff" />
+            <prop name="TitleTextColor" propid="0xeec2a007" type="uint32" value="0xffebebeb" />
             <prop name="TitleTextBorder" propid="0xeec2a008" type="struct">
               <struct cls="Borders" clsid="Borders">
                 <prop name="Left" propid="1" type="float" value="3" />

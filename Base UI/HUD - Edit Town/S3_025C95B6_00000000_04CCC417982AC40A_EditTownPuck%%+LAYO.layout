@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <graph class="Layout" type="Layout">
   <object cls="Sims3CustomWindow" clsid="0x03aa4128" id="0x00000001">
     <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002053" />
@@ -180,14 +180,14 @@
                 </prop>
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-                  <value>0xff545354</value>
-                  <value>0xffffaacc</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xff444444</value>
                   <value>0xffffffff</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xff444444</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xFFFF6699</value>
                 </prop>
                 <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
                 <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />
@@ -276,14 +276,14 @@
                 </prop>
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-                  <value>0xff545354</value>
-                  <value>0xffffaacc</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xff444444</value>
                   <value>0xffffffff</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xff444444</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xFFFF6699</value>
                 </prop>
                 <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
                 <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />
@@ -372,14 +372,14 @@
                 </prop>
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-                  <value>0xff545354</value>
-                  <value>0xffffaacc</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xff444444</value>
                   <value>0xffffffff</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
-                  <value>0xff545354</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xff444444</value>
+                  <value>0xFFFF6699</value>
+                  <value>0xFFFF6699</value>
                 </prop>
                 <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
                 <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />
@@ -407,7 +407,7 @@
                     <prop name="Bottom" propid="4" type="float" value="0" />
                   </struct>
                 </prop>
-                <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+                <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xFFFF6699" />
                 <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
                 <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
                 <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -491,8 +491,8 @@
             <prop name="UseCellColors" propid="0x0582090d" type="bool" value="False" />
             <prop name="GridLineColor" propid="0x05820906" type="uint32" value="0xff000000" />
             <prop name="BackgroundColor" propid="0x05820907" type="uint32" value="0x00000000" />
-            <prop name="SelectionColor" propid="0x05820908" type="uint32" value="0xffffd5e5" />
-            <prop name="HighlightColor" propid="0x05820909" type="uint32" value="0xffffaacc" />
+            <prop name="SelectionColor" propid="0x05820908" type="uint32" value="0xFFFFFFFF" />
+            <prop name="HighlightColor" propid="0x05820909" type="uint32" value="0xffc0f8ff" />
             <prop name="DisabledColor" propid="0x0582090a" type="uint32" value="0x00000000" />
             <prop name="ForceCellTooltips" propid="0x0582090b" type="bool" value="True" />
             <prop name="GridPadding" propid="0x0582090c" type="rectf" value="1,1,2,2" />
@@ -585,7 +585,7 @@
                 <prop name="Bottom" propid="4" type="float" value="10" />
               </struct>
             </prop>
-            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff545354" />
+            <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xFFFFFFFF" />
             <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
             <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
             <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="5" />
@@ -699,14 +699,14 @@
                     <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                     <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.5" />
                     <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                      <value>0xff545354</value>
-                      <value>0xffffaacc</value>
-                      <value>0xff545354</value>
-                      <value>0xffffffff</value>
-                      <value>0xff545354</value>
-                      <value>0xffffaacc</value>
-                      <value>0xff545354</value>
-                      <value>0xffffffff</value>
+                      <value>0xffebebeb</value>
+                      <value>0xff444444</value>
+                      <value>0xff7fad2d</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff444444</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff9acd3f</value>
                     </prop>
                   </object>
                   <value type="object" />
@@ -724,14 +724,14 @@
             </prop>
             <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="0,0" />
             <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-              <value>0xff545354</value>
-              <value>0xff545354</value>
+              <value>0xffebebeb</value>
+              <value>0xff444444</value>
+              <value>0xff141414</value>
               <value>0xffffffff</value>
-              <value>0xff545354</value>
-              <value>0xff545354</value>
-              <value>0xff545354</value>
-              <value>0xff545354</value>
-              <value>0xff545354</value>
+              <value>0xffebebeb</value>
+              <value>0xff444444</value>
+              <value>0xff141414</value>
+              <value>0xffebebeb</value>
             </prop>
             <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
             <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />
@@ -848,14 +848,14 @@
                     <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                     <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.5" />
                     <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                      <value>0xff545354</value>
-                      <value>0xffffaacc</value>
-                      <value>0xff545354</value>
-                      <value>0xffffffff</value>
-                      <value>0xff545354</value>
-                      <value>0xffffaacc</value>
-                      <value>0xff545354</value>
-                      <value>0xffffffff</value>
+                      <value>0xffebebeb</value>
+                      <value>0xff444444</value>
+                      <value>0xff7fad2d</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff444444</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff9acd3f</value>
                     </prop>
                   </object>
                   <value type="object" />
@@ -873,14 +873,14 @@
             </prop>
             <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="0,0" />
             <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
-              <value>0xff545354</value>
-              <value>0xff000000</value>
+              <value>0xffebebeb</value>
+              <value>0xff444444</value>
+              <value>0xff141414</value>
               <value>0xffffffff</value>
-              <value>0xff545354</value>
-              <value>0xff545354</value>
-              <value>0xff000000</value>
-              <value>0xff000000</value>
-              <value>0xffffffff</value>
+              <value>0xffebebeb</value>
+              <value>0xff444444</value>
+              <value>0xff141414</value>
+              <value>0xffebebeb</value>
             </prop>
             <prop name="CaptionHAlign" propid="0xeec1d00c" type="uint32" value="1" />
             <prop name="CaptionVAlign" propid="0xeec1d00d" type="uint32" value="1" />
@@ -1022,14 +1022,14 @@
                     <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                     <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.8" />
                     <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                      <value>0xff545354</value>
-                      <value>0xffffaacc</value>
-                      <value>0xff545354</value>
+                      <value>0xffebebeb</value>
+                      <value>0xff444444</value>
+                      <value>0xff7fad2d</value>
+                      <value>0xff9acd3f</value>
+                      <value>0xff141414</value>
+                      <value>0xff444444</value>
                       <value>0xffffffff</value>
-                      <value>0xffffffff</value>
-                      <value>0xffffffff</value>
-                      <value>0xffffffff</value>
-                      <value>0xffffffff</value>
+                      <value>0xff141414</value>
                     </prop>
                   </object>
                   <value type="object" />
@@ -1048,11 +1048,11 @@
             <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
             <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
               <value>0xff000000</value>
+              <value>0xff444444</value>
               <value>0xff000000</value>
               <value>0xff000000</value>
               <value>0xff000000</value>
-              <value>0xff000000</value>
-              <value>0xff000000</value>
+              <value>0xff444444</value>
               <value>0xff000000</value>
               <value>0xff000000</value>
             </prop>
@@ -1072,7 +1072,7 @@
             <prop name="FillDrawable" propid="0xeec1b007" type="object">
               <object cls="StdDrawable" clsid="0xb03c196f">
                 <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-                  <value type="image" key="2f7d0004:00000000:7dd0e056f6961445" />
+                  <value type="image" key="" />
                   <value type="image" key="" />
                   <value type="image" key="" />
                   <value type="image" key="" />
@@ -1193,11 +1193,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1271,11 +1271,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1349,11 +1349,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1427,11 +1427,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1505,11 +1505,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1617,11 +1617,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1695,11 +1695,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1786,11 +1786,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1864,11 +1864,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -1942,11 +1942,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -2020,11 +2020,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -2098,11 +2098,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -2176,11 +2176,11 @@
                 <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
                 <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
                   <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
-                  <value>0xff000000</value>
-                  <value>0xff000000</value>
+                  <value>0xff444444</value>
                   <value>0xff000000</value>
                   <value>0xff000000</value>
                 </prop>
@@ -2256,11 +2256,11 @@
             <prop name="CaptionOffset" propid="0xeec1d00a" type="pointf" value="1,1" />
             <prop name="CaptionColors" propid="0xeec1d00b" type="uint32" count="8">
               <value>0xff000000</value>
+              <value>0xff444444</value>
               <value>0xff000000</value>
               <value>0xff000000</value>
               <value>0xff000000</value>
-              <value>0xff000000</value>
-              <value>0xff000000</value>
+              <value>0xff444444</value>
               <value>0xff000000</value>
               <value>0xff000000</value>
             </prop>
