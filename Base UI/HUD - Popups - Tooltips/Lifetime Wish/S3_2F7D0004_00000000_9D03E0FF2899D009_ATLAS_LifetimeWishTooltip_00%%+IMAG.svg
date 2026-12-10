@@ -66,7 +66,7 @@
          id="feColorMatrix15" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1"
          id="feFlood15" />
       <feBlend
@@ -115,7 +115,7 @@
       <feFlood
          id="feFlood2"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feBlend
          id="feBlend2"
@@ -166,7 +166,7 @@
          id="feComposite34" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood2"
          id="feFlood35" />
       <feComposite
@@ -209,7 +209,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -237,7 +237,7 @@
        id="image1"
        style="display:none" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.01191"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.01191"
        id="rect1"
        width="82.703232"
        height="81.785843"
@@ -245,7 +245,7 @@
        y="0.69573492"
        ry="5.4889374" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.517311"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.517311"
        id="rect1-8"
        width="41.899452"
        height="42.1903"
@@ -253,7 +253,7 @@
        y="108.79006"
        ry="2.8315403" />
     <rect
-       style="display:none;fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.345543"
+       style="display:none;fill:#9acd3f;fill-rule:evenodd;stroke-width:0.345543"
        id="rect1-8-1"
        width="27.939093"
        height="28.22994"
@@ -262,7 +262,7 @@
        ry="3.057971"
        inkscape:label="Text box old" />
     <rect
-       style="fill:none;fill-rule:evenodd;stroke:#ffd5e5;stroke-width:1;stroke-dasharray:none"
+       style="fill:none;fill-rule:evenodd;stroke:#9acd3f;stroke-width:1;stroke-dasharray:none"
        id="rect2"
        width="27.671301"
        height="27.517"
