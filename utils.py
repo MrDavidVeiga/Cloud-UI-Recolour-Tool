@@ -254,3 +254,50 @@ def parse_colour_selections(text):
         if key and value:
             choices[key] = value
     return choices
+
+
+# Identify which preset a set of imported choices most likely came
+# from, for Colour_Selections.txt files without a Preset line.
+# Each imported value that exactly matches a preset default scores
+# for that preset (Main Font counts extra, as it separates Dark
+# from Light/Colourful). A preset is only returned when it is the
+# clear winner and at least one match actually discriminates
+# between presets; otherwise None is returned and the current
+# selection is kept.
+def infer_preset(choices, default_colours):
+    def normalise(value):
+        value = str(value).strip().lower()
+        if value and not value.startswith("#"):
+            try:
+                return ("number", float(value))
+            except ValueError:
+                return ("text", "#" + value)
+        return ("text", value)
+
+    presets = []
+    for defaults in default_colours.values():
+        for preset in defaults:
+            if preset not in presets:
+                presets.append(preset)
+
+    scores = {preset: 0 for preset in presets}
+    discriminating = {preset: 0 for preset in presets}
+    for key, defaults in default_colours.items():
+        if key not in choices:
+            continue
+        imported = normalise(choices[key])
+        default_values = {normalise(v) for v in defaults.values()}
+        for preset, default in defaults.items():
+            if imported == normalise(default):
+                scores[preset] += 3 if key == "Main Font" else 1
+                if len(default_values) > 1:
+                    discriminating[preset] += 1
+
+    ranked = sorted(presets, key=lambda preset: scores[preset], reverse=True)
+    if not ranked:
+        return None
+    winner = ranked[0]
+    runner_up_score = scores[ranked[1]] if len(ranked) > 1 else 0
+    if scores[winner] > runner_up_score and discriminating[winner] > 0:
+        return winner
+    return None

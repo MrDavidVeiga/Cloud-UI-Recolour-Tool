@@ -4,7 +4,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import sv_ttk
-from utils import hex_to_rgb_string, color_chooser, recolour_files, export_png, generate_shades, lighten_hex_50, invert_hex, validate_all_inputs, validate_hex_input, enforce_hash_prefix, validate_opacity, parse_colour_selections
+from utils import hex_to_rgb_string, color_chooser, recolour_files, export_png, generate_shades, lighten_hex_50, invert_hex, validate_all_inputs, validate_hex_input, enforce_hash_prefix, validate_opacity, parse_colour_selections, infer_preset
 from recolour import run_recolour
 
 # File paths
@@ -465,6 +465,8 @@ def run_app(inkscape_path):
         applied = []
         ignored = []
         invalid = []
+        imported_values = {}
+        preset_from_file = None
 
         for key, value in parse_colour_selections(text).items():
             if key == "Preset":
@@ -476,6 +478,7 @@ def run_app(inkscape_path):
                     # Set the radio only; applying the preset defaults
                     # here would overwrite the imported colours
                     selected_option.set(preset_match)
+                    preset_from_file = preset_match
                     applied.append(key)
                 else:
                     invalid.append(f"{key}: {value}")
@@ -497,6 +500,7 @@ def run_app(inkscape_path):
                     continue
                 value = value.lower()
 
+            imported_values[key] = value
             entries[key].delete(0, tk.END)
             entries[key].insert(0, value)
             if key in color_previews:
@@ -511,6 +515,16 @@ def run_app(inkscape_path):
             entry_accent.insert(0, main_accent)
             accent_preview.config(bg=main_accent)
 
+        # Files without a (valid) Preset line: identify the preset
+        # from the imported colours themselves, so e.g. a Dark file
+        # still gets the Dark pie-menu text inversion. Only the
+        # radio is set; imported colours are left as they are.
+        detected_preset = None
+        if preset_from_file is None and imported_values:
+            detected_preset = infer_preset(imported_values, default_colours)
+            if detected_preset:
+                selected_option.set(detected_preset)
+
         if not applied:
             messagebox.showerror(
                 "Import failed",
@@ -520,6 +534,8 @@ def run_app(inkscape_path):
             return
 
         message = "Your saved colours have been applied."
+        if detected_preset:
+            message += f"\n\nPreset detected from the imported colours: {detected_preset}"
         if ignored:
             message += "\n\nIgnored (not used by this version): " + ", ".join(ignored)
         if invalid:
