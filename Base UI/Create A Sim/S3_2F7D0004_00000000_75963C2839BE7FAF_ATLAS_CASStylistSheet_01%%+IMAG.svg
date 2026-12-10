@@ -19,6 +19,7 @@
    xmlns:svg="http://www.w3.org/2000/svg">
   <defs
      id="defs1">
+<filter id="v31-image1-7-flood" color-interpolation-filters="sRGB"><feFlood flood-color="#9ACD3F" result="paint"/><feComposite in="paint" in2="SourceAlpha" operator="in"/></filter>
     <filter
        style="color-interpolation-filters:sRGB"
        inkscape:label="Duochrome"
@@ -44,7 +45,7 @@
          id="feColorMatrix8" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="#FFFFFF"
          result="flood1"
          id="feFlood8" />
       <feBlend
@@ -83,7 +84,7 @@
       <feFlood
          id="feFlood21"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="#FFFFFF"
          result="flood1" />
       <feComposite
          id="feComposite21"
@@ -93,7 +94,7 @@
       <feFlood
          id="feFlood22"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="#FFFFFF"
          result="flood2" />
       <feComposite
          id="feComposite22"
@@ -140,7 +141,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -167,12 +168,7 @@
      inkscape:groupmode="layer"
      inkscape:label="Image"
      id="g1">
-    <circle
-       style="display:inline;fill:#ffffff;stroke:#ffffff;stroke-width:2.60478;stroke-linecap:round;stroke-linejoin:round"
-       id="path5-2-3"
-       cx="95.301201"
-       cy="210.80835"
-       r="23.998808" />
+    
     <image
        width="43.866306"
        height="43.866306"
@@ -183,7 +179,7 @@
        y="190.21666"
        style="display:inline;filter:url(#filter9)" />
     <circle
-       style="display:inline;fill:#ffaacc;stroke:#ffaacc;stroke-width:2.60478;stroke-linecap:round;stroke-linejoin:round"
+       style="display:inline;fill:#9ACD3F;stroke:#9ACD3F;stroke-width:2.60478;stroke-linecap:round;stroke-linejoin:round"
        id="path5-2"
        cx="27.487906"
        cy="210.69818"
@@ -196,15 +192,15 @@
        id="image1-7"
        x="7.4018612"
        y="190.10649"
-       style="display:inline" />
+       style="display:inline"  filter="url(#v31-image1-7-flood)"/>
     <circle
-       style="display:inline;fill:#cccccc;stroke:none;stroke-width:16.8949;stroke-linecap:round;stroke-linejoin:round"
+       style="display:inline;fill:#5c5c5c;stroke:none;stroke-width:16.8949;stroke-linecap:round;stroke-linejoin:round"
        id="path169-8-4"
        cx="50.801777"
        cy="49.466202"
        r="41.930458" />
     <circle
-       style="display:inline;fill:#ffaacc;stroke:#ffaacc;stroke-width:2.60478;stroke-linecap:round;stroke-linejoin:round"
+       style="display:inline;fill:rgb(68,68,68);stroke:#444444;stroke-width:2.60478;stroke-linecap:round;stroke-linejoin:round"
        id="path5-98"
        cx="30.990013"
        cy="142.21036"
@@ -217,6 +213,6 @@
        id="image1-1"
        x="10.657296"
        y="125.13468"
-       style="display:inline" />
+       style="display:inline;opacity:0" />
   </g>
 </svg>

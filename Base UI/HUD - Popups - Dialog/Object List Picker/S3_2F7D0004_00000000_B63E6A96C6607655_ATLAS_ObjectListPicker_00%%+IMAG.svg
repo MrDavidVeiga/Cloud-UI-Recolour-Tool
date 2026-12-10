@@ -31,7 +31,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood1-1" />
       <feGaussianBlur
          result="blur"
@@ -69,7 +69,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#111111"
          id="feFlood1" />
       <feGaussianBlur
          result="blur"
@@ -107,7 +107,7 @@
          result="flood"
          in="SourceGraphic"
          flood-opacity="0.305882"
-         flood-color="rgb(0,0,0)"
+         flood-color="#444444"
          id="feFlood4" />
       <feGaussianBlur
          result="blur"
@@ -136,19 +136,12 @@
     <clipPath
        clipPathUnits="userSpaceOnUse"
        id="clipPath5">
-      <rect
-         style="fill:#0000ff;fill-rule:evenodd"
-         id="rect6"
-         width="31.865433"
-         height="41.6619"
-         x="214.76871"
-         y="189.14719"
-         ry="5.8151317" />
+      
     </clipPath>
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -176,7 +169,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.01418;filter:url(#filter2)"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.01418;filter:url(#filter2)"
        id="rect1-1"
        width="125.29766"
        height="125.29766"
@@ -185,7 +178,7 @@
        ry="8.7943258"
        inkscape:label="Table background" />
     <rect
-       style="display:inline;fill:#cccccc;fill-rule:evenodd;stroke-width:1.05527"
+       style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:1.05527"
        id="rect12-8"
        width="20.07198"
        height="29.614397"
@@ -194,7 +187,7 @@
        ry="3.7940755"
        inkscape:label="Rectangle button" />
     <rect
-       style="display:inline;fill:#ffffff;fill-rule:evenodd;stroke-width:1.05527"
+       style="display:inline;fill:#444444;fill-rule:evenodd;stroke-width:1.05527"
        id="rect12-8-8"
        width="20.07198"
        height="29.614397"
@@ -203,7 +196,7 @@
        ry="3.7940755"
        inkscape:label="Rectangle button" />
     <rect
-       style="display:inline;fill:#ffd5e5;fill-rule:evenodd;stroke-width:1.05527"
+       style="display:inline;fill:#9acd3f;fill-rule:evenodd;stroke-width:1.05527"
        id="rect12-8-1"
        width="20.07198"
        height="29.614397"
@@ -212,7 +205,7 @@
        ry="3.7940755"
        inkscape:label="Rectangle button" />
     <rect
-       style="opacity:0.75;fill:#f2f2f2;fill-rule:evenodd;stroke-width:1.01647;filter:url(#filter2-9)"
+       style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.01647;filter:url(#filter2-9)"
        id="rect1-7-3"
        width="483.14886"
        height="371.40454"
@@ -225,10 +218,10 @@
        id="g5">
       <path
          id="rect1"
-         style="fill:#ffffff;fill-rule:evenodd;opacity:1"
+         style="fill:#171717;fill-rule:evenodd;opacity:1"
          d="M 256.7793 188.93164 C 254.67738 188.93164 252.98633 190.62464 252.98633 192.72656 L 252.98633 219.37109 C 252.98633 221.47301 254.67738 223.16602 256.7793 223.16602 L 283.64062 223.16602 C 285.74254 223.16602 287.43555 221.47301 287.43555 219.37109 L 287.43555 192.72656 C 287.43555 190.62464 285.74254 188.93164 283.64062 188.93164 L 256.7793 188.93164 z M 265.58398 195.60547 L 273.49219 195.60547 C 276.71377 195.60547 279.30664 198.20029 279.30664 201.42188 L 279.30664 207.55469 C 279.30664 210.77627 276.71377 213.36914 273.49219 213.36914 L 265.58398 213.36914 C 262.3624 213.36914 259.76758 210.77627 259.76758 207.55469 L 259.76758 201.42188 C 259.76758 198.20029 262.3624 195.60547 265.58398 195.60547 z " />
       <rect
-         style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.10582;stroke:none;filter:url(#filter5)"
+         style="fill:#171717;fill-rule:evenodd;stroke-width:1.10582;stroke:none;filter:url(#filter5)"
          id="rect2"
          width="19.539108"
          height="17.762825"
@@ -236,7 +229,7 @@
          y="195.6064"
          ry="5.8151317" />
       <rect
-         style="fill:none;fill-rule:evenodd;stroke-width:1.10582;stroke:#ffaacc"
+         style="fill:none;fill-rule:evenodd;stroke-width:1.10582;stroke:#7fad2d"
          id="rect3"
          width="19.539108"
          height="17.762825"
