@@ -171,30 +171,35 @@ def colour_extractor(preset_val):
     }
 
     # Colour replacements for SVG files
+    # Source colours are the ones used in the current Base UI: a dark
+    # interface with a green accent scale. The greys are standardised
+    # across roles (e.g. #444444 is the static button colour), so they
+    # intentionally change in block. Background Light elements were
+    # recoded to #353535 in the Base UI so they can be told apart from
+    # Background Dark (#333333). Main Font is not mapped in SVGs, and
+    # fixed colours such as #000000, #ffffff, #ebebeb and #141414 are
+    # left untouched.
     replacements_svg = {
-        "#ff5599": accent_darker,
-        "#ff80b2": accent_dark,
-        "#ffaacc": accent_main,
-        "#ffd5e5": accent_light,
-        "rgb\\(255,170,204\\)": hex_to_rgb_string(accent_main), # main accent ffaacc
-        "rgb\\(255,221,234\\)": hex_to_rgb_string(accent_light),
-        "rgb\\(191,191,191\\)": hex_to_rgb_string(hud_accent_dark), # drop shadow in white boxes
-        "rgb\\(192,191,192\\)": hex_to_rgb_string(hud_accent_dark), # relationship panel/opportunities tabs
-        "rgb\\(255,163,200\\)": hex_to_rgb_string(background_dark), # CAS background dark
-        "rgb\\(250,250,250\\)": hex_to_rgb_string(background_light), # CAS background light
-        "#fafafa": background_light,
-        "#fde7f0": background_light, # background gradient light, light mode default: accent_light
-        "#ebc7d0": background_dark, # background gradient dark: light mode default: accent_main
-        "#ffdbe9": background_dark, # startup loading screen
-        "#f2f2f2": hud_background1, # DARK MODE HUD - main background
-        "#f9f9f9": hud_background2,
-        "#ffffff": hud_accent_light,
-        "#b3b3b3": hud_accent_dark,
-        "rgb\\(145,145,145\\)": hex_to_rgb_string(hud_accent_dark), #  build/buy category images
-        "#999999": hud_accent_dark, # build/buy darker controls
-        "#e6e6e6": misc, # WHAT IS THIS?
-        "#cccccc": misc, # deselected tab, other misc stuff    
-        "#808080": hud_accent_dark, # DARK MODE - unavailable tab
+        "#435c17": accent_darker,
+        "#618422": accent_dark,
+        "#ff80b2": accent_dark, # residual flood colour
+        "rgb\\(255,128,178\\)": hex_to_rgb_string(accent_dark), # residual flood colour
+        "#7fad2d": accent_main,
+        "rgb\\(127,173,45\\)": hex_to_rgb_string(accent_main),
+        "#9acd3f": accent_light,
+        "rgb\\(154,205,63\\)": hex_to_rgb_string(accent_light),
+        "#353535": background_light,
+        "#333333": background_dark,
+        "rgb\\(51,51,51\\)": hex_to_rgb_string(background_dark),
+        "#111111": hud_background1,
+        "#222222": hud_background2,
+        "rgb\\(34,34,34\\)": hex_to_rgb_string(hud_background2),
+        "#171717": hud_accent_light,
+        "rgb\\(23,23,23\\)": hex_to_rgb_string(hud_accent_light),
+        "#444444": hud_accent_dark, # static buttons
+        "rgb\\(68,68,68\\)": hex_to_rgb_string(hud_accent_dark),
+        "#cccccc": misc, # residual only; MISC has no colour of its own
+        "rgb\\(204,204,204\\)": hex_to_rgb_string(misc),
         # Longest first with a digit boundary, otherwise 0.801 is
         # matched as 0.80/0.8 and ends up as e.g. opacity:0.8551
         "opacity:0\\.801(?![0-9])": "opacity:" + opacity,

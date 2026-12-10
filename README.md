@@ -48,7 +48,7 @@ If you have already made a UI, you can use the ‘Import Colour Selections (.txt
 This step is optional, but if you want more control over specific parts of the UI you can click the ‘Show Detailed Controls’ button to see additional colours that you can edit. There is also an Opacity control at the bottom.
 
 - **Main Font**: The main text colour in the UI
-- **Darkest Accent, Dark Accent, Main Accent, Light Accent**: Accent colours used throughout the UI (e.g. the Pink shades used in Cloud Pink UI), I recommend keeping this in a Dark to Light colour gradient, but you can experiment with any colours
+- **Darkest Accent, Dark Accent, Main Accent, Light Accent**: Accent colours used throughout the UI (e.g. the green shades in the current Base UI), I recommend keeping this in a Dark to Light colour gradient, but you can experiment with any colours
 - **Background Light & Background Dark**: Colours used for the loading screens. Use the same colour in each if you don’t want a gradient effect.
 - **HUD Background 1:** The background colour of the main sections of the UI, like the bottom left panel, dialog boxes etc.
 - **HUD Background 2:** The puck colour (the control panel at the bottom left where the map view, walls up/down etc buttons are)

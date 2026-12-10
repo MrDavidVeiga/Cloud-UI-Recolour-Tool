@@ -207,10 +207,18 @@ def recolour_files(file_input_path, colour_replacements, file_output_path):
     with open(file_input_path, "r", encoding="utf-8") as file:
         file_contents = file.read()
 
-    # Replace HEX and/or RGB codes with desired colours
-    regex_files = [(re.compile(old, re.IGNORECASE), new) for old, new in colour_replacements.items()]
-    for pattern, new in regex_files:
-        file_contents = pattern.sub(new, file_contents)        
+    # Replace HEX and/or RGB codes with desired colours in a single
+    # pass, so a chosen colour that happens to equal another source
+    # colour is not replaced again by a later pattern
+    patterns = list(colour_replacements.items())
+    combined = re.compile(
+        "|".join(f"(?P<g{i}>{old})" for i, (old, _) in enumerate(patterns)),
+        re.IGNORECASE
+    )
+    file_contents = combined.sub(
+        lambda match: patterns[int(match.lastgroup[1:])][1],
+        file_contents
+    )
 
     # Save recoloured file  
     with open(file_output_path, "w", encoding="utf-8") as file:
