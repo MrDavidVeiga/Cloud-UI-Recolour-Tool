@@ -18,7 +18,7 @@ jobs:
             label: windows-x64
           - os: ubuntu-22.04
             label: linux-x64
-          - os: macos-14
+          - os: macos-latest
             label: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
@@ -70,7 +70,7 @@ jobs:
           cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip" "Cloud UI Recolour Tool"
 
       - name: Assemble package (macOS)
-        if: matrix.os == 'macos-14'
+        if: matrix.os == 'macos-latest'
         run: |
           out="package/Cloud UI Recolour Tool"
           mkdir -p "$out"
