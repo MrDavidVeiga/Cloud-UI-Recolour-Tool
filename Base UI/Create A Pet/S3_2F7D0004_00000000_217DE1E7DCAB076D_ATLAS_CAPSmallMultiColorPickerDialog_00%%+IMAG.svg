@@ -30,7 +30,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -59,21 +59,21 @@
      inkscape:label="Edits"
      id="g1">
     <circle
-       style="fill:#ffaacc;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
+       style="fill:#7fad2d;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
        id="path2-2"
        cx="-905.28906"
        cy="250.34947"
        r="3.2863963"
        transform="rotate(-90)" />
     <circle
-       style="fill:#ffaacc;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
+       style="fill:#7fad2d;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
        id="path2-2-9"
        cx="-885.26233"
        cy="318.50674"
        r="3.2863963"
        transform="rotate(-90)" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:1.6882"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:1.6882"
        id="rect3-5"
        width="1.0847458"
        height="51.164989"
@@ -83,7 +83,7 @@
        transform="rotate(-90)" />
     <path
        id="path1"
-       style="display:inline;opacity:0.8;fill:#f2f2f2;stroke-width:4.933;stroke-linecap:round;stroke-linejoin:round"
+       style="display:inline;opacity:0.8;fill:#111111;stroke-width:4.933;stroke-linecap:round;stroke-linejoin:round"
        inkscape:label="Main"
        d="m 11.722438,1.5224503 c -4.6389064,0 -8.3730474,3.736094 -8.3730474,8.375 V 169.90916 c 0,4.63891 3.734141,8.37305 8.3730474,8.37305 h 35.777343 51 c 4.542519,5.42915 9.854879,14.94318 22.699219,10.6582 5.68788,-2.85505 7.713,-3.0523 12.16406,1.29102 5.80411,6.58292 13.17982,9.58008 22.28516,9.58008 9.25563,0 23.6246,-7.13656 23.8457,-21.5293 v -8.37305 -7.62695 -28.9043 V 59.22362 9.8974503 c 0,-4.638906 -3.73414,-8.375 -8.37305,-8.375 z" />
     <path
@@ -92,7 +92,7 @@
        d="m 334.81746,954.99385 c -0.44201,-10e-6 -0.88588,0.16909 -1.2246,0.5078 l -12.72681,12.72825 -3.23633,-3.23633 c -0.64758,-0.64759 -1.69032,-0.64758 -2.3379,0 -0.64759,0.64759 -0.64759,1.69031 0,2.3379 l 4.46876,4.46874 c 0.2948,0.29481 0.67261,0.45409 1.05664,0.48048 0.0393,0.004 0.0794,0.005 0.11906,0.006 0.45751,0.0125 0.91888,-0.15715 1.26954,-0.50781 l 13.83372,-13.8323 c 0.6774,-0.67742 0.6774,-1.76789 0,-2.44531 -0.33865,-0.33872 -0.78063,-0.50782 -1.22268,-0.50781 z"
        inkscape:label="Tick" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.00769"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.00769"
        id="rect1"
        width="40.04044"
        height="39.431461"
@@ -100,7 +100,7 @@
        y="233.08714"
        ry="6.3942909" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.94408"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.94408"
        id="rect1-2"
        width="24.107723"
        height="243.7578"
@@ -108,7 +108,7 @@
        y="300.254"
        ry="7.280982" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:0.984962"
+       style="fill:#444444;fill-rule:evenodd;stroke-width:0.984962"
        id="rect2"
        width="19.942808"
        height="30.067619"
@@ -116,13 +116,13 @@
        y="968.76025"
        ry="5.5935373" />
     <circle
-       style="opacity:1;fill:#ffaacc;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
+       style="opacity:1;fill:#7fad2d;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
        id="path2"
        cx="10.744434"
        cy="972.65851"
        r="3.2863963" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd"
+       style="fill:#7fad2d;fill-rule:evenodd"
        id="rect3"
        width="1.0847458"
        height="17.952543"
@@ -130,7 +130,7 @@
        y="974.86102"
        ry="0.54237288" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:0.911491"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:0.911491"
        id="rect3-1"
        width="1.0847458"
        height="14.915256"
@@ -138,7 +138,7 @@
        y="977.89832"
        ry="0.45061192" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:2.15838"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:2.15838"
        id="rect3-7"
        width="1.0847458"
        height="83.633904"
@@ -147,7 +147,7 @@
        ry="0.54237288"
        transform="rotate(90)" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd"
+       style="fill:#7fad2d;fill-rule:evenodd"
        id="rect3-2"
        width="1.0847458"
        height="17.952543"
@@ -156,7 +156,7 @@
        ry="0.54237288"
        transform="scale(1,-1)" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:0.911491"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:0.911491"
        id="rect3-1-5"
        width="1.0847458"
        height="14.915256"
@@ -165,7 +165,7 @@
        ry="0.45061192"
        transform="scale(1,-1)" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:2.15838"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:2.15838"
        id="rect3-7-0"
        width="1.0847458"
        height="83.633904"
@@ -174,14 +174,14 @@
        ry="0.54237288"
        transform="matrix(0,-1,-1,0,0,0)" />
     <circle
-       style="fill:#ffaacc;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
+       style="fill:#7fad2d;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
        id="path2-2-9-7"
        cx="852.67621"
        cy="430.62201"
        r="3.2863963"
        transform="matrix(0,1,1,0,0,0)" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd"
+       style="fill:#7fad2d;fill-rule:evenodd"
        id="rect3-2-6"
        width="1.0847458"
        height="17.952543"
@@ -189,7 +189,7 @@
        y="851.77838"
        ry="0.54237288" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:1.29187"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:1.29187"
        id="rect3-7-0-9"
        width="1.0847458"
        height="29.961535"
@@ -198,7 +198,7 @@
        ry="0.19430307"
        transform="rotate(90)" />
     <circle
-       style="fill:#ffaacc;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
+       style="fill:#7fad2d;fill-opacity:1;stroke-width:0.437201;stroke-linecap:round;stroke-linejoin:round"
        id="path2-2-9-7-6"
        cx="643.78949"
        cy="454.46268"
@@ -206,7 +206,7 @@
        transform="matrix(0,1,1,0,0,0)"
        inkscape:label="path2-2-9-7-6" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:1.52671"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:1.52671"
        id="rect3-2-6-5"
        width="1.0847458"
        height="41.844532"
@@ -214,7 +214,7 @@
        y="644.08167"
        ry="1.2641853" />
     <rect
-       style="fill:#ffaacc;fill-rule:evenodd;stroke-width:1.29187"
+       style="fill:#7fad2d;fill-rule:evenodd;stroke-width:1.29187"
        id="rect3-7-0-9-8"
        width="1.0847458"
        height="29.961535"

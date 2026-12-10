@@ -18,7 +18,7 @@
      id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -46,7 +46,7 @@
        id="image1"
        style="display:none" />
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke:#cccccc;stroke-width:0.996326"
+       style="fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:0.996326"
        id="rect2"
        width="89.062553"
        height="88.843185"
@@ -54,7 +54,7 @@
        y="7.7027626"
        ry="6.8003426" />
     <rect
-       style="fill:#e6e6e6;fill-rule:evenodd;stroke:#e6e6e6;stroke-width:0.996326"
+       style="fill:#5c5c5c;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:0.996326"
        id="rect2-8"
        width="89.062553"
        height="88.843185"
@@ -62,7 +62,7 @@
        y="131.54433"
        ry="6.8003426" />
     <rect
-       style="display:inline;fill:#ffd5e5;fill-rule:evenodd;stroke:#ffaacc;stroke-width:3.06067;stroke-dasharray:none"
+       style="display:inline;fill:#9acd3f;fill-rule:evenodd;stroke:#7fad2d;stroke-width:3.06067;stroke-dasharray:none"
        id="rect2-9-8"
        width="90.995041"
        height="90.836777"
