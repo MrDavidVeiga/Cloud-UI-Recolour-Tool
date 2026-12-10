@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - veiga-base-ui
-    paths:
-      - ".github/workflows/build-windows.yml"
 
 jobs:
   build:
