@@ -54,7 +54,7 @@
          id="feColorMatrix5" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1"
          id="feFlood5" />
       <feBlend
@@ -332,7 +332,7 @@
          id="feComposite17" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood2"
          id="feFlood18" />
       <feComposite
@@ -375,7 +375,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -403,7 +403,7 @@
      inkscape:label="Image"
      id="g1">
     <rect
-       style="fill:#ffffff;fill-rule:evenodd;stroke-width:1.02481"
+       style="fill:#171717;fill-rule:evenodd;stroke-width:1.02481"
        id="rect1"
        width="82.152527"
        height="81.494431"
@@ -411,7 +411,7 @@
        y="0.7677806"
        ry="5.4841475" />
     <rect
-       style="fill:#ffd5e5;fill-rule:evenodd;stroke-width:0.525448"
+       style="fill:#9acd3f;fill-rule:evenodd;stroke-width:0.525448"
        id="rect1-8"
        width="42.227932"
        height="41.67952"
@@ -419,7 +419,7 @@
        y="181.17397"
        ry="2.8048129" />
     <rect
-       style="fill:none;fill-rule:evenodd;stroke:#ffd5e5;stroke-width:0.999996;stroke-dasharray:none"
+       style="fill:none;fill-rule:evenodd;stroke:#9acd3f;stroke-width:0.999996;stroke-dasharray:none"
        id="rect1-8-1"
        width="27.530418"
        height="27.555889"
