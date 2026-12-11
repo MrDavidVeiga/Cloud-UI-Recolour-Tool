@@ -213,6 +213,27 @@ function showMessage(title, body) {
 }
 $("modal-ok").addEventListener("click", () => { $("modal-backdrop").hidden = true; });
 
+// ---------- Credits popup ----------
+
+function closeCredits() { $("credits-backdrop").hidden = true; }
+$("credits-btn").addEventListener("click", () => {
+  $("credits-backdrop").hidden = false;
+  $("credits-close").focus();
+});
+$("credits-close").addEventListener("click", closeCredits);
+$("credits-backdrop").addEventListener("click", (event) => {
+  if (event.target === $("credits-backdrop")) closeCredits();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("credits-backdrop").hidden) closeCredits();
+});
+document.querySelectorAll(".credits-body a[data-url]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    invoke("open_url", { url: link.dataset.url }).catch(() => {});
+  });
+});
+
 // ---------- Colour rows ----------
 
 function setColour(key, value, updatePreview = true) {

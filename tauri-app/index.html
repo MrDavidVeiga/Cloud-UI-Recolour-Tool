@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cloud UI Recolour Tool v1.0.0</title>
+    <title>Cloud UI Recolour Tool v2.0.0</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header class="app-header">
       <span class="plumbob" aria-hidden="true"></span>
       <h1>Cloud UI Recolour Tool</h1>
-      <span class="version">v1.0.0</span>
+      <span class="version">v2.0.0</span>
+      <button type="button" id="credits-btn" class="credits-btn">Credits</button>
     </header>
 
     <main class="layout">
@@ -100,6 +101,25 @@
         <h2 id="modal-title"></h2>
         <p id="modal-body"></p>
         <button type="button" id="modal-ok" class="primary">OK</button>
+      </div>
+    </div>
+
+
+    <div id="credits-backdrop" hidden>
+      <div class="modal credits-modal" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+        <h2 id="credits-title">Credits</h2>
+        <div class="credits-body">
+          <ul>
+            <li><a href="#" data-url="https://cowplantcartel.tumblr.com/">cowplantcartel</a> for building Cloud UI and the Cloud UI Recolour Tool</li>
+            <li><a href="#" data-url="https://github.com/p182">p182</a> for the dbpf_writer_lib.py code / Python script to turn the recoloured output into a .package, and <a href="#" data-url="https://github.com/p182/refpack-pipe">refpack_pipe.exe</a></li>
+            <li>David_mtv, coregirl, momomomomoi, sidereus23 and sims3loveforlife for the translations used in the loading screen text</li>
+            <li>Arro, Butterbot, Cmar, xFairyExterminatorx, Lazy Duchess and gamefreak130 for the original mods used to create the Patches</li>
+            <li>emelie.ikj for the loading screen text base files</li>
+            <li>Testers: Bioniczombie, Bicaubica73, Bellakenobi, Aktasakplays, Astycat13, Simplyharryyy, Chaos, Desiree-uk, MihaiA10, Mspoodle1, simphoraa, Kalque, nishasims, Ohrudi, Alanna-goth, Winterbrumous, veigasims, toadifylackoffantasy, Sdmsims</li>
+          </ul>
+          <p>Special thanks to everyone who used previous iterations of Cloud UI and sent feedback.</p>
+        </div>
+        <button type="button" id="credits-close" class="primary">Close</button>
       </div>
     </div>
 
