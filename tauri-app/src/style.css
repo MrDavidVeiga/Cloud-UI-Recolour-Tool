@@ -1,9 +1,9 @@
 /* Cowplantcartel themes, v1.0.0 layout (flat, no gradient): light
    uses the tool's #f2f2f2 background and #f9f9f9 boxes, with #e1e1e1
    outlines around each box, #cccccc control borders, #535353 text and
-   a #d9d9d9 preview area; only the accent changes per colour. Dark is
-   all #333333 with #222222 box outlines and preview area, #ebebeb
-   text, accent unchanged. */
+   a #d9d9d9 preview area; only the accent changes per colour. Dark
+   mirrors it: #1a1a1a background and preview area, #2b2b2b boxes,
+   #ebebeb text, accent unchanged. */
 :root,
 :root[data-theme="cloud-ui-pink-light"] {
   color-scheme: light;
@@ -63,19 +63,20 @@
   --preview-bg: #d9d9d9;
 }
 
-/* Dark: all #333333, #222222 outlines/preview, #ebebeb text,
-   accent unchanged per colour. */
+/* Dark: #1a1a1a background/preview, #2b2b2b boxes (also title bar
+   and Theme/Credits buttons, via --surface), #ebebeb text, accent
+   unchanged per colour. */
 :root[data-theme$="-dark"] {
   color-scheme: dark;
-  --bg: #333333;
-  --outline: #222222;
-  --surface: #333333;
-  --surface-muted: #333333;
+  --bg: #1a1a1a;
+  --outline: #1a1a1a;
+  --surface: #2b2b2b;
+  --surface-muted: #1a1a1a;
   --text: #ebebeb;
-  --muted: color-mix(in srgb, #ebebeb 65%, #333333);
-  --border: #222222;
-  --accent-text: #333333;
-  --preview-bg: #222222;
+  --muted: color-mix(in srgb, #ebebeb 65%, #2b2b2b);
+  --border: #1a1a1a;
+  --accent-text: #2b2b2b;
+  --preview-bg: #1a1a1a;
 }
 
 :root[data-theme="cloud-ui-pink-dark"] {
@@ -441,7 +442,7 @@ button { white-space: normal; }
   --winui-control-fill-hover: rgba(255, 255, 255, 0.0837);
   --winui-control-fill-pressed: rgba(255, 255, 255, 0.0326);
   --winui-control-stroke: var(--outline);
-  --winui-control-stroke-strong: #222222;
+  --winui-control-stroke-strong: #1a1a1a;
   --winui-divider: var(--outline);
   --winui-popup: var(--surface);
   --winui-shadow: rgba(0, 0, 0, 0.46);
@@ -826,8 +827,8 @@ input[type="text"]:focus-visible { outline-offset: 1px; }
 }
 .icon-btn svg { display: block; }
 
-/* Theme/Credits buttons use the box white exactly (#f9f9f9 light,
-   #333333 dark), not the translucent WinUI control fill. */
+/* Theme/Credits buttons use the box colour exactly (#f9f9f9 light,
+   #2b2b2b dark), not the translucent WinUI control fill. */
 #theme-btn,
 .credits-btn { background: var(--surface); }
 #theme-btn:hover:not(:disabled),
