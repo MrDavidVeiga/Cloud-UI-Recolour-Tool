@@ -21,6 +21,17 @@
     </script>
   </head>
   <body>
+    <header class="winui-titlebar" data-tauri-drag-region>
+      <div class="winui-titlebar-identity" data-tauri-drag-region>
+        <svg class="winui-app-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0.8 12.6 8 8 15.2 3.4 8Z" fill="#ff80b2"/><path d="M8 0.8 12.6 8 8 15.2Z" fill="#ffaacc"/></svg>
+        <span class="winui-window-title" data-tauri-drag-region>Cloud UI Recolour Tool v2.0.0</span>
+      </div>
+      <div class="winui-caption-buttons" aria-label="Window controls">
+        <button id="titlebar-minimize" type="button" aria-label="Minimize" title="Minimize"><svg class="winui-caption-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5H9.5"/></svg></button>
+        <button id="titlebar-maximize" type="button" aria-label="Maximize" title="Maximize"><svg class="winui-caption-icon winui-maximize-glyph" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg class="winui-caption-icon winui-restore-glyph" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M4.5 2H10V8M2 4H8V10H2V4Z"/></svg></button>
+        <button id="titlebar-close" class="winui-caption-close" type="button" aria-label="Close" title="Close"><svg class="winui-caption-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5"/></svg></button>
+      </div>
+    </header>
     <main class="layout">
       <section class="controls" aria-label="Controls">
         <fieldset>

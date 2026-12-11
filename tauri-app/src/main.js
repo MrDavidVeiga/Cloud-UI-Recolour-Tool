@@ -1,6 +1,34 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
+// ---------- Custom title bar window controls ----------
+try {
+  const appWindow = getCurrentWindow();
+  const maximizeButton = document.getElementById("titlebar-maximize");
+  const updateCaptionMaximize = async () => {
+    try {
+      const maximized = await appWindow.isMaximized();
+      maximizeButton?.querySelector(".winui-maximize-glyph")?.toggleAttribute("hidden", maximized);
+      maximizeButton?.querySelector(".winui-restore-glyph")?.toggleAttribute("hidden", !maximized);
+      const label = maximized ? "Restore" : "Maximize";
+      maximizeButton?.setAttribute("aria-label", label);
+      if (maximizeButton) maximizeButton.title = label;
+    } catch { /* Browser preview: the static glyph stays visible. */ }
+  };
+  document.getElementById("titlebar-minimize")?.addEventListener("click", () => appWindow.minimize());
+  maximizeButton?.addEventListener("click", async () => {
+    await appWindow.toggleMaximize();
+    void updateCaptionMaximize();
+  });
+  document.getElementById("titlebar-close")?.addEventListener("click", () => appWindow.close());
+  document.querySelector(".winui-titlebar")?.addEventListener("dblclick", (event) => {
+    if (!event.target.closest(".winui-caption-buttons")) void appWindow.toggleMaximize();
+  });
+  appWindow.onResized(() => { void updateCaptionMaximize(); }).catch(() => {});
+  void updateCaptionMaximize();
+} catch { /* Browser preview without Tauri: caption buttons stay inert. */ }
 
 // Default colour presets (same values as the Python tool)
 const DEFAULT_COLOURS = {

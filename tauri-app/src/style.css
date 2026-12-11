@@ -809,3 +809,39 @@ input[type="text"]:focus-visible { outline-offset: 1px; }
 @media (max-width: 900px) {
   .preview-panel { --preview-size: min(100%, calc(55dvh - 38px)); }
 }
+
+/* ---------- Custom title bar (Manager standard) ----------
+   Decorations are off; this bar carries the app icon, title and
+   caption buttons, coloured by the active Cloud UI theme. */
+body { display: flex; flex-direction: column; height: 100dvh; }
+.layout { flex: 1 1 auto; min-height: 0; height: auto; width: 100%; }
+.preview-panel { --preview-size: min(100%, calc(100dvh - 94px)); }
+
+.winui-titlebar {
+  height: 32px;
+  flex: 0 0 32px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding-left: 12px;
+  user-select: none;
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+  color: var(--text);
+}
+.winui-titlebar-identity { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
+.winui-app-icon { width: 16px; height: 16px; flex: 0 0 16px; }
+.winui-window-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.winui-caption-buttons { align-self: stretch; display: flex; flex: 0 0 auto; }
+.winui-caption-buttons button {
+  width: 46px; height: 100%; min-height: 0; padding: 0;
+  border: 0; border-radius: 0;
+  display: grid; place-items: center;
+  background: transparent; color: var(--text);
+  font-size: 12px; font-weight: 400; cursor: default;
+}
+.winui-caption-buttons button:hover:not(:disabled) { background: var(--winui-control-fill-hover); }
+.winui-caption-buttons button:active:not(:disabled) { background: var(--winui-control-fill-pressed); }
+.winui-caption-buttons .winui-caption-close:hover:not(:disabled) { background: #c42b1c; color: #ffffff; }
+.winui-caption-buttons .winui-caption-close:active:not(:disabled) { background: #a82418; color: #ffffff; }
+.winui-caption-icon { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; }
+.winui-caption-icon[hidden] { display: none; }
