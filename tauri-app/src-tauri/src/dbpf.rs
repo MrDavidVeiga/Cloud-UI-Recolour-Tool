@@ -16,6 +16,7 @@ const DBPF_USER_MINOR_VERSION: u32 = 1;
 const DBPF_INDEX_MAJOR_VERSION: u32 = 1;
 const DBPF_INDEX_MINOR_VERSION: u32 = 3; // typically 3 for DBPF 2.0
 const RESOURCE_ALIGNMENT: usize = 16;
+const NAME_MAP_TYPE_ID: u32 = 0x0166038C; // _KEY resource name map
 
 pub struct Resource {
     pub type_id: u32,
@@ -23,6 +24,80 @@ pub struct Resource {
     pub instance_id: u64,
     pub data: Vec<u8>,
     pub name: String,
+}
+
+/// Derive the resource name stored in the _KEY name map from a source
+/// filename: strip the S3_<type>_<group>_<instance>_ prefix and the
+/// %%+TAG.ext suffix (e.g. ATLAS_Build_00), matching the naming style
+/// of existing UI packages.
+fn derive_resource_name(filename: &str) -> Option<String> {
+    let base = filename.rsplit(['/', '\\']).next().unwrap_or(filename);
+    let rest = if parse_resource_name(base).is_some() && base.len() > 38 {
+        &base[38..]
+    } else {
+        base
+    };
+    let name = match rest.find("%%") {
+        Some(idx) => &rest[..idx],
+        None => match rest.rfind('.') {
+            Some(idx) if idx > 0 => &rest[..idx],
+            _ => rest,
+        },
+    };
+    let name = name.trim();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
+/// Build the _KEY name map resource (type 0x0166038C, group 0,
+/// instance 0): u32 version 1, u32 count, then per entry a u64
+/// instance, u32 name length and the name bytes. Duplicate instances
+/// keep the first name; empty names are skipped.
+fn build_name_map(resources: &[Resource], log: &mut dyn FnMut(&str)) -> Option<Resource> {
+    if resources.iter().any(|r| r.type_id == NAME_MAP_TYPE_ID) {
+        log("  Name map already present; keeping the existing _KEY resource.");
+        return None;
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut entries: Vec<(u64, String)> = Vec::new();
+    let mut duplicates = 0usize;
+    for res in resources {
+        let Some(name) = derive_resource_name(&res.name) else {
+            continue;
+        };
+        if !seen.insert(res.instance_id) {
+            duplicates += 1;
+            continue;
+        }
+        entries.push((res.instance_id, name));
+    }
+    if entries.is_empty() {
+        return None;
+    }
+    if duplicates > 0 {
+        log(&format!(
+            "  Name map: {duplicates} duplicate instance(s) skipped (first name kept)."
+        ));
+    }
+    log(&format!("  Name map: {} resource name(s).", entries.len()));
+    let mut data = Vec::with_capacity(8 + entries.iter().map(|(_, n)| 12 + n.len()).sum::<usize>());
+    data.extend_from_slice(&1u32.to_le_bytes());
+    data.extend_from_slice(&(entries.len() as u32).to_le_bytes());
+    for (instance_id, name) in &entries {
+        data.extend_from_slice(&instance_id.to_le_bytes());
+        data.extend_from_slice(&(name.len() as u32).to_le_bytes());
+        data.extend_from_slice(name.as_bytes());
+    }
+    Some(Resource {
+        type_id: NAME_MAP_TYPE_ID,
+        group_id: 0,
+        instance_id: 0,
+        data,
+        name: "_KEY".to_string(),
+    })
 }
 
 fn bytes_to_human_readable(num_bytes: usize) -> String {
@@ -117,12 +192,19 @@ pub fn create_dbpf_package(
         output_path.display()
     ));
 
+    // The _KEY name map goes first, like in existing UI packages.
+    let name_map = build_name_map(resources, log);
+    let all_resources: Vec<&Resource> = name_map
+        .iter()
+        .chain(resources.iter())
+        .collect();
+
     let mut all_data_blocks: Vec<u8> =
-        Vec::with_capacity(resources.iter().map(|r| r.data.len()).sum());
+        Vec::with_capacity(all_resources.iter().map(|r| r.data.len()).sum());
     let mut index_entries: Vec<IndexEntry> = Vec::new();
     let mut current_offset: u32 = 96; // data starts after the 96-byte header
 
-    for (i, res) in resources.iter().enumerate() {
+    for (i, res) in all_resources.iter().enumerate() {
         let resource_name = if res.name.is_empty() {
             format!(
                 "Resource {} (Type:0x{:X}, Group:0x{:X}, Instance:0x{:X})",
@@ -437,14 +519,44 @@ mod tests {
             u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
         };
         assert_eq!(read_u32(4), 2); // major version
-        assert_eq!(read_u32(36), 2); // index entry count
+        assert_eq!(read_u32(36), 3); // index entry count (2 resources + _KEY name map)
         let index_offset = read_u32(64) as usize;
-        // two 16-byte padded resources after the 96-byte header
-        assert_eq!(index_offset, 96 + 32);
-        // common type/group/instance-high promoted: flags 0x07
-        assert_eq!(read_u32(index_offset), 0x07);
+        // _KEY name map (34 bytes, padded to 48) + two 16-byte padded
+        // resources after the 96-byte header
+        assert_eq!(index_offset, 96 + 48 + 32);
+        // common group/instance-high promoted, type differs: flags 0x06
+        assert_eq!(read_u32(index_offset), 0x06);
+        // name map is the first resource: version 1, 2 names
+        assert_eq!(read_u32(96), 1);
+        assert_eq!(read_u32(100), 2);
         let index_size = read_u32(44) as usize;
         assert_eq!(bytes.len(), index_offset + index_size);
         let _ = fs::remove_file(&output);
+    }
+    #[test]
+    fn derive_names() {
+        assert_eq!(
+            derive_resource_name("S3_2F7D0004_00000000_D4C492FE84FF892E_ATLAS_Build_00%%+IMAG.png"),
+            Some("ATLAS_Build_00".to_string())
+        );
+        assert_eq!(
+            derive_resource_name("S3_025C95B6_00000000_0E7EF0D39A302EE9_GameLoadingScreen%%+LAYO.layout"),
+            Some("GameLoadingScreen".to_string())
+        );
+        assert_eq!(derive_resource_name(""), None);
+    }
+
+    #[test]
+    fn name_map_dedupes_instances() {
+        let resources = vec![
+            Resource { type_id: 1, group_id: 0, instance_id: 7, data: vec![], name: "First".into() },
+            Resource { type_id: 2, group_id: 0, instance_id: 7, data: vec![], name: "Second".into() },
+            Resource { type_id: 1, group_id: 0, instance_id: 8, data: vec![], name: "".into() },
+        ];
+        let mut log = |_: &str| {};
+        let map = build_name_map(&resources, &mut log).unwrap();
+        assert_eq!(map.type_id, NAME_MAP_TYPE_ID);
+        assert_eq!(u32::from_le_bytes(map.data[4..8].try_into().unwrap()), 1);
+        assert!(map.data.ends_with(b"First"));
     }
 }
