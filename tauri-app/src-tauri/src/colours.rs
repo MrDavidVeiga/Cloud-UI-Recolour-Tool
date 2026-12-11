@@ -155,43 +155,51 @@ pub fn replacements_layout(
 /// Matching is case-insensitive, like the Python re.IGNORECASE version.
 pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
     let bytes = text.as_bytes();
-    let lower: Vec<u8> = bytes.iter().map(|b| b.to_ascii_lowercase()).collect();
-    let patterns: Vec<(Vec<u8>, &str, bool)> = replacements
-        .iter()
-        .map(|(pattern, value, boundary)| {
-            (
-                pattern.bytes().map(|b| b.to_ascii_lowercase()).collect(),
-                value.as_str(),
-                *boundary,
-            )
-        })
-        .collect();
-
+    // Trigger table: only positions whose byte can start a pattern are
+    // checked against the pattern list, and unchanged spans are copied
+    // in bulk. No lowercased copy of the whole file and no per-file
+    // pattern allocations (this runs for every Base UI file).
+    let mut trigger = [false; 256];
+    for (pattern, _, _) in replacements {
+        if let Some(first) = pattern.as_bytes().first() {
+            trigger[first.to_ascii_lowercase() as usize] = true;
+            trigger[first.to_ascii_uppercase() as usize] = true;
+        }
+    }
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
     let mut i = 0;
+    let mut copy_from = 0;
     while i < bytes.len() {
-        let mut matched: Option<(&[u8], &str)> = None;
-        for (pattern, value, digit_boundary) in &patterns {
-            if lower[i..].starts_with(pattern) {
-                if *digit_boundary {
-                    if let Some(next) = bytes.get(i + pattern.len()) {
-                        if next.is_ascii_digit() {
-                            continue;
+        let mut matched: Option<(&str, &str)> = None;
+        if trigger[bytes[i] as usize] {
+            for (pattern, value, digit_boundary) in replacements {
+                let pattern_bytes = pattern.as_bytes();
+                if i + pattern_bytes.len() <= bytes.len()
+                    && bytes[i..i + pattern_bytes.len()]
+                        .eq_ignore_ascii_case(pattern_bytes)
+                {
+                    if *digit_boundary {
+                        if let Some(next) = bytes.get(i + pattern_bytes.len()) {
+                            if next.is_ascii_digit() {
+                                continue;
+                            }
                         }
                     }
+                    matched = Some((pattern.as_str(), value.as_str()));
+                    break;
                 }
-                matched = Some((pattern.as_slice(), value));
-                break;
             }
         }
         if let Some((pattern, value)) = matched {
+            out.extend_from_slice(&bytes[copy_from..i]);
             out.extend_from_slice(value.as_bytes());
             i += pattern.len();
+            copy_from = i;
         } else {
-            out.push(bytes[i]);
             i += 1;
         }
     }
+    out.extend_from_slice(&bytes[copy_from..]);
     String::from_utf8_lossy(&out).into_owned()
 }
 

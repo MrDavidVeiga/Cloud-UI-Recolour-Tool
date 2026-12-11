@@ -263,3 +263,5 @@ button { white-space: normal; }
 .credits-body ul { margin: 0 0 10px; padding-left: 20px; }
 .credits-body li { margin-bottom: 8px; }
 .credits-body p { white-space: normal; }
+.credits-body h3 { margin: 14px 0 6px; font-size: 1rem; }
+.credits-body h3:first-child { margin-top: 0; }

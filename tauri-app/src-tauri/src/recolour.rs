@@ -4,7 +4,7 @@
 
 use crate::colours::{apply_replacements, Replacement};
 use crate::dbpf::{create_dbpf_package, read_resources};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -49,6 +49,35 @@ fn find_files(dir: &Path, extension: &str) -> Vec<PathBuf> {
     collect_by_extension(dir, extension, &mut files);
     files.sort();
     files
+}
+
+/// Collect several extensions in one recursive walk instead of
+/// rescanning the whole Base UI tree once per extension.
+fn collect_by_extensions(dir: &Path, extensions: &[&str], out: &mut [Vec<PathBuf>]) {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                collect_by_extensions(&path, extensions, out);
+            } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                for (index, wanted) in extensions.iter().enumerate() {
+                    if ext.eq_ignore_ascii_case(wanted) {
+                        out[index].push(path);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn find_files_by_extensions(dir: &Path, extensions: &[&str]) -> Vec<Vec<PathBuf>> {
+    let mut grouped: Vec<Vec<PathBuf>> = extensions.iter().map(|_| Vec::new()).collect();
+    collect_by_extensions(dir, extensions, &mut grouped);
+    for files in &mut grouped {
+        files.sort();
+    }
+    grouped
 }
 
 fn has_part(path: &Path, part: &str) -> bool {
@@ -200,16 +229,22 @@ pub fn run_recolour(
     // ----- Main UI -----
     progress(5, "Recolouring main UI…");
     log("# ----- Running main UI section ----- #");
-    let mut text_files = find_files(&input_path, "xml");
-    text_files.extend(find_files(&input_path, "stbl"));
-    let layout_files: Vec<PathBuf> = find_files(&input_path, "layout")
+    // One walk of the Base UI tree for all four extensions.
+    let mut grouped = find_files_by_extensions(&input_path, &["xml", "stbl", "layout", "svg"]);
+    let svg_files: Vec<PathBuf> = grouped
+        .pop()
+        .unwrap()
         .into_iter()
         .filter(|f| !has_part(f, "Logos - All languages") && !has_part(f, "Patches"))
         .collect();
-    let svg_files: Vec<PathBuf> = find_files(&input_path, "svg")
+    let layout_files: Vec<PathBuf> = grouped
+        .pop()
+        .unwrap()
         .into_iter()
         .filter(|f| !has_part(f, "Logos - All languages") && !has_part(f, "Patches"))
         .collect();
+    let mut text_files = grouped.remove(0);
+    text_files.extend(grouped.remove(0));
 
     log("- Loading base UI version number");
     let version_path = input_path.join("CLOUD UI VERSION.txt");
@@ -254,7 +289,14 @@ pub fn run_recolour(
 
     progress(20, "Exporting .png files…");
     log("- Exporting .png files");
-    let processed_svgs = find_files(&svg_path, "svg");
+    // The recoloured SVGs are exactly the ones just written; derive
+    // their paths instead of rescanning the processing folder.
+    let mut processed_svgs: Vec<PathBuf> = svg_files
+        .iter()
+        .map(|svg| svg_path.join(svg.file_name().unwrap()))
+        .collect();
+    processed_svgs.sort();
+    processed_svgs.dedup();
     let pairs: Vec<(PathBuf, PathBuf)> = processed_svgs
         .iter()
         .map(|svg| {
@@ -271,7 +313,7 @@ pub fn run_recolour(
         .iter()
         .filter_map(|f| f.file_stem().map(|s| s.to_string_lossy().into_owned()))
         .collect();
-    let output_stems = |output_path: &Path| -> Vec<String> {
+    let output_stems = |output_path: &Path| -> HashSet<String> {
         find_files(output_path, "png")
             .iter()
             .filter(|f| !has_part(f, "Language Logos"))
@@ -294,7 +336,7 @@ pub fn run_recolour(
     let existing = output_stems(&output_path);
     let missing: Vec<&String> = input_stems
         .iter()
-        .filter(|name| !existing.contains(name))
+        .filter(|name| !existing.contains(name.as_str()))
         .collect();
     if !missing.is_empty() {
         let missing_str = missing

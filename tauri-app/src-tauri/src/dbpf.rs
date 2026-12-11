@@ -25,13 +25,6 @@ pub struct Resource {
     pub name: String,
 }
 
-fn pad_data(data: &[u8], alignment: usize) -> Vec<u8> {
-    let padding = (alignment - (data.len() % alignment)) % alignment;
-    let mut padded = data.to_vec();
-    padded.resize(data.len() + padding, 0);
-    padded
-}
-
 fn bytes_to_human_readable(num_bytes: usize) -> String {
     if num_bytes < 1024 {
         format!("{num_bytes} B")
@@ -124,7 +117,8 @@ pub fn create_dbpf_package(
         output_path.display()
     ));
 
-    let mut all_data_blocks: Vec<u8> = Vec::new();
+    let mut all_data_blocks: Vec<u8> =
+        Vec::with_capacity(resources.iter().map(|r| r.data.len()).sum());
     let mut index_entries: Vec<IndexEntry> = Vec::new();
     let mut current_offset: u32 = 96; // data starts after the 96-byte header
 
@@ -141,7 +135,10 @@ pub fn create_dbpf_package(
             res.name.clone()
         };
         let original_len = res.data.len();
-        let mut data_to_process: Vec<u8> = res.data.clone();
+        // Borrow the resource data unless compression replaces it;
+        // avoids cloning every resource (and padding copies it again).
+        let mut data_to_process: std::borrow::Cow<[u8]> =
+            std::borrow::Cow::Borrowed(&res.data);
         let mut disk_size = original_len;
         let mut is_compressed_flag: u16 = 0x0000;
         let mut mem_size = original_len;
@@ -150,7 +147,7 @@ pub fn create_dbpf_package(
             log(&format!(
                 "  Warning: {resource_name} has empty data. Skipping compression and writing 0-byte resource."
             ));
-            data_to_process = Vec::new();
+            data_to_process = std::borrow::Cow::Borrowed(&[]);
             disk_size = 0;
             mem_size = 0;
         } else {
@@ -158,7 +155,7 @@ pub fn create_dbpf_package(
                 Ok(compressed) => {
                     if compressed.len() < original_len {
                         disk_size = compressed.len();
-                        data_to_process = compressed;
+                        data_to_process = std::borrow::Cow::Owned(compressed);
                         is_compressed_flag = 0xFFFF;
                     }
                 }
@@ -170,8 +167,12 @@ pub fn create_dbpf_package(
             }
         }
 
-        let padded = pad_data(&data_to_process, RESOURCE_ALIGNMENT);
-        all_data_blocks.extend_from_slice(&padded);
+        let padding =
+            (RESOURCE_ALIGNMENT - (data_to_process.len() % RESOURCE_ALIGNMENT))
+                % RESOURCE_ALIGNMENT;
+        let padded_len = data_to_process.len() + padding;
+        all_data_blocks.extend_from_slice(&data_to_process);
+        all_data_blocks.resize(all_data_blocks.len() + padding, 0);
         index_entries.push(IndexEntry {
             type_id: res.type_id,
             group_id: res.group_id,
@@ -182,7 +183,7 @@ pub fn create_dbpf_package(
             is_compressed_flag,
             unknown_word: 0x0000,
         });
-        current_offset += padded.len() as u32;
+        current_offset += padded_len as u32;
     }
 
     log(&format!(

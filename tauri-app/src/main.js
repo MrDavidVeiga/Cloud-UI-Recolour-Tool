@@ -175,32 +175,31 @@ function previewReplacements() {
 }
 
 // Single-pass replacement so a chosen colour equal to another source
-// colour is not replaced again.
+// colour is not replaced again. One combined regex scans the (large)
+// preview SVG instead of checking every pattern at every character;
+// the pattern set is static, so the compiled regex is cached and only
+// the replacement values are rebuilt per render.
+let cachedReplacementRegex = null;
+let cachedReplacementKey = "";
 function applyReplacements(text, replacements) {
-  const lower = text.toLowerCase();
-  let out = "";
-  let i = 0;
-  while (i < text.length) {
-    let matched = null;
-    for (const [pattern, value, digitBoundary] of replacements) {
-      if (lower.startsWith(pattern, i)) {
-        if (digitBoundary) {
-          const next = text[i + pattern.length];
-          if (next !== undefined && next >= "0" && next <= "9") continue;
-        }
-        matched = [pattern, value];
-        break;
-      }
-    }
-    if (matched) {
-      out += matched[1];
-      i += matched[0].length;
-    } else {
-      out += text[i];
-      i += 1;
-    }
+  const key = replacements.map(([pattern]) => pattern).join("\n");
+  if (key !== cachedReplacementKey) {
+    const alternation = replacements
+      .map(([pattern, , digitBoundary]) => {
+        const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return digitBoundary ? `${escaped}(?![0-9])` : escaped;
+      })
+      .join("|");
+    cachedReplacementRegex = new RegExp(alternation, "gi");
+    cachedReplacementKey = key;
   }
-  return out;
+  const values = new Map(
+    replacements.map(([pattern, value]) => [pattern.toLowerCase(), value])
+  );
+  return text.replace(cachedReplacementRegex, (match) => {
+    const value = values.get(match.toLowerCase());
+    return value === undefined ? match : value;
+  });
 }
 
 // ---------- Modal (messagebox equivalent) ----------
@@ -469,7 +468,10 @@ function schedulePreview() {
 async function ensurePreviewLoaded() {
   if (state.previewSvg !== null) return true;
   try {
-    state.previewSvg = await invoke("load_preview_svg");
+    // Strip scripts once, when the source SVG is loaded and cached,
+    // instead of on every recolour/render.
+    const svg = await invoke("load_preview_svg");
+    state.previewSvg = svg.replace(/<script[\s\S]*?<\/script>/gi, "");
     return true;
   } catch (e) {
     $("preview").innerHTML = "";
@@ -481,16 +483,23 @@ async function ensurePreviewLoaded() {
   }
 }
 
+let lastPreviewSignature = null;
 async function renderPreview() {
   if (!(await ensurePreviewLoaded())) return;
-  const recoloured = applyReplacements(state.previewSvg, previewReplacements());
-  const preview = $("preview");
-  preview.innerHTML = recoloured.replace(/<script[\s\S]*?<\/script>/gi, "");
+  // Skip the recolour and DOM replacement when nothing changed.
+  const signature = JSON.stringify([state.colours, state.opacity]);
+  if (signature === lastPreviewSignature) return;
+  lastPreviewSignature = signature;
+  $("preview").innerHTML = applyReplacements(
+    state.previewSvg,
+    previewReplacements()
+  );
 }
 
 $("preview-btn").addEventListener("click", async () => {
   if (!validateAllInputs()) return;
   state.previewSvg = null;
+  lastPreviewSignature = null;
   await renderPreview();
 });
 
