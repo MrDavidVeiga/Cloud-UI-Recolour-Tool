@@ -24,25 +24,35 @@
 
 * { box-sizing: border-box; }
 
+html, body { height: 100%; }
+
 body {
   margin: 0;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
+  overflow: hidden;
 }
 
+/* Keep the v1.0.0 measures (1300x796) as the layout scale: content is
+   capped at 1300px and centred, and the whole layout fills the window
+   height so the preview always fits without scrolling or cropping,
+   even when the window is maximised larger than that. */
 .layout {
   display: flex;
   gap: 18px;
   padding: 16px 18px;
-  align-items: flex-start;
+  align-items: stretch;
+  height: 100dvh;
+  max-width: 1300px;
+  margin: 0 auto;
 }
 
 .controls {
   flex: 0 1 520px;
   min-width: 380px;
-  max-height: calc(100vh - 32px);
+  min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -146,7 +156,13 @@ a { color: var(--accent-dark); }
   transition: width 0.2s ease;
 }
 
-.preview-panel { flex: 1; min-width: 320px; }
+.preview-panel {
+  flex: 1;
+  min-width: 320px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .preview-header {
   display: flex;
   align-items: center;
@@ -160,14 +176,24 @@ a { color: var(--accent-dark); }
 .preview {
   background: #d3d3d3;
   border-radius: 10px;
-  min-height: 420px;
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
-.preview svg { width: 100%; height: auto; display: block; }
+/* The SVG viewport fills the panel and its default
+   preserveAspectRatio="xMidYMid meet" letterboxes the artwork inside,
+   so the whole image is always visible, never cropped. */
+.preview svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
 .preview-placeholder { color: #333333; padding: 24px; text-align: center; }
 
 #modal-backdrop {
@@ -200,10 +226,9 @@ a { color: var(--accent-dark); }
 
 /* ---------- Responsive layout ---------- */
 
-.layout { flex-wrap: wrap; }
+.layout { flex-wrap: nowrap; }
 .controls { flex: 1 1 420px; min-width: 0; }
 .preview-panel { flex: 2 1 380px; min-width: 0; }
-.preview svg { max-width: 100%; height: auto; }
 
 .preset-row, .colour-row, .inkscape-row { flex-wrap: wrap; }
 .colour-row label { min-width: 130px; }
@@ -217,8 +242,11 @@ button { white-space: normal; }
 
 @media (max-width: 900px) {
   .layout { flex-direction: column; padding: 12px; }
-  .controls, .preview-panel { flex: none; width: 100%; max-width: 100%; }
-  .controls { max-height: none; overflow-y: visible; padding-right: 0; }
+  .controls, .preview-panel { width: 100%; max-width: 100%; }
+  /* Controls take the remaining height and scroll internally; the
+     preview is capped so the whole image stays visible. */
+  .controls { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 0; }
+  .preview-panel { flex: 0 1 55dvh; min-height: 220px; }
   .preview { min-height: 0; }
 }
 
