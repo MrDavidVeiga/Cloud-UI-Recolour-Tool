@@ -90,18 +90,12 @@
 
         <section class="card" aria-labelledby="section-run">
           <h2 class="section-title" id="section-run">4. Run</h2>
-          <p class="hint">Generate a preview from your current selections</p>
-          <button type="button" id="preview-btn" class="wide">✨ Show Preview ✨</button>
           <p class="hint">Build the UI mod from your current selections</p>
           <label class="check"><input type="checkbox" id="include-logos" checked /> Generate language logos</label>
           <label class="check"><input type="checkbox" id="include-patches" checked /> Generate patches</label>
           <label class="check"><input type="checkbox" id="delete-processing" checked /> Delete processing files</label>
-          <button type="button" id="create-btn" class="wide primary">✨ Create UI ✨</button>
-          <p class="hint" id="run-note">Note: generating the files can take a while. Progress is shown below and a message will pop up once the UI packages have been generated.</p>
-          <div id="progress" hidden>
-            <div class="progress-track"><div id="progress-bar"></div></div>
-            <p class="hint" id="progress-text"></p>
-          </div>
+          <button type="button" id="create-btn" class="wide primary">Create UI</button>
+          <p class="hint" id="run-note">Note: generating the files can take a while. A progress popup will show while the UI packages are being generated.</p>
         </section>
       </section>
 
@@ -127,7 +121,7 @@
           <button type="button" id="credits-btn" class="credits-btn">Credits</button>
         </div>
         <div id="preview" class="preview">
-          <p class="preview-placeholder">Click 'Show Preview' to see what the UI will look like</p>
+          <p class="preview-placeholder">Loading preview...</p>
         </div>
       </section>
     </main>
@@ -140,6 +134,16 @@
       </div>
     </div>
 
+
+    <div id="progress-backdrop" hidden>
+      <div class="modal progress-modal" role="alertdialog" aria-modal="true" aria-labelledby="progress-title" aria-describedby="progress-text" tabindex="-1">
+        <h2 id="progress-title">Creating UI</h2>
+        <div class="progress-track" role="progressbar" aria-label="Generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track"><div id="progress-bar"></div></div>
+        <p id="progress-text">Starting...</p>
+        <p id="progress-detail" hidden></p>
+        <button type="button" id="progress-close" class="primary" hidden>Close</button>
+      </div>
+    </div>
 
     <div id="credits-backdrop" hidden>
       <div class="modal credits-modal" role="dialog" aria-modal="true" aria-labelledby="credits-title">

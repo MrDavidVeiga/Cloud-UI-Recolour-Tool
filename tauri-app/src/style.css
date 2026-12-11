@@ -273,7 +273,7 @@ a { color: var(--accent-dark); }
 }
 .preview-placeholder { color: var(--text); padding: 24px; text-align: center; }
 
-#modal-backdrop {
+#modal-backdrop, #progress-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
@@ -283,7 +283,7 @@ a { color: var(--accent-dark); }
   z-index: 10;
 }
 
-#modal-backdrop[hidden] { display: none; }
+#modal-backdrop[hidden], #progress-backdrop[hidden] { display: none; }
 
 .modal {
   background: var(--surface);
@@ -728,7 +728,7 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 
 /* ContentDialog (modal + credits): 8px, 24px padding, dialog shadow. */
-#modal-backdrop, #credits-backdrop { background: rgba(0, 0, 0, 0.48); }
+#modal-backdrop, #progress-backdrop, #credits-backdrop { background: rgba(0, 0, 0, 0.48); }
 .modal {
   background: var(--winui-popup);
   border: 1px solid var(--winui-control-stroke);
@@ -1034,3 +1034,11 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   min-width: 0;
   font-family: ui-monospace, Consolas, monospace;
 }
+
+/* Generation progress popup (ContentDialog): cannot be dismissed while
+   generating; Close appears when finished. */
+#progress-backdrop { z-index: 13; }
+.progress-modal { outline: none; }
+.progress-modal .progress-track { margin-top: 14px; background: var(--border); }
+#progress-text { margin: 12px 0 0; }
+#progress-detail { white-space: pre-wrap; }

@@ -791,13 +791,6 @@ async function renderPreview() {
   );
 }
 
-$("preview-btn").addEventListener("click", async () => {
-  if (!validateAllInputs()) return;
-  state.previewSvg = null;
-  lastPreviewSignature = null;
-  await renderPreview();
-});
-
 // ---------- Import Colour_Selections.txt ----------
 
 $("import-btn").addEventListener("click", async () => {
@@ -883,6 +876,38 @@ $("inkscape-link").addEventListener("click", (event) => {
   invoke("open_url", { url: "https://inkscape.org/release/" }).catch(() => {});
 });
 
+// ---------- Generation progress popup ----------
+
+function setProgress(percent, message) {
+  const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  $("progress-bar").style.width = `${value}%`;
+  $("progress-track").setAttribute("aria-valuenow", String(Math.round(value)));
+  if (message) $("progress-text").textContent = message;
+}
+
+function openProgressPopup() {
+  $("progress-title").textContent = "Creating UI";
+  $("progress-detail").hidden = true;
+  $("progress-detail").textContent = "";
+  $("progress-close").hidden = true;
+  setProgress(0, "Starting...");
+  $("progress-backdrop").hidden = false;
+  document.querySelector(".progress-modal").focus({ preventScroll: true });
+}
+
+function finishProgressPopup(title, message, percent) {
+  $("progress-title").textContent = title;
+  setProgress(percent, title === "Done!" ? "Done!" : "Failed.");
+  $("progress-detail").textContent = message || "";
+  $("progress-detail").hidden = !message;
+  $("progress-close").hidden = false;
+  $("progress-close").focus({ preventScroll: true });
+}
+
+$("progress-close").addEventListener("click", () => {
+  if (!state.generating) $("progress-backdrop").hidden = true;
+});
+
 // ---------- Create UI ----------
 
 $("create-btn").addEventListener("click", async () => {
@@ -909,9 +934,7 @@ $("create-btn").addEventListener("click", async () => {
 
   state.generating = true;
   $("create-btn").disabled = true;
-  $("progress").hidden = false;
-  $("progress-bar").style.width = "0%";
-  $("progress-text").textContent = "Starting…";
+  openProgressPopup();
 
   try {
     await invoke("generate_ui", {
@@ -928,28 +951,25 @@ $("create-btn").addEventListener("click", async () => {
   } catch (e) {
     state.generating = false;
     $("create-btn").disabled = false;
-    showMessage("Error", String(e));
+    finishProgressPopup("Error", String(e), 0);
   }
 });
 
 async function wireGenerateEvents() {
   await listen("generate-progress", (event) => {
     const { percent, message } = event.payload;
-    $("progress-bar").style.width = `${percent}%`;
-    $("progress-text").textContent = message;
+    if ($("progress-backdrop").hidden) openProgressPopup();
+    setProgress(percent, message);
   });
   await listen("generate-done", (event) => {
     state.generating = false;
     $("create-btn").disabled = false;
-    $("progress-bar").style.width = "100%";
-    $("progress-text").textContent = "Done!";
-    showMessage("Done!", event.payload.message);
+    finishProgressPopup("Done!", event.payload.message, 100);
   });
   await listen("generate-error", (event) => {
     state.generating = false;
     $("create-btn").disabled = false;
-    $("progress-text").textContent = "Failed.";
-    showMessage("Error", event.payload.message);
+    finishProgressPopup("Error", event.payload.message, $("progress-track").getAttribute("aria-valuenow"));
   });
 }
 
