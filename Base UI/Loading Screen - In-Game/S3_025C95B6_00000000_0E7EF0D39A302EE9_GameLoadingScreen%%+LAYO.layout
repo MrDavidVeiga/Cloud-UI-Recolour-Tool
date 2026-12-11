@@ -555,7 +555,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff7fad2d"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff00e5ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="Fill"/>
@@ -569,7 +569,7 @@
               </object>
             </prop>
             <prop name="FillDirection" propid="0x06b55433" type="uint32" value="0"/>
-            <prop name="MainColor" propid="0x06b55459" type="uint32" value="0xff7fad2d"/>
+            <prop name="MainColor" propid="0x06b55459" type="uint32" value="0xff00e5ff"/>
             <prop name="SecondaryColor" propid="0x06b55461" type="uint32" value="0x00000000"/>
           </object>
           <object cls="Window" clsid="0x4ec1b8d8">
