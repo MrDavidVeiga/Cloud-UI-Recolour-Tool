@@ -879,3 +879,56 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .winui-caption-buttons .winui-caption-close:active:not(:disabled) { background: #a82418; color: #ffffff; }
 .winui-caption-icon { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; }
 .winui-caption-icon[hidden] { display: none; }
+
+/* ---------- Narrow controls sidebar ----------
+   Controls column fixed at 460px (was flexing to ~660px at the
+   1300px cap), preview takes the remaining space. Colour rows are
+   compact: fixed label column, then hex/swatch/Edit grouped with
+   8px gaps and no empty space between label and input. */
+.controls {
+  flex: 0 1 460px;
+  width: 460px;
+  max-width: 460px;
+  min-width: 0;
+}
+.preview-panel { flex: 1 1 auto; min-width: 0; }
+
+.colour-row {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 8px;
+}
+.colour-row label {
+  flex: 0 0 150px;
+  min-width: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.main-accent-row label { flex-basis: auto; text-align: left; }
+.hex-input { flex: 0 0 100px; width: 100px; }
+.colour-row .swatch { flex: none; }
+.colour-row > button:not(.swatch) { flex: none; }
+
+.preset-row { flex-wrap: nowrap; }
+.preset-row > span { flex: none; white-space: nowrap; }
+.segmented { min-width: 0; }
+.segmented button { padding: 5px 8px 6px; }
+
+.opacity-row label { flex: 0 0 150px; }
+.opacity-row input[type="range"] { flex: 1 1 auto; min-width: 80px; }
+.opacity-input { flex: 0 0 72px; width: 72px; }
+
+.inkscape-row { flex-wrap: wrap; }
+.inkscape-row input { flex: 1 1 180px; min-width: 0; }
+.inkscape-row button { flex: none; }
+
+@media (max-width: 900px) {
+  .controls { width: 100%; max-width: 100%; flex: 1 1 auto; }
+}
+@media (max-width: 560px) {
+  .colour-row { flex-wrap: wrap; }
+  .colour-row label { flex-basis: 100%; text-align: left; }
+  .main-accent-row label { flex-basis: auto; }
+  .preset-row { flex-wrap: wrap; }
+  .segmented { flex-basis: 100%; }
+}
