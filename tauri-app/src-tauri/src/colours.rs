@@ -254,11 +254,165 @@ fn rewrite_colour_matrices(text: &str, replacements: &[Replacement]) -> String {
     out
 }
 
+fn base64_decode(input: &str) -> Option<Vec<u8>> {
+    let mut table = [255u8; 256];
+    for (i, c) in b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        .iter()
+        .enumerate()
+    {
+        table[*c as usize] = i as u8;
+    }
+    let mut out = Vec::with_capacity(input.len() * 3 / 4);
+    let mut acc: u32 = 0;
+    let mut bits = 0;
+    for byte in input.bytes() {
+        if byte == b'=' || byte.is_ascii_whitespace() {
+            continue;
+        }
+        let value = table[byte as usize];
+        if value == 255 {
+            return None;
+        }
+        acc = (acc << 6) | value as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    Some(out)
+}
+
+fn base64_encode(data: &[u8]) -> String {
+    const ALPHABET: &[u8] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    for chunk in data.chunks(3) {
+        let n = chunk.len();
+        let mut value: u32 = 0;
+        for i in 0..3 {
+            value = (value << 8) | *chunk.get(i).unwrap_or(&0) as u32;
+        }
+        for i in 0..4 {
+            if i <= n {
+                out.push(ALPHABET[((value >> (18 - 6 * i)) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// A few SVGs embed a raster image whose pixels are baked in a Base UI
+/// accent colour; no text replacement can reach those. Recolour exact
+/// source-colour pixels inside embedded PNGs (small images only, so
+/// loading-screen backgrounds are left alone).
+fn recolour_embedded_pngs(text: &str, replacements: &[Replacement]) -> String {
+    if !text.contains("data:image/png;base64,") {
+        return text.to_string();
+    }
+    let parse = |hex: &str| -> Option<[u8; 3]> {
+        let h = hex.strip_prefix('#')?;
+        if h.len() != 6 {
+            return None;
+        }
+        Some([
+            u8::from_str_radix(&h[0..2], 16).ok()?,
+            u8::from_str_radix(&h[2..4], 16).ok()?,
+            u8::from_str_radix(&h[4..6], 16).ok()?,
+        ])
+    };
+    let mut map: Vec<([u8; 3], [u8; 3])> = Vec::new();
+    for (pattern, value, _) in replacements {
+        if let (Some(source), Some(chosen)) = (parse(pattern), parse(value)) {
+            if source != chosen {
+                map.push((source, chosen));
+            }
+        }
+    }
+    if map.is_empty() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(idx) = rest.find("data:image/png;base64,") {
+        let start = idx + "data:image/png;base64,".len();
+        let end_rel = rest[start..]
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '+' || c == '/' || c == '=' || c.is_whitespace()))
+            .unwrap_or(rest.len() - start);
+        let encoded = &rest[start..start + end_rel];
+        let recoloured = base64_decode(encoded)
+            .and_then(|png_bytes| recolour_png_bytes(&png_bytes, &map))
+            .map(|bytes| base64_encode(&bytes));
+        match recoloured {
+            Some(new_encoded) => {
+                out.push_str(&rest[..start]);
+                out.push_str(&new_encoded);
+            }
+            None => out.push_str(&rest[..start + end_rel]),
+        }
+        rest = &rest[start + end_rel..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn recolour_png_bytes(png_bytes: &[u8], map: &[([u8; 3], [u8; 3])]) -> Option<Vec<u8>> {
+    let decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    let mut reader = decoder.read_info().ok()?;
+    let info = reader.info();
+    if info.width as u64 * info.height as u64 > 4_000_000 {
+        return None;
+    }
+    let mut buf = vec![0u8; reader.output_buffer_size()];
+    let frame = reader.next_frame(&mut buf).ok()?;
+    let (width, height) = (frame.width, frame.height);
+    let mut rgba: Vec<u8> = Vec::with_capacity((width * height * 4) as usize);
+    match frame.color_type {
+        png::ColorType::Rgba => rgba.extend_from_slice(&buf[..frame.buffer_size()]),
+        png::ColorType::Rgb => {
+            for px in buf[..frame.buffer_size()].chunks_exact(3) {
+                rgba.extend_from_slice(px);
+                rgba.push(255);
+            }
+        }
+        _ => return None,
+    }
+    if frame.bit_depth != png::BitDepth::Eight {
+        return None;
+    }
+    let mut changed = false;
+    for px in rgba.chunks_exact_mut(4) {
+        if px[3] == 0 {
+            continue;
+        }
+        if let Some((_, chosen)) = map.iter().find(|(src, _)| *src == [px[0], px[1], px[2]]) {
+            px[0] = chosen[0];
+            px[1] = chosen[1];
+            px[2] = chosen[2];
+            changed = true;
+        }
+    }
+    if !changed {
+        return None;
+    }
+    let mut out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut out, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(&rgba).ok()?;
+    }
+    Some(out)
+}
+
 /// Replace in a single pass, so a chosen colour that happens to equal
 /// another source colour is not replaced again by a later pattern.
 /// Matching is case-insensitive, like the Python re.IGNORECASE version.
 pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
-    let text = rewrite_colour_matrices(text, replacements);
+    let text = recolour_embedded_pngs(&rewrite_colour_matrices(text, replacements), replacements);
     let bytes = text.as_bytes();
     // Trigger table: only positions whose byte can start a pattern are
     // checked against the pattern list, and unchanged spans are copied
