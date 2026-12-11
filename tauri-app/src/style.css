@@ -377,9 +377,12 @@ button { white-space: normal; }
   width: 20px;
   height: 20px;
   flex: none;
+  display: flex;
+  overflow: hidden;
   border-radius: 50%;
   border: 1px solid var(--border);
 }
+.theme-swatch i { flex: 1; }
 
 .theme-check { margin-left: auto; color: var(--accent-dark); font-weight: 700; }
 .theme-menu button[aria-checked="true"] .theme-check::after { content: "✓"; }
@@ -436,9 +439,7 @@ body {
   font-family: var(--winui-body-font);
   font-size: 14px;
   line-height: 20px;
-  background:
-    radial-gradient(900px 520px at 10% -8%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 64%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .layout { gap: 12px; padding: 12px; }

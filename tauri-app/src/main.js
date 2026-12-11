@@ -333,7 +333,10 @@ osDarkQuery.addEventListener("change", (event) => {
 function closeCredits() { $("credits-backdrop").hidden = true; }
 $("credits-btn").addEventListener("click", () => {
   $("credits-backdrop").hidden = false;
-  $("credits-close").focus();
+  // Always open at the top: focusing the Close button at the bottom would
+  // otherwise scroll the credits modal straight to the end.
+  document.querySelector(".credits-modal").scrollTop = 0;
+  $("credits-close").focus({ preventScroll: true });
 });
 $("credits-close").addEventListener("click", closeCredits);
 $("credits-backdrop").addEventListener("click", (event) => {
