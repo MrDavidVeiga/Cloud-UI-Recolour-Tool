@@ -1,83 +1,98 @@
-/* Cowplantcartel themes: pastel accent + white surfaces and grey text
-   in light mode; in dark mode the white surfaces become #333333 and
-   the text #ebebeb, with the accent colour unchanged. */
+/* Cowplantcartel themes: exact in-game light palette (flat, no
+   gradient) — #e1e1e1 background, #ffffff surface, #e6e6e6 secondary
+   surface, #cccccc border/track, #535353 text — with only the accent
+   changing per colour. In dark mode the white surfaces become #333333
+   and the text #ebebeb, with the accent colour unchanged. */
 :root,
 :root[data-theme="cloud-ui-pink-light"] {
   color-scheme: light;
-  --bg: #f4e9ea;
+  --bg: #e1e1e1;
   --surface: #ffffff;
-  --surface-muted: #f9eef0;
-  --text: #5f5f5f;
-  --muted: #8f8f8f;
-  --border: #ead0d4;
+  --surface-muted: #e6e6e6;
+  --text: #535353;
+  --muted: color-mix(in srgb, #535353 65%, #cccccc);
+  --border: #cccccc;
   --accent: #ffaacc;
-  --accent-dark: #c94f86;
-  --accent-text: #5f2b3d;
-  --preview-bg: #f4e9ea;
+  --accent-dark: #ffaacc;
+  --accent-text: #535353;
+  --preview-bg: #e1e1e1;
   --radius: 8px;
 }
 
 :root[data-theme="cloud-ui-blue-light"] {
-  --bg: #e1e1e0;
-  --surface-muted: #eef3fb;
-  --border: #d3d8de;
+  --bg: #e1e1e1;
+  --surface: #ffffff;
+  --surface-muted: #e6e6e6;
+  --text: #535353;
+  --muted: color-mix(in srgb, #535353 65%, #cccccc);
+  --border: #cccccc;
   --accent: #aaccff;
-  --accent-dark: #4f7fc9;
-  --accent-text: #2b3d5f;
-  --preview-bg: #e1e1e0;
+  --accent-dark: #aaccff;
+  --accent-text: #535353;
+  --preview-bg: #e1e1e1;
 }
 
 :root[data-theme="cloud-ui-green-light"] {
-  --bg: #e1e1e0;
-  --surface-muted: #eef7ee;
-  --border: #d2ddd2;
+  --bg: #e1e1e1;
+  --surface: #ffffff;
+  --surface-muted: #e6e6e6;
+  --text: #535353;
+  --muted: color-mix(in srgb, #535353 65%, #cccccc);
+  --border: #cccccc;
   --accent: #afe9af;
-  --accent-dark: #4d9a4d;
-  --accent-text: #2e4d2e;
-  --preview-bg: #e1e1e0;
+  --accent-dark: #afe9af;
+  --accent-text: #535353;
+  --preview-bg: #e1e1e1;
 }
 
 :root[data-theme="cloud-ui-purple-light"] {
-  --bg: #e8e9e8;
-  --surface-muted: #f4eefc;
-  --border: #dcd6e6;
+  --bg: #e1e1e1;
+  --surface: #ffffff;
+  --surface-muted: #e6e6e6;
+  --text: #535353;
+  --muted: color-mix(in srgb, #535353 65%, #cccccc);
+  --border: #cccccc;
   --accent: #d4b6ff;
-  --accent-dark: #8a5fd0;
-  --accent-text: #45305f;
-  --preview-bg: #e8e9e8;
+  --accent-dark: #d4b6ff;
+  --accent-text: #535353;
+  --preview-bg: #e1e1e1;
 }
 
+/* Dark: exact in-game structure, flat — #222222 outer background,
+   #333333 surface, #222222 secondary surface, black border/track,
+   #ebebeb text, accent unchanged per colour. */
 :root[data-theme$="-dark"] {
   color-scheme: dark;
+  --bg: #222222;
   --surface: #333333;
-  --surface-muted: #404040;
+  --surface-muted: #222222;
   --text: #ebebeb;
-  --muted: #b8b8b8;
-  --border: #4d4d4d;
+  --muted: color-mix(in srgb, #ebebeb 65%, #333333);
+  --border: #000000;
   --accent-text: #333333;
-  --preview-bg: #262626;
+  --preview-bg: #222222;
 }
 
 :root[data-theme="cloud-ui-pink-dark"] {
-  --bg: #2e2427;
+  --bg: #222222;
   --accent: #ffaacc;
   --accent-dark: #ffaacc;
 }
 
 :root[data-theme="cloud-ui-blue-dark"] {
-  --bg: #24272e;
+  --bg: #222222;
   --accent: #aaccff;
   --accent-dark: #aaccff;
 }
 
 :root[data-theme="cloud-ui-green-dark"] {
-  --bg: #242e24;
+  --bg: #222222;
   --accent: #afe9af;
   --accent-dark: #afe9af;
 }
 
 :root[data-theme="cloud-ui-purple-dark"] {
-  --bg: #28242e;
+  --bg: #222222;
   --accent: #d4b6ff;
   --accent-dark: #d4b6ff;
 }
