@@ -228,6 +228,44 @@ function previewReplacements() {
   ];
 }
 
+// Some SVGs carry their colour in a constant-colour feColorMatrix
+// filter (channels as decimals) instead of a fill, so the hex
+// replacement never reaches it. Rewrite those matrices when their
+// colour matches a hex source colour. Mirrors the Rust backend.
+function rewriteColourMatrices(text, replacements) {
+  if (!text.includes("feColorMatrix")) return text;
+  const parse = (hex) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const map = new Map();
+  for (const [pattern, value] of replacements) {
+    const source = parse(pattern);
+    const chosen = parse(value);
+    if (source && chosen) map.set(source.join(","), chosen);
+  }
+  if (!map.size) return text;
+  return text.replace(/values="([^"]+)"/g, (whole, values) => {
+    const parts = values.trim().split(/\s+/);
+    if (parts.length !== 20) return whole;
+    const nums = parts.map(Number);
+    if (nums.some(Number.isNaN)) return whole;
+    const constant = [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13].every(
+      (i) => nums[i] === 0
+    );
+    if (!constant) return whole;
+    const source = [4, 9, 14].map((i) => Math.round(nums[i] * 255));
+    const chosen = map.get(source.join(","));
+    if (!chosen) return whole;
+    [4, 9, 14].forEach((slot, i) => {
+      parts[slot] = (chosen[i] / 255).toFixed(9);
+    });
+    return `values="${parts.join(" ")}"`;
+  });
+}
+
 // Single-pass replacement so a chosen colour equal to another source
 // colour is not replaced again. One combined regex scans the (large)
 // preview SVG instead of checking every pattern at every character;
@@ -236,6 +274,7 @@ function previewReplacements() {
 let cachedReplacementRegex = null;
 let cachedReplacementKey = "";
 function applyReplacements(text, replacements) {
+  text = rewriteColourMatrices(text, replacements);
   const key = replacements.map(([pattern]) => pattern).join("\n");
   if (key !== cachedReplacementKey) {
     const alternation = replacements

@@ -87,13 +87,17 @@ pub fn replacements_svg(colours: &BTreeMap<String, String>) -> Vec<Replacement> 
     let opacity = get("Opacity");
     vec![
         rep("#435c17", &get("Darkest Accent")),
+        rep("#ff5599", &get("Darkest Accent")), // residual original accent
         rep("#618422", &get("Dark Accent")),
         rep("#ff80b2", &get("Dark Accent")), // residual flood colour
         rep("rgb(255,128,178)", &hex_to_rgb_string(&get("Dark Accent"))),
         rep("#7fad2d", &get("Main Accent")),
         rep("rgb(127,173,45)", &hex_to_rgb_string(&get("Main Accent"))),
+        rep("#ffaacc", &get("Main Accent")), // residual original accent
+        rep("rgb(255,170,204)", &hex_to_rgb_string(&get("Main Accent"))),
         rep("#9acd3f", &get("Light Accent")),
         rep("rgb(154,205,63)", &hex_to_rgb_string(&get("Light Accent"))),
+        rep("#ffd5e5", &get("Light Accent")), // residual original accent
         rep("#353535", &get("Background Light")),
         rep("#333333", &get("Background Dark")),
         rep("rgb(51,51,51)", &hex_to_rgb_string(&get("Background Dark"))),
@@ -143,13 +147,27 @@ pub fn replacements_layout(
     };
     vec![
         rep("0xffff5599", &layout_value("Darkest Accent")),
+        rep("0xff435c17", &layout_value("Darkest Accent")),
         rep("0xffff80b2", &layout_value("Dark Accent")),
+        rep("0xff618422", &layout_value("Dark Accent")),
+        rep("0x66618422", &format!("0x66{}", get("Dark Accent").trim_start_matches('#'))),
         rep("0xffffaacc", &layout_value("Main Accent")),
+        rep("0xff7fad2d", &layout_value("Main Accent")),
         rep("0xffffd5e5", &layout_value("Light Accent")),
+        rep("0xff9acd3f", &layout_value("Light Accent")),
         rep("0xff545354", &layout_value("Main Font")), // text colour
+        rep("0xffebebeb", &layout_value("Main Font")),
+        rep("0xff353535", &layout_value("Background Light")),
+        rep("0xff333333", &layout_value("Background Dark")),
         rep("0xfffaf7f9", &layout_value("HUD Background 1")), // divider colours
+        rep("0xff111111", &layout_value("HUD Background 1")),
+        rep("0xff222222", &layout_value("HUD Background 2")),
+        rep("0xff171717", &layout_value("HUD Accent Light")),
+        rep("0xff444444", &layout_value("HUD Accent Dark")),
         rep("0xffcccccc", &layout_value("MISC")), // table alternate row colour
+        rep("0xff5c5c5c", &layout_value("MISC")),
         rep("0xff545355", &pie),
+        rep("0xff141414", &pie),
         // Loading progress bars (AppLoading, launcher, Game/NewGame/
         // Travel) were recoded to this placeholder in the Base UI
         // layouts so they can be coloured independently of Main Accent.
@@ -157,10 +175,90 @@ pub fn replacements_layout(
     ]
 }
 
+/// Some SVGs carry their colour in an feColorMatrix filter instead of
+/// a fill: a constant-colour matrix
+/// (0 0 0 0 R / 0 0 0 0 G / 0 0 0 0 B / 0 0 0 1 0, channels as
+/// decimals) overrides whatever fill the element has, so the plain
+/// hex replacement never reaches it and the element keeps the Base UI
+/// colour. Rewrite those matrices when their colour matches a hex
+/// source colour in the replacement list.
+fn rewrite_colour_matrices(text: &str, replacements: &[Replacement]) -> String {
+    // Source hex (#rrggbb) -> chosen hex, from the replacement list.
+    let mut map: Vec<([u8; 3], [u8; 3])> = Vec::new();
+    for (pattern, value, _) in replacements {
+        let parse = |hex: &str| -> Option<[u8; 3]> {
+            let h = hex.strip_prefix('#')?;
+            if h.len() != 6 {
+                return None;
+            }
+            Some([
+                u8::from_str_radix(&h[0..2], 16).ok()?,
+                u8::from_str_radix(&h[2..4], 16).ok()?,
+                u8::from_str_radix(&h[4..6], 16).ok()?,
+            ])
+        };
+        if let (Some(source), Some(chosen)) = (parse(pattern), parse(value)) {
+            map.push((source, chosen));
+        }
+    }
+    if map.is_empty() || !text.contains("feColorMatrix") {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(idx) = rest.find("values=\"") {
+        let start = idx + "values=\"".len();
+        let Some(end_rel) = rest[start..].find('"') else {
+            break;
+        };
+        let values = &rest[start..start + end_rel];
+        let numbers: Vec<&str> = values.split_whitespace().collect();
+        let mut rewritten: Option<String> = None;
+        if numbers.len() == 20 {
+            let parsed: Option<Vec<f64>> =
+                numbers.iter().map(|n| n.parse::<f64>().ok()).collect();
+            if let Some(nums) = parsed {
+                let constant = nums[0..4].iter().all(|n| *n == 0.0)
+                    && nums[5..9].iter().all(|n| *n == 0.0)
+                    && nums[10..14].iter().all(|n| *n == 0.0);
+                if constant {
+                    let source = [
+                        (nums[4] * 255.0).round() as u8,
+                        (nums[9] * 255.0).round() as u8,
+                        (nums[14] * 255.0).round() as u8,
+                    ];
+                    if let Some((_, chosen)) = map.iter().find(|(src, _)| *src == source) {
+                        let mut parts: Vec<String> =
+                            numbers.iter().map(|n| n.to_string()).collect();
+                        for (slot, channel) in [(4usize, chosen[0]), (9, chosen[1]), (14, chosen[2])] {
+                            parts[slot] = format!("{:.9}", channel as f64 / 255.0);
+                        }
+                        rewritten = Some(parts.join(" "));
+                    }
+                }
+            }
+        }
+        match rewritten {
+            Some(new_values) => {
+                out.push_str(&rest[..start]);
+                out.push_str(&new_values);
+                rest = &rest[start + end_rel..];
+            }
+            None => {
+                out.push_str(&rest[..start + end_rel]);
+                rest = &rest[start + end_rel..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Replace in a single pass, so a chosen colour that happens to equal
 /// another source colour is not replaced again by a later pattern.
 /// Matching is case-insensitive, like the Python re.IGNORECASE version.
 pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
+    let text = rewrite_colour_matrices(text, replacements);
     let bytes = text.as_bytes();
     // Trigger table: only positions whose byte can start a pattern are
     // checked against the pattern list, and unchanged spans are copied
@@ -419,5 +517,28 @@ mod tests {
         let mut choices = BTreeMap::new();
         choices.insert("Main Font".to_string(), "#545354".to_string());
         assert_eq!(infer_preset(&choices), None);
+    }
+    #[test]
+    fn colour_matrix_recolours() {
+        let colours = colours_for("Light");
+        let replacements = replacements_svg(&colours);
+        // #618422 as a constant-colour feColorMatrix (Dark Accent)
+        let svg = "<feColorMatrix type=\"matrix\" values=\"0 0 0 0 0.380392157 0 0 0 0 0.517647059 0 0 0 0 0.133333333 0 0 0 1 0\"/>";
+        let out = apply_replacements(svg, &replacements);
+        assert!(!out.contains("0.380392157"), "{out}");
+        assert!(out.contains(&format!("{:.9}", 0xc3 as f64 / 255.0)), "{out}");
+        // Non-constant matrices are left alone.
+        let other = "<feColorMatrix values=\"1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0\"/>";
+        assert_eq!(apply_replacements(other, &replacements), other);
+    }
+
+    #[test]
+    fn layout_green_sources_recolour() {
+        let colours = colours_for("Light");
+        let replacements = replacements_layout("Light", &colours);
+        assert_eq!(
+            apply_replacements("0xff7fad2d 0xff9acd3f 0xff444444", &replacements),
+            "0xffdbb6ff 0xffe7d6ff 0xffb3b3b3"
+        );
     }
 }
