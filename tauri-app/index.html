@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cloud UI Recolour Tool v2.0.0</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // Apply the saved theme (or Pink following the OS) before first paint.
+      (function () {
+        var themes = ["pink-light","pink-dark","blue-light","blue-dark","green-light","green-dark","lilac-light","lilac-dark"];
+        var saved = null;
+        try { saved = localStorage.getItem("cloud-ui-theme"); } catch (e) {}
+        document.documentElement.dataset.theme =
+          themes.indexOf(saved) >= 0 ? saved
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "pink-dark" : "pink-light");
+      })();
+    </script>
   </head>
   <body>
     <main class="layout">
@@ -84,6 +95,19 @@
       <section class="preview-panel" aria-label="Preview">
         <div class="preview-header">
           <div class="preview-title">Preview</div>
+          <div class="theme-menu-wrap">
+            <button type="button" id="theme-btn" aria-haspopup="menu" aria-expanded="false">Theme</button>
+            <div id="theme-menu" class="theme-menu" role="menu" aria-label="Theme" hidden>
+              <button type="button" role="menuitemradio" data-theme-option="pink-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #ffaacc 50%, #ffffff 50%)"></span>Pink Light<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="pink-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #ffaacc 50%, #333333 50%)"></span>Pink Dark<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="blue-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #aaccff 50%, #ffffff 50%)"></span>Blue Light<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="blue-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #aaccff 50%, #333333 50%)"></span>Blue Dark<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="green-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #afe9af 50%, #ffffff 50%)"></span>Green Light<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="green-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #afe9af 50%, #333333 50%)"></span>Green Dark<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="lilac-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #d4b6ff 50%, #ffffff 50%)"></span>Lilac Light<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="lilac-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #d4b6ff 50%, #333333 50%)"></span>Lilac Dark<span class="theme-check" aria-hidden="true"></span></button>
+            </div>
+          </div>
           <button type="button" id="credits-btn" class="credits-btn">Credits</button>
         </div>
         <div id="preview" class="preview">

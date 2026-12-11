@@ -212,6 +212,76 @@ function showMessage(title, body) {
 }
 $("modal-ok").addEventListener("click", () => { $("modal-backdrop").hidden = true; });
 
+// ---------- Themes (Cowplantcartel colours) ----------
+
+const THEMES = [
+  "pink-light", "pink-dark",
+  "blue-light", "blue-dark",
+  "green-light", "green-dark",
+  "lilac-light", "lilac-dark",
+];
+const THEME_KEY = "cloud-ui-theme";
+const osDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+function savedTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return THEMES.includes(saved) ? saved : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function applyTheme(theme, persist = false) {
+  if (!THEMES.includes(theme)) theme = "pink-light";
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll("[data-theme-option]").forEach((btn) => {
+    btn.setAttribute(
+      "aria-checked",
+      btn.dataset.themeOption === theme ? "true" : "false"
+    );
+  });
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  }
+}
+
+function closeThemeMenu() {
+  $("theme-menu").hidden = true;
+  $("theme-btn").setAttribute("aria-expanded", "false");
+}
+
+$("theme-btn").addEventListener("click", () => {
+  const menu = $("theme-menu");
+  const show = menu.hidden;
+  menu.hidden = !show;
+  $("theme-btn").setAttribute("aria-expanded", show ? "true" : "false");
+});
+
+document.querySelectorAll("[data-theme-option]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyTheme(btn.dataset.themeOption, true);
+    closeThemeMenu();
+    $("theme-btn").focus();
+  });
+});
+
+document.addEventListener("click", (event) => {
+  if (!$("theme-menu").hidden && !event.target.closest(".theme-menu-wrap")) {
+    closeThemeMenu();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("theme-menu").hidden) closeThemeMenu();
+});
+
+// Until the user picks a theme, follow the OS with Pink Light/Dark.
+applyTheme(savedTheme() ?? (osDarkQuery.matches ? "pink-dark" : "pink-light"));
+osDarkQuery.addEventListener("change", (event) => {
+  if (!savedTheme()) applyTheme(event.matches ? "pink-dark" : "pink-light");
+});
+
 // ---------- Credits popup ----------
 
 function closeCredits() { $("credits-backdrop").hidden = true; }
