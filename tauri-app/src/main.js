@@ -44,6 +44,8 @@ const DEFAULT_COLOURS = {
   "HUD Accent Light": { Light: "#ffffff", Colourful: "#f7f0ff", Dark: "#333333" },
   "HUD Accent Dark": { Light: "#b3b3b3", Colourful: "#c398ff", Dark: "#000000" },
   "MISC": { Light: "#cccccc", Colourful: "#c398ff", Dark: "#000000" },
+  // Loading Bar defaults to the Main Accent of each preset.
+  "Loading Bar": { Light: "#dbb6ff", Colourful: "#d4b6ff", Dark: "#d4b6ff" },
   "Opacity": { Light: "0.75", Colourful: "0.80", Dark: "0.85" },
 };
 
@@ -163,6 +165,7 @@ function updateShades(hexCode, preset) {
   const shades = generateShades(hexCode);
   const labels = ["Light Accent", "Main Accent", "Dark Accent", "Darkest Accent"];
   labels.forEach((label, i) => setColour(label, shades[i], false));
+  setColour("Loading Bar", shades[1], false);
 
   if (preset !== "Dark") {
     setColour("Background Dark", shades[1], false);
@@ -823,6 +826,11 @@ $("import-btn").addEventListener("click", async () => {
   for (const [key, value] of Object.entries(result.values)) {
     if (key === "Opacity") setOpacity(value, false);
     else setColour(key, value, false);
+  }
+  // Older Colour_Selections.txt files have no Loading Bar: follow the
+  // imported Main Accent, as the bar did before it was separate.
+  if (!("Loading Bar" in result.values) && result.values["Main Accent"]) {
+    setColour("Loading Bar", result.values["Main Accent"], false);
   }
   if (result.preset) setPresetRadioOnly(result.preset);
   schedulePreview();

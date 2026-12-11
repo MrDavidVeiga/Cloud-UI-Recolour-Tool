@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 pub const PRESETS: [&str; 3] = ["Light", "Colourful", "Dark"];
 
-pub const COLOUR_KEYS: [&str; 12] = [
+pub const COLOUR_KEYS: [&str; 13] = [
     "Main Font",
     "Darkest Accent",
     "Dark Accent",
@@ -20,6 +20,7 @@ pub const COLOUR_KEYS: [&str; 12] = [
     "HUD Accent Light",
     "HUD Accent Dark",
     "MISC",
+    "Loading Bar",
 ];
 
 pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'static str>> {
@@ -43,6 +44,8 @@ pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'stat
     add("HUD Accent Light", "#ffffff", "#f7f0ff", "#333333");
     add("HUD Accent Dark", "#b3b3b3", "#c398ff", "#000000");
     add("MISC", "#cccccc", "#c398ff", "#000000");
+    // Loading Bar defaults to the Main Accent of each preset.
+    add("Loading Bar", "#dbb6ff", "#d4b6ff", "#d4b6ff");
     add("Opacity", "0.75", "0.80", "0.85");
     map
 }
@@ -147,6 +150,10 @@ pub fn replacements_layout(
         rep("0xfffaf7f9", &layout_value("HUD Background 1")), // divider colours
         rep("0xffcccccc", &layout_value("MISC")), // table alternate row colour
         rep("0xff545355", &pie),
+        // Loading progress bars (AppLoading, launcher, Game/NewGame/
+        // Travel) were recoded to this placeholder in the Base UI
+        // layouts so they can be coloured independently of Main Accent.
+        rep("0xff00e5ff", &layout_value("Loading Bar")),
     ]
 }
 
@@ -371,6 +378,25 @@ mod tests {
         assert_eq!(apply_replacements("0xff545355", &replacements), "0xff141414");
         let replacements = replacements_layout("Light", &colours_for("Light"));
         assert_eq!(apply_replacements("0xff545355", &replacements), "0xff545354");
+    }
+
+    #[test]
+    fn layout_loading_bar_placeholder() {
+        let mut colours = colours_for("Light");
+        colours.insert("Loading Bar".to_string(), "#123456".to_string());
+        let replacements = replacements_layout("Light", &colours);
+        assert_eq!(
+            apply_replacements("0xff00e5ff 0xff00E5FF", &replacements),
+            "0xff123456 0xff123456"
+        );
+        // Default follows Main Accent.
+        let defaults = default_colours();
+        for preset in PRESETS {
+            assert_eq!(
+                defaults["Loading Bar"][preset],
+                defaults["Main Accent"][preset]
+            );
+        }
     }
 
     #[test]

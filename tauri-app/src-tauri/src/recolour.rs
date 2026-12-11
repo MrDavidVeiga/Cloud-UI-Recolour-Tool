@@ -165,6 +165,7 @@ fn save_choices(
         "HUD Accent Light",
         "HUD Accent Dark",
         "MISC",
+        "Loading Bar",
         "Opacity",
     ];
     let mut text = format!("Preset: {preset}\n");
