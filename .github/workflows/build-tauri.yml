@@ -7,6 +7,9 @@ on:
     paths:
       - "tauri-app/**"
       - ".github/workflows/build-tauri.yml"
+      - "Base UI/**"
+      - "UI_Preview.svg"
+      - "CHANGELOG.md"
 
 jobs:
   build:
