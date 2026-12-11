@@ -180,7 +180,6 @@ fn save_choices(
 
 pub fn run_recolour(
     base_path: &Path,
-    exe_dir: &Path,
     request: &GenerateRequest,
     replacements_svg: &[Replacement],
     replacements_layout: &[Replacement],
@@ -358,7 +357,7 @@ pub fn run_recolour(
         request.ui_name.replace(' ', ""),
         cloud_ui_version
     ));
-    if let Err(e) = create_dbpf_package(&output_package, &resource_data, exe_dir, log) {
+    if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
         log(&format!("\n!!! An error occurred during package creation: {e}"));
         warnings.push(format!("An error occurred during package creation: {e}"));
     }
@@ -476,7 +475,7 @@ pub fn run_recolour(
                 request.ui_name.replace(' ', ""),
                 lang_code
             ));
-            if let Err(e) = create_dbpf_package(&output_package, &resource_data, exe_dir, log) {
+            if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
                 log(&format!("\n!!! An error occurred during package creation: {e}"));
                 warnings.push(format!("An error occurred during package creation: {e}"));
             }
@@ -593,7 +592,7 @@ pub fn run_recolour(
                 request.ui_name.replace(' ', ""),
                 folder_name.replace(' ', "")
             ));
-            if let Err(e) = create_dbpf_package(&output_package, &resource_data, exe_dir, log) {
+            if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
                 log(&format!("\n!!! An error occurred during package creation: {e}"));
                 warnings.push(format!("An error occurred during package creation: {e}"));
             }

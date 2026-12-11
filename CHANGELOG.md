@@ -8,7 +8,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 
 - Rewritten in Tauri (web frontend + Rust backend), replacing the Python/tkinter application.
 - Builds for Windows x64, Linux x64 and macOS Apple Silicon (arm64). v1.0.0 was Windows-only.
-- Same requirements as before: Inkscape is used to export the SVGs, and `refpack_pipe` remains optional for package compression, with an uncompressed fallback when it is missing or fails.
+- Inkscape is still used to export the SVGs. Package compression no longer needs the external `refpack_pipe` executable: RefPack compression is built into the tool, so generated packages are always compressed (resources that would not get smaller are stored uncompressed, as before).
 - Optimizations: the preview is recoloured in a single cached pass and only re-rendered when a colour actually changes; package generation scans the Base UI once instead of once per step; colour replacement, DBPF writing and the release build were also optimized. No behaviour or output change from the optimizations themselves.
 
 ### Base UI
@@ -48,6 +48,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 
 ### Package generation
 
+- Package resources are now compressed with the built-in RefPack compressor (the same compression s3pe applies when saving), instead of depending on an external `refpack_pipe.exe` beside the tool. Without that file the old builds stored every resource uncompressed, making much larger packages.
 - The generated `.package` now includes the resource names (the `_KEY` name map), so each resource shows its name (for example `ATLAS_Build_00`) instead of only its type/group/instance.
 - Fixed green leftovers in generated packages:
   - Layout colours from the corrected Base UI (greens and greys) are now recognized; before, only the original pink layout sources were in the map, so layouts kept their green.

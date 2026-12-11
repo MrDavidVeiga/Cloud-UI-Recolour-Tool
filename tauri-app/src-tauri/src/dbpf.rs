@@ -5,7 +5,6 @@
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const DBPF_SIGNATURE: &[u8; 4] = b"DBPF";
@@ -112,64 +111,6 @@ fn bytes_to_human_readable(num_bytes: usize) -> String {
     }
 }
 
-/// Compresses data using an external Refpack utility via stdin/stdout.
-/// Searches beside the executable, in a bin subfolder, then the
-/// current working directory (same locations as the Python version).
-pub fn compress_refpack(data: &[u8], exe_dir: &Path) -> Result<Vec<u8>, String> {
-    let compressor_name = if cfg!(windows) {
-        "refpack_pipe.exe"
-    } else {
-        "refpack_pipe"
-    };
-
-    let candidates = [
-        exe_dir.join(compressor_name),
-        exe_dir.join("bin").join(compressor_name),
-        std::env::current_dir()
-            .unwrap_or_default()
-            .join(compressor_name),
-    ];
-    let compressor_path = candidates.iter().find(|path| path.exists()).ok_or_else(|| {
-        format!(
-            "Refpack compressor '{compressor_name}' not found. Please place it in '{}', '{}', or the current working directory.",
-            exe_dir.display(),
-            exe_dir.join("bin").display()
-        )
-    })?;
-
-    let mut command = Command::new(compressor_path);
-    command
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("Refpack compression failed: {e}"))?;
-    child
-        .stdin
-        .as_mut()
-        .ok_or("Refpack compression failed: no stdin")?
-        .write_all(data)
-        .map_err(|e| format!("Refpack compression failed: {e}"))?;
-    let output = child
-        .wait_with_output()
-        .map_err(|e| format!("Refpack compression failed: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "Refpack compression failed (exit code {}):\n{}",
-            output.status.code().unwrap_or(-1),
-            String::from_utf8_lossy(&output.stderr)
-        ));
-    }
-    Ok(output.stdout)
-}
-
 struct IndexEntry {
     type_id: u32,
     group_id: u32,
@@ -184,7 +125,6 @@ struct IndexEntry {
 pub fn create_dbpf_package(
     output_path: &Path,
     resources: &[Resource],
-    exe_dir: &Path,
     log: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
     log(&format!(
@@ -202,6 +142,7 @@ pub fn create_dbpf_package(
     let mut all_data_blocks: Vec<u8> =
         Vec::with_capacity(all_resources.iter().map(|r| r.data.len()).sum());
     let mut index_entries: Vec<IndexEntry> = Vec::new();
+    let mut compressed_count = 0usize;
     let mut current_offset: u32 = 96; // data starts after the 96-byte header
 
     for (i, res) in all_resources.iter().enumerate() {
@@ -232,20 +173,13 @@ pub fn create_dbpf_package(
             data_to_process = std::borrow::Cow::Borrowed(&[]);
             disk_size = 0;
             mem_size = 0;
-        } else {
-            match compress_refpack(&res.data, exe_dir) {
-                Ok(compressed) => {
-                    if compressed.len() < original_len {
-                        disk_size = compressed.len();
-                        data_to_process = std::borrow::Cow::Owned(compressed);
-                        is_compressed_flag = 0xFFFF;
-                    }
-                }
-                Err(e) => {
-                    log(&format!(
-                        "  Warning: Refpack compression failed for {resource_name}: {e}. Using uncompressed data."
-                    ));
-                }
+        } else if let Some(compressed) = crate::refpack::compress(&res.data) {
+            // Built-in RefPack compression; only stored when smaller.
+            if compressed.len() < original_len {
+                disk_size = compressed.len();
+                data_to_process = std::borrow::Cow::Owned(compressed);
+                is_compressed_flag = 0xFFFF;
+                compressed_count += 1;
             }
         }
 
@@ -269,7 +203,11 @@ pub fn create_dbpf_package(
     }
 
     log(&format!(
-        "\nTotal resource data size (including padding): {}",
+        "\nCompressed {compressed_count} of {} resource(s) with built-in RefPack.",
+        index_entries.len()
+    ));
+    log(&format!(
+        "Total resource data size (including padding): {}",
         bytes_to_human_readable(all_data_blocks.len())
     ));
 
@@ -512,7 +450,7 @@ mod tests {
             },
         ];
         let mut log = |_: &str| {};
-        create_dbpf_package(&output, &resources, &dir, &mut log).unwrap();
+        create_dbpf_package(&output, &resources, &mut log).unwrap();
         let bytes = fs::read(&output).unwrap();
         assert_eq!(&bytes[0..4], b"DBPF");
         let read_u32 = |offset: usize| {
@@ -521,18 +459,50 @@ mod tests {
         assert_eq!(read_u32(4), 2); // major version
         assert_eq!(read_u32(36), 3); // index entry count (2 resources + _KEY name map)
         let index_offset = read_u32(64) as usize;
-        // _KEY name map (34 bytes, padded to 48) + two 16-byte padded
-        // resources after the 96-byte header
-        assert_eq!(index_offset, 96 + 48 + 32);
+        // _KEY name map (34 bytes, RefPack-compressed and padded to 32)
+        // + two 16-byte padded resources after the 96-byte header
+        assert_eq!(index_offset, 96 + 32 + 32);
         // common group/instance-high promoted, type differs: flags 0x06
         assert_eq!(read_u32(index_offset), 0x06);
-        // name map is the first resource: version 1, 2 names
-        assert_eq!(read_u32(96), 1);
-        assert_eq!(read_u32(100), 2);
+        // name map is the first resource, stored compressed
+        assert_eq!(&bytes[96..98], &[0x10, 0xFB]);
         let index_size = read_u32(44) as usize;
         assert_eq!(bytes.len(), index_offset + index_size);
         let _ = fs::remove_file(&output);
     }
+    #[test]
+    fn compressible_resource_is_stored_compressed() {
+        let dir = std::env::temp_dir().join("cloud-ui-dbpf-test");
+        let _ = fs::create_dir_all(&dir);
+        let output = dir.join("compressed.package");
+        let data = b"<Window><ShadeColor>0xff7fad2d</ShadeColor></Window>".repeat(200);
+        let resources = vec![Resource {
+            type_id: 0x025C95B6,
+            group_id: 0,
+            instance_id: 0x1234,
+            data: data.clone(),
+            name: "S3_025C95B6_00000000_0000000000001234_Test%%+LAYO.layout".to_string(),
+        }];
+        let mut log = |_: &str| {};
+        create_dbpf_package(&output, &resources, &mut log).unwrap();
+        let bytes = fs::read(&output).unwrap();
+        let read_u32 = |offset: usize| {
+            u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
+        };
+        let index_offset = read_u32(64) as usize;
+        // flags 0x06 (common group/instance-high), header 12 bytes;
+        // second entry is the layout: type, instance low, offset,
+        // disk size, mem size, compression flag.
+        let entry = index_offset + 12 + 24;
+        let disk_size = read_u32(entry + 12) & 0x7FFF_FFFF;
+        let mem_size = read_u32(entry + 16);
+        let flag = u16::from_le_bytes(bytes[entry + 20..entry + 22].try_into().unwrap());
+        assert_eq!(mem_size as usize, data.len());
+        assert!((disk_size as usize) < data.len() / 4, "disk {disk_size}");
+        assert_eq!(flag, 0xFFFF);
+        let _ = fs::remove_file(&output);
+    }
+
     #[test]
     fn derive_names() {
         assert_eq!(

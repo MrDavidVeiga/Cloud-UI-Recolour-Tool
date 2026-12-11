@@ -1,5 +1,6 @@
 mod colours;
 mod dbpf;
+mod refpack;
 mod recolour;
 
 use colours::{
@@ -326,7 +327,6 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
 
         let result = run_recolour(
             &base,
-            &exe_dir(),
             &generate_request,
             &svg_replacements,
             &layout_replacements,
