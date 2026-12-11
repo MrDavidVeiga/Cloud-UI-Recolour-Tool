@@ -17,6 +17,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - The matching `.layout` files were replaced with David_Mtv/VeigaSims' versions (336 layouts, across 337 paths), and 81 additional layouts were added alongside the existing ones. The Patches copies were left untouched.
 - Unused PNG files were removed from the Base UI.
 - Opacity values in the corrected SVGs were normalized to the values the tool recognizes (0.75, 0.8 and 0.801), so the Opacity control works on them.
+- The main background panels of the HUDSimDisplay, Blueprint and Buy atlases now carry the recognized `opacity:0.75` value, so the Opacity control affects them like the other HUD panels. At the Dark preset opacity of `1` they look exactly as before.
 - Background Light and Background Dark are now distinguishable in the Base UI (`#353535` and `#333333`), and MISC has its own exclusive source colour (`#5c5c5c`), so each control changes only its own elements.
 - The preview (`UI_Preview.svg`) was updated to match the corrected Base UI.
 
