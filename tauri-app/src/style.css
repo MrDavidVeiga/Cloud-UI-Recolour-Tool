@@ -1,16 +1,16 @@
-/* Cowplantcartel themes, v1.0.0 layout (flat, no gradient): light is
-   all white #ffffff with the former background colour #e1e1e1 as the
-   outline around each box, #cccccc control borders, #535353 text and
+/* Cowplantcartel themes, v1.0.0 layout (flat, no gradient): light
+   uses the tool's #f2f2f2 background and #f9f9f9 boxes, with #e1e1e1
+   outlines around each box, #cccccc control borders, #535353 text and
    a #d9d9d9 preview area; only the accent changes per colour. Dark is
    all #333333 with #222222 box outlines and preview area, #ebebeb
    text, accent unchanged. */
 :root,
 :root[data-theme="cloud-ui-pink-light"] {
   color-scheme: light;
-  --bg: #ffffff;
+  --bg: #f2f2f2;
   --outline: #e1e1e1;
-  --surface: #ffffff;
-  --surface-muted: #ffffff;
+  --surface: #f9f9f9;
+  --surface-muted: #f2f2f2;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
@@ -22,10 +22,10 @@
 }
 
 :root[data-theme="cloud-ui-blue-light"] {
-  --bg: #ffffff;
+  --bg: #f2f2f2;
   --outline: #e1e1e1;
-  --surface: #ffffff;
-  --surface-muted: #ffffff;
+  --surface: #f9f9f9;
+  --surface-muted: #f2f2f2;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
@@ -36,10 +36,10 @@
 }
 
 :root[data-theme="cloud-ui-green-light"] {
-  --bg: #ffffff;
+  --bg: #f2f2f2;
   --outline: #e1e1e1;
-  --surface: #ffffff;
-  --surface-muted: #ffffff;
+  --surface: #f9f9f9;
+  --surface-muted: #f2f2f2;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
@@ -50,10 +50,10 @@
 }
 
 :root[data-theme="cloud-ui-purple-light"] {
-  --bg: #ffffff;
+  --bg: #f2f2f2;
   --outline: #e1e1e1;
-  --surface: #ffffff;
-  --surface-muted: #ffffff;
+  --surface: #f9f9f9;
+  --surface-muted: #f2f2f2;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
