@@ -826,6 +826,18 @@ input[type="text"]:focus-visible { outline-offset: 1px; }
 }
 .icon-btn svg { display: block; }
 
+/* Theme/Credits buttons use the box white exactly (#f9f9f9 light,
+   #333333 dark), not the translucent WinUI control fill. */
+#theme-btn,
+.credits-btn { background: var(--surface); }
+#theme-btn:hover:not(:disabled),
+.credits-btn:hover:not(:disabled),
+#theme-btn:active:not(:disabled),
+.credits-btn:active:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
 @media (max-width: 900px) {
   .preview-panel { --preview-size: min(100%, calc(55dvh - 38px)); }
 }
