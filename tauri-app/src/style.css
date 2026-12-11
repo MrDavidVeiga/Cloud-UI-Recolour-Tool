@@ -858,9 +858,9 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   justify-content: space-between;
   padding-left: 12px;
   user-select: none;
-  background: var(--surface);
-  border-bottom: 1px solid var(--outline);
-  color: var(--text);
+  background: var(--accent);
+  border-bottom: 1px solid var(--accent);
+  color: #333333;
 }
 .winui-titlebar-identity { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
 .winui-app-icon { width: auto; height: 20px; flex: 0 0 auto; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
@@ -870,11 +870,11 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   width: 46px; height: 100%; min-height: 0; padding: 0;
   border: 0; border-radius: 0;
   display: grid; place-items: center;
-  background: transparent; color: var(--text);
+  background: transparent; color: #333333;
   font-size: 12px; font-weight: 400; cursor: default;
 }
-.winui-caption-buttons button:hover:not(:disabled) { background: var(--winui-control-fill-hover); }
-.winui-caption-buttons button:active:not(:disabled) { background: var(--winui-control-fill-pressed); }
+.winui-caption-buttons button:hover:not(:disabled) { background: rgba(0, 0, 0, 0.08); }
+.winui-caption-buttons button:active:not(:disabled) { background: rgba(0, 0, 0, 0.14); }
 .winui-caption-buttons .winui-caption-close:hover:not(:disabled) { background: #c42b1c; color: #ffffff; }
 .winui-caption-buttons .winui-caption-close:active:not(:disabled) { background: #a82418; color: #ffffff; }
 .winui-caption-icon { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; }
