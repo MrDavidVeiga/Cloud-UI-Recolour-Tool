@@ -43,9 +43,9 @@ const DEFAULT_COLOURS = {
   "HUD Background 2": { Light: "#f9f9f9", Colourful: "#e7d6ff", Dark: "#1a1a1a" },
   "HUD Accent Light": { Light: "#ffffff", Colourful: "#f7f0ff", Dark: "#333333" },
   "HUD Accent Dark": { Light: "#b3b3b3", Colourful: "#c398ff", Dark: "#000000" },
-  "MISC": { Light: "#cccccc", Colourful: "#c398ff", Dark: "#000000" },
   // Loading Bar defaults to the Main Accent of each preset.
   "Loading Bar": { Light: "#dbb6ff", Colourful: "#d4b6ff", Dark: "#d4b6ff" },
+  "MISC": { Light: "#cccccc", Colourful: "#c398ff", Dark: "#000000" },
   "Opacity": { Light: "0.75", Colourful: "0.80", Dark: "0.85" },
 };
 
@@ -216,6 +216,9 @@ function previewReplacements() {
     ["#ebebeb", c["Main Font"]],
     ["rgb(235,235,235)", hexToRgbString(c["Main Font"])],
     ["#545354", c["Main Font"]],
+    // Loading bars in the preview SVG are recoded to this placeholder.
+    ["#00e5ff", c["Loading Bar"]],
+    ["rgb(0,229,255)", hexToRgbString(c["Loading Bar"])],
     ["#141414", pie],
     ["rgb(20,20,20)", hexToRgbString(pie)],
     ["opacity:0.801", `opacity:${opacity}`, true],
