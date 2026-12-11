@@ -390,3 +390,410 @@ button { white-space: normal; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- WinUI 3 layer (Manager standard) ----------
+   Metrics/states from David's S3CC Manager WinUI standard; the
+   Cowplantcartel themes above still drive accent/surface/text. */
+:root {
+  --winui-control-radius: 4px;
+  --winui-overlay-radius: 8px;
+  --winui-control-height: 32px;
+  --winui-body-font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --winui-display-font: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --winui-control-fill: rgba(255, 255, 255, 0.70);
+  --winui-control-fill-hover: rgba(249, 249, 249, 0.50);
+  --winui-control-fill-pressed: rgba(249, 249, 249, 0.30);
+  --winui-control-stroke: rgba(0, 0, 0, 0.0578);
+  --winui-control-stroke-strong: rgba(0, 0, 0, 0.1622);
+  --winui-divider: rgba(0, 0, 0, 0.0803);
+  --winui-card-fill: var(--surface);
+  --winui-popup: #f9f9f9;
+  --winui-shadow: rgba(0, 0, 0, 0.18);
+  --winui-focus-outer: #000000;
+  --winui-accent-hover: color-mix(in srgb, var(--accent) 88%, #ffffff);
+  --winui-accent-pressed: color-mix(in srgb, var(--accent) 88%, #000000);
+  --winui-scrollbar-thumb: rgba(73, 81, 91, 0.48);
+  --winui-scrollbar-thumb-hover: rgba(73, 81, 91, 0.70);
+  --winui-scrollbar-thumb-pressed: rgba(73, 81, 91, 0.86);
+}
+
+:root[data-theme$="-dark"] {
+  --winui-control-fill: rgba(255, 255, 255, 0.0605);
+  --winui-control-fill-hover: rgba(255, 255, 255, 0.0837);
+  --winui-control-fill-pressed: rgba(255, 255, 255, 0.0326);
+  --winui-control-stroke: rgba(255, 255, 255, 0.0698);
+  --winui-control-stroke-strong: rgba(255, 255, 255, 0.1395);
+  --winui-divider: rgba(255, 255, 255, 0.0837);
+  --winui-popup: #2b2b2b;
+  --winui-shadow: rgba(0, 0, 0, 0.46);
+  --winui-focus-outer: #ffffff;
+  --winui-scrollbar-thumb: rgba(140, 147, 155, 0.72);
+  --winui-scrollbar-thumb-hover: rgba(165, 172, 181, 0.88);
+  --winui-scrollbar-thumb-pressed: rgba(188, 196, 204, 0.95);
+}
+
+body {
+  font-family: var(--winui-body-font);
+  font-size: 14px;
+  line-height: 20px;
+  background:
+    radial-gradient(900px 520px at 10% -8%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 64%),
+    var(--bg);
+}
+
+.layout { gap: 12px; padding: 12px; }
+
+/* Section cards: WinUI card surface, 8px overlay radius. */
+fieldset {
+  border: 1px solid var(--winui-control-stroke);
+  border-radius: var(--winui-overlay-radius);
+  background: var(--winui-card-fill);
+  margin: 0 0 12px;
+  padding: 10px 12px 12px;
+}
+legend {
+  font-family: var(--winui-body-font);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.hint { font-size: 12px; line-height: 16px; margin: 4px 0 8px; }
+
+/* Buttons: 32px, 5px 12px, 14/20 semibold, 4px radius, 85ms states. */
+button {
+  min-height: var(--winui-control-height);
+  padding: 5px 12px;
+  border: 1px solid var(--winui-control-stroke);
+  border-bottom-color: var(--winui-control-stroke-strong);
+  border-radius: var(--winui-control-radius);
+  background: var(--winui-control-fill);
+  color: var(--text);
+  font-family: var(--winui-body-font);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  transition: background-color 85ms ease, border-color 85ms ease, color 85ms ease;
+}
+button:hover:not(:disabled) { background: var(--winui-control-fill-hover); filter: none; }
+button:active:not(:disabled) { background: var(--winui-control-fill-pressed); }
+button:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+button.wide { padding: 5px 12px; }
+button.primary {
+  background: var(--accent);
+  border-color: var(--winui-accent-pressed);
+  border-bottom-color: var(--winui-accent-pressed);
+  color: var(--accent-text);
+}
+button.primary:hover:not(:disabled) { background: var(--winui-accent-hover); }
+button.primary:active:not(:disabled) { background: var(--winui-accent-pressed); }
+
+/* TextBox: flat fill, subtle stroke, 2px accent focus underline. */
+input[type="text"] {
+  min-height: var(--winui-control-height);
+  padding: 5px 10px;
+  border: 1px solid var(--winui-control-stroke);
+  border-bottom-color: var(--winui-control-stroke-strong);
+  border-radius: var(--winui-control-radius);
+  background: var(--winui-control-fill);
+  color: var(--text);
+  font-family: var(--winui-body-font);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: none;
+  transition: background-color 85ms ease, border-color 85ms ease;
+}
+input[type="text"]::placeholder { color: var(--muted); opacity: 1; }
+input[type="text"]:hover:not(:disabled) { background: var(--winui-control-fill-hover); }
+input[type="text"]:focus {
+  background: var(--winui-control-fill);
+  border-bottom: 2px solid var(--accent);
+  outline: none;
+}
+input[type="text"]:disabled { opacity: 0.5; cursor: default; }
+.hex-input, .opacity-input { font-family: ui-monospace, Consolas, monospace; }
+
+/* Segmented preset toggle: Manager tab-switcher geometry. */
+.segmented {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--winui-control-stroke);
+  border-radius: var(--winui-control-radius);
+  background: var(--winui-control-fill);
+}
+.segmented button {
+  min-height: 32px;
+  padding: 5px 12px 6px;
+  border: none;
+  border-radius: var(--winui-control-radius);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.segmented button:hover:not(:disabled) { background: var(--winui-control-fill-hover); color: var(--text); }
+.segmented button:active:not(:disabled) { background: var(--winui-control-fill-pressed); }
+.segmented button[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--winui-accent-pressed);
+}
+.segmented button[aria-checked="true"]:hover:not(:disabled) { background: var(--winui-accent-hover); color: var(--accent-text); }
+
+.colour-row { min-height: 32px; padding: 2px 0; }
+.swatch {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: var(--winui-control-radius);
+  border: 1px solid var(--winui-control-stroke);
+  border-bottom-color: var(--winui-control-stroke-strong);
+}
+
+/* CheckBox: 20x20, 4px radius, accent checked with mask checkmark. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.check input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 20px;
+  display: inline-grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--winui-control-stroke-strong);
+  border-radius: var(--winui-control-radius);
+  background: var(--winui-control-fill);
+  color: var(--accent-text);
+  cursor: pointer;
+  transition: background-color 85ms ease, border-color 85ms ease;
+}
+.check input[type="checkbox"]:not(:checked):not(:disabled):hover {
+  background: var(--winui-control-fill-hover);
+  border-color: var(--muted);
+}
+.check input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.check input[type="checkbox"]::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--accent-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3.2 3.2L13 4.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px 14px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3.2 3.2L13 4.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px 14px no-repeat;
+  opacity: 0;
+}
+.check input[type="checkbox"]:checked::after { opacity: 1; }
+.check input[type="checkbox"]:checked:not(:disabled):hover {
+  background: var(--winui-accent-hover);
+  border-color: var(--winui-accent-hover);
+}
+.check input[type="checkbox"]:checked:not(:disabled):active {
+  background: var(--winui-accent-pressed);
+  border-color: var(--winui-accent-pressed);
+}
+.check input[type="checkbox"]:disabled { opacity: 0.4; cursor: default; }
+
+/* Slider: WinUI track/thumb proportions. */
+.opacity-row input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+}
+.opacity-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--winui-control-stroke-strong);
+}
+.opacity-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--winui-control-stroke-strong);
+  transition: background-color 85ms ease;
+}
+.opacity-row input[type="range"]:hover::-webkit-slider-thumb { background: var(--winui-accent-hover); }
+.opacity-row input[type="range"]:active::-webkit-slider-thumb { background: var(--winui-accent-pressed); }
+.opacity-row input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--winui-control-stroke-strong);
+}
+.opacity-row input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.opacity-row input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--winui-control-stroke-strong);
+}
+.opacity-row input[type="range"]:disabled { opacity: 0.45; cursor: default; }
+
+/* ProgressBar: Manager height/radius. */
+.progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--winui-control-fill-pressed);
+}
+#progress-bar { border-radius: 999px; }
+
+/* Preview panel + header actions. */
+.preview-title { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted); }
+.preview {
+  border: 1px solid var(--winui-control-stroke);
+  border-radius: var(--winui-overlay-radius);
+}
+
+/* Flyout (Theme menu): popup surface, 8px radius, elevation shadow. */
+.theme-menu {
+  min-width: 250px;
+  padding: 6px;
+  background: var(--winui-popup);
+  border: 1px solid var(--winui-control-stroke);
+  border-radius: var(--winui-overlay-radius);
+  box-shadow: 0 12px 30px var(--winui-shadow);
+}
+.theme-menu button {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: var(--winui-control-radius);
+  background: transparent;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.theme-menu button:hover:not(:disabled) { background: var(--winui-control-fill-hover); }
+.theme-menu button:active:not(:disabled) { background: var(--winui-control-fill-pressed); }
+.theme-swatch {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 1px var(--winui-control-stroke-strong);
+}
+
+/* ContentDialog (modal + credits): 8px, 24px padding, dialog shadow. */
+#modal-backdrop, #credits-backdrop { background: rgba(0, 0, 0, 0.48); }
+.modal {
+  background: var(--winui-popup);
+  border: 1px solid var(--winui-control-stroke);
+  border-radius: var(--winui-overlay-radius);
+  padding: 24px;
+  box-shadow: 0 22px 56px var(--winui-shadow);
+}
+.modal h2 {
+  font-family: var(--winui-display-font);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+.modal p { font-size: 14px; line-height: 20px; }
+.credits-body { font-size: 14px; line-height: 20px; }
+.credits-body h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
+
+/* Keyboard focus: 2px outline, 2px offset (Manager standard). */
+:focus-visible {
+  outline: 2px solid var(--winui-focus-outer);
+  outline-offset: 2px;
+}
+input[type="text"]:focus-visible { outline-offset: 1px; }
+
+/* Scrollbars: 12px channel, slim thumb thickening on hover/press. */
+* { scrollbar-width: auto; scrollbar-color: auto; overscroll-behavior: contain; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  min-height: 28px;
+  min-width: 28px;
+  border-radius: 99px;
+  border: 4px solid transparent;
+  background: var(--winui-scrollbar-thumb);
+  background-clip: padding-box;
+}
+*:hover::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: var(--winui-scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  border-width: 1px;
+  background: var(--winui-scrollbar-thumb-pressed);
+  background-clip: padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, input, .check input[type="checkbox"] { transition: none; }
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .check input[type="checkbox"] {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: ButtonText;
+  }
+  .check input[type="checkbox"]:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .check input[type="checkbox"]:checked::after { background: HighlightText; }
+}
+
+/* Theme icon button + header/preview edge alignment.
+   The preview artwork is square; sizing the header row and the
+   preview box to the same square (bounded by panel width and by
+   viewport height) makes the Theme/Credits right edge flush with
+   the rendered image's right border, with no letterbox gap. */
+.preview-panel {
+  --preview-size: min(100%, calc(100dvh - 62px));
+  align-items: center;
+}
+.preview-header {
+  width: var(--preview-size);
+  flex: none;
+}
+.preview {
+  width: var(--preview-size);
+  aspect-ratio: 1 / 1;
+  flex: none;
+  margin-bottom: auto;
+}
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.icon-btn svg { display: block; }
+
+@media (max-width: 900px) {
+  .preview-panel { --preview-size: min(100%, calc(55dvh - 38px)); }
+}
