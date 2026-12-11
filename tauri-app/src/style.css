@@ -32,26 +32,6 @@ body {
   font-size: 14px;
 }
 
-.app-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.app-header h1 { font-size: 16px; margin: 0; font-weight: 600; }
-.version { color: var(--muted); font-size: 12px; }
-
-.plumbob {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--accent);
-  display: inline-block;
-}
-
 .layout {
   display: flex;
   gap: 18px;
@@ -62,7 +42,7 @@ body {
 .controls {
   flex: 0 1 520px;
   min-width: 380px;
-  max-height: calc(100vh - 110px);
+  max-height: calc(100vh - 32px);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -167,7 +147,15 @@ a { color: var(--accent-dark); }
 }
 
 .preview-panel { flex: 1; min-width: 320px; }
-.preview-title { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.preview-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.preview-title { color: var(--muted); font-size: 12px; }
+.credits-btn { margin-left: auto; }
 
 .preview {
   background: #d3d3d3;
@@ -212,9 +200,6 @@ a { color: var(--accent-dark); }
 
 /* ---------- Responsive layout ---------- */
 
-.app-header { flex-wrap: wrap; }
-.credits-btn { margin-left: auto; }
-
 .layout { flex-wrap: wrap; }
 .controls { flex: 1 1 420px; min-width: 0; }
 .preview-panel { flex: 2 1 380px; min-width: 0; }
@@ -238,7 +223,6 @@ button { white-space: normal; }
 }
 
 @media (max-width: 560px) {
-  .app-header { padding: 10px 12px; }
   .colour-row label { text-align: left; flex-basis: 100%; }
   .main-accent-row label { flex-basis: auto; }
   .segmented { min-width: 0; flex-basis: 100%; }

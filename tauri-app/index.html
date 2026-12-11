@@ -7,13 +7,6 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <header class="app-header">
-      <span class="plumbob" aria-hidden="true"></span>
-      <h1>Cloud UI Recolour Tool</h1>
-      <span class="version">v2.0.0</span>
-      <button type="button" id="credits-btn" class="credits-btn">Credits</button>
-    </header>
-
     <main class="layout">
       <section class="controls" aria-label="Controls">
         <fieldset>
@@ -89,7 +82,10 @@
       </section>
 
       <section class="preview-panel" aria-label="Preview">
-        <div class="preview-title">Preview</div>
+        <div class="preview-header">
+          <div class="preview-title">Preview</div>
+          <button type="button" id="credits-btn" class="credits-btn">Credits</button>
+        </div>
         <div id="preview" class="preview">
           <p class="preview-placeholder">Click 'Show Preview' to see what the UI will look like</p>
         </div>
