@@ -932,3 +932,34 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .preset-row { flex-wrap: wrap; }
   .segmented { flex-basis: 100%; }
 }
+
+/* ---------- Equal spacing: start / middle / end ----------
+   Left padding, the gap between sidebar and preview, and right
+   padding are the same value, so the layout distributes across
+   the full window width when maximised instead of bunching in a
+   centred 1300px column. The spacing is solved from the window
+   size: sidebar 460px + preview square (bounded by viewport
+   height, 100dvh - 94px) + three equal spaces = window width.
+   At 1920x1080 that is ~158px each; at the default 1300x796 it
+   is ~46px each. When the window is too narrow/short for that,
+   spacing floors at 12px and the preview becomes width-bound,
+   filling its panel, so the three spaces stay equal there too.
+   Theme/Credits stay flush with the preview image's right
+   border, inside the right-hand spacing. */
+.layout {
+  --layout-space: max(12px, calc((100vw - 460px - (100dvh - 94px)) / 3));
+  max-width: none;
+  margin: 0;
+  padding-left: var(--layout-space);
+  padding-right: var(--layout-space);
+  column-gap: var(--layout-space);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    --layout-space: 12px;
+    padding-left: 12px;
+    padding-right: 12px;
+    column-gap: 12px;
+  }
+}
