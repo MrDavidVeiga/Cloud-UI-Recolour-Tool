@@ -75,6 +75,19 @@ function hexToRgbString(hex) {
   return `rgb(${r},${g},${b})`;
 }
 
+// Same inversion as the Rust backend (colours.rs invert_hex), used for
+// the pie-menu highlighted text colour in the Dark preset.
+function invertHex(hex) {
+  const h = hex.replace(/^#/, "");
+  const part = (i) => {
+    const value = parseInt(h.slice(i, i + 2), 16);
+    return (255 - (Number.isNaN(value) ? 0 : value))
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${part(0)}${part(2)}${part(4)}`;
+}
+
 // Python colorsys.rgb_to_hls / hls_to_rgb equivalents
 function rgbToHls(r, g, b) {
   const maxc = Math.max(r, g, b);
@@ -170,6 +183,11 @@ function updateShades(hexCode, preset) {
 function previewReplacements() {
   const c = state.colours;
   const opacity = state.opacity;
+  // Pie-menu highlighted text (#141414 in the preview SVG, the inverse
+  // of the Dark Main Font) follows the layout logic: Main Font itself
+  // in Light/Colourful, inverse of Main Font in Dark.
+  const pie =
+    state.preset === "Dark" ? invertHex(c["Main Font"]) : c["Main Font"];
   return [
     ["#435c17", c["Darkest Accent"]],
     ["#618422", c["Dark Accent"]],
@@ -195,6 +213,8 @@ function previewReplacements() {
     ["#ebebeb", c["Main Font"]],
     ["rgb(235,235,235)", hexToRgbString(c["Main Font"])],
     ["#545354", c["Main Font"]],
+    ["#141414", pie],
+    ["rgb(20,20,20)", hexToRgbString(pie)],
     ["opacity:0.801", `opacity:${opacity}`, true],
     ["opacity:0.80", `opacity:${opacity}`, true],
     ["opacity:0.75", `opacity:${opacity}`, true],
