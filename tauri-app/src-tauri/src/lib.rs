@@ -292,7 +292,7 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
     }
 
     std::thread::spawn(move || {
-        let svg_replacements = replacements_svg(&request.colours);
+        let svg_replacements = replacements_svg(&request.preset, &request.colours);
         let layout_replacements = replacements_layout(&request.preset, &request.colours);
         let generate_request = GenerateRequest {
             ui_name: request.ui_name.clone(),
