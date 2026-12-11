@@ -1,0 +1,78 @@
+# Changelog
+
+## v2.0.0
+
+Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was removed.
+
+### Application
+
+- Rewritten in Tauri (web frontend + Rust backend), replacing the Python/tkinter application.
+- Builds for Windows x64, Linux x64 and macOS Apple Silicon (arm64). v1.0.0 was Windows-only.
+- Same requirements as before: Inkscape is used to export the SVGs, and `refpack_pipe` remains optional for package compression, with an uncompressed fallback when it is missing or fails.
+- Optimizations: the preview is recoloured in a single cached pass and only re-rendered when a colour actually changes; package generation scans the Base UI once instead of once per step; colour replacement, DBPF writing and the release build were also optimized. No behaviour or output change from the optimizations themselves.
+
+### Base UI
+
+- The Base UI is now David_Mtv/VeigaSims' corrected edition of the SVGs instead of the original set: 633 SVGs replaced, 45 added, and the version file updated.
+- The matching `.layout` files were replaced with David_Mtv/VeigaSims' versions (336 layouts, across 337 paths), and 81 additional layouts were added alongside the existing ones. The Patches copies were left untouched.
+- Unused PNG files were removed from the Base UI.
+- Opacity values in the corrected SVGs were normalized to the values the tool recognizes (0.75, 0.8 and 0.801), so the Opacity control works on them.
+- Background Light and Background Dark are now distinguishable in the Base UI (`#353535` and `#333333`), and MISC has its own exclusive source colour (`#5c5c5c`), so each control changes only its own elements.
+- The preview (`UI_Preview.svg`) was updated to match the corrected Base UI.
+
+### Colours and palette
+
+- The whole tool now recognizes David_Mtv/VeigaSims' current palette as the Base UI source colours, in every place colours are read: SVG fills (hex and `rgb()` forms), `.layout` properties, the preview, `feColorMatrix` filters and embedded raster images.
+- The Dark preset defaults are now that palette: Main Font `#ebebeb`, Darkest Accent `#435c17`, Dark Accent `#618422`, Main Accent `#7fad2d`, Light Accent `#9acd3f`, Background Light `#333333`, Background Dark `#333333`, HUD Background 1 `#111111`, HUD Background 2 `#222222`, HUD Accent Light `#171717`, HUD Accent Dark `#444444`, MISC `#111111`, Loading Bar `#7fad2d`, Opacity `1`. Light and Colourful presets are unchanged.
+- `#ebebeb` in SVGs is recognized as the Main Font source, so it becomes `#545354` in the Light and Colourful presets and follows a custom Main Font.
+- The pie-menu highlighted colour `#141414` follows the same logic everywhere (atlases, layouts and preview): it is the inverse of the Main Font (`#ebebeb`) in the Dark preset, and the Main Font itself in Light and Colourful.
+- Layout colours with an alpha byte other than `ff` are now recoloured too, preserving the original alpha.
+- Residual original colours are still recognized where original or Patches files remain (for example `#fafafa`/`#fde7f0` as Background Light and `#e6e6e6` as MISC).
+- Intentional colours are left alone, such as the mood meter green `#00aa00` and the chroma key `#00ff00`.
+
+### Loading Bar
+
+- New **Loading Bar** colour in the detailed controls, placed above MISC.
+- It recolours only the loading progress bars: the startup/AppLoadingScreen bar, the launcher bar, and the in-game Game, New Game and Travel loading bars. Backgrounds are not affected.
+- By default it follows the Main Accent, and it can be edited independently afterwards.
+- The loading bars in the preview follow the Loading Bar colour as well.
+- `Colour_Selections.txt` exports and imports the `Loading Bar` key. Older files without the key make the bar follow the imported Main Accent.
+
+### Colour selections file
+
+- New import for `Colour_Selections.txt`: the file the tool generates can be imported back to reapply the same colours automatically, for example to rebuild a UI after a tool update.
+- Export now records the preset (`Preset: Light`, `Colourful` or `Dark`).
+- When the file has no valid `Preset:` line, the preset is detected from the colours themselves. David_Mtv/VeigaSims' palette is detected as Dark.
+- Unknown keys are ignored, missing fields keep their current values, and invalid values are skipped and reported. Imported colours are never overwritten by the detected preset.
+
+### Package generation
+
+- The generated `.package` now includes the resource names (the `_KEY` name map), so each resource shows its name (for example `ATLAS_Build_00`) instead of only its type/group/instance.
+- Fixed green leftovers in generated packages:
+  - Layout colours from the corrected Base UI (greens and greys) are now recognized; before, only the original pink layout sources were in the map, so layouts kept their green.
+  - Constant-colour `feColorMatrix` filters, which store the colour as decimal numbers over the fill, are now rewritten to the chosen colour.
+  - Exact palette pixels inside embedded raster images are now recoloured. Anti-aliased edge pixels, which are near but not exact palette colours, remain, the same as with vector art.
+- Fixed an opacity bug where `opacity:0.801` could be turned into a value above 1.
+
+### Interface
+
+- New interface with maximum WinUI 3 fidelity, matching the other Veiga's S3CC tools: Segoe UI Variable typography, Fluent control sizes, corner radii, strokes, hover/pressed/disabled states, focus underline on text boxes, custom checkboxes, sliders, segmented preset control, flyouts and content dialogs.
+- Custom title bar in the exact theme accent colour in both light and dark mode, with the plumbob icon, the tool name and version, and minimize, maximize/restore and close buttons. It is never white or black.
+- Eight Cowplant Cartel themes: Cloud UI Pink, Blue, Green and Purple, each in Light and Dark, grouped in the theme flyout under Light and Dark headings. The accents are flat, with no gradient, and identical in both modes: pink `#ffaacc`, blue `#aaccff`, green `#afe9af`, purple `#d4b6ff`.
+- Light themes use background `#f2f2f2` and boxes `#f9f9f9`; dark themes use background `#1a1a1a` and boxes `#2b2b2b`. The theme and Credits buttons use the box colour.
+- The theme button is a palette icon instead of the word "Theme", aligned flush with the right edge of the preview image, next to Credits.
+- Section titles sit fully inside their boxes, with a continuous outline.
+- Narrower sidebar, so colour rows no longer have a large empty gap between label and field.
+- Responsive layout: two columns on wide windows, one column on narrow windows, and equal spacing at the start, middle and end when maximized. The preview always shows the whole image, without scrolling or cropping, while the controls column scrolls internally.
+- Scrollbars have no track background, only the bar and arrows, in the theme accent colour. A dashed divider in the scrollbar colour separates the controls from the preview. The Credits popup scrollbar follows the same design.
+- Custom colour picker replacing the native one: saturation/value area, hue slider, hex field and current colour preview. It opens below the row for the top colours, above for the bottom colours and beside the sidebar for the middle ones, always inside the window.
+- Opacity has both a slider and a typed numeric input, kept in sync.
+- The preview loads automatically and updates live on every colour change. The "Show Preview" button and the emojis were removed.
+- Exporting a package now shows a progress popup with the progress bar and status; it shows the final message or the error and can be closed when finished.
+- New Credits button and popup, formatted by contribution: tool and UI, package generation, loading screen, patches, testing and special thanks. The popup opens scrolled to the top.
+- Credits updates: David_Mtv/VeigaSims credited for the colour and template corrections, interface and engineering improvements, and for the Runtime Palette script, which changes at runtime the colours `.layout` files cannot (trait text, lifetime wishes and weekday initials). Eli (Pode me Chamar de Eli) credited for suggesting the palette import feature.
+
+### Known notes
+
+- Two large SVGs (`ATLAS_GameEntryMainMenu_00` and `ATLAS_CASCompositor_00`) still need to be copied into the Base UI manually; until then the original versions are used for those two.
+- The macOS build is an unsigned bare binary without an `.app` bundle, so Gatekeeper may prompt on first run.
