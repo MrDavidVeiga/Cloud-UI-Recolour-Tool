@@ -34,14 +34,14 @@
     </header>
     <main class="layout">
       <section class="controls" aria-label="Controls">
-        <fieldset>
-          <legend>1. UI Name</legend>
+        <section class="card" aria-labelledby="section-ui-name">
+          <h2 class="section-title" id="section-ui-name">1. UI Name</h2>
           <p class="hint">Enter a name for your custom UI. This will be used to name your exported packages.</p>
           <input id="ui-name" type="text" value="My Custom UI" />
-        </fieldset>
+        </section>
 
-        <fieldset>
-          <legend>2. Customise UI</legend>
+        <section class="card" aria-labelledby="section-customise">
+          <h2 class="section-title" id="section-customise">2. Customise UI</h2>
           <p class="hint">Choose the main colour and overall theme of the UI.</p>
           <div class="preset-row">
             <span id="preset-label">Colour Preset:</span>
@@ -60,10 +60,10 @@
           </div>
           <p class="hint">Already made a UI? Import its Colour_Selections.txt to reapply the same colours.</p>
           <button type="button" id="import-btn" class="wide">Import Colour Selections (.txt)</button>
-        </fieldset>
+        </section>
 
-        <fieldset>
-          <legend>3. Detailed Customisation (Optional)</legend>
+        <section class="card" aria-labelledby="section-detailed">
+          <h2 class="section-title" id="section-detailed">3. Detailed Customisation (Optional)</h2>
           <p class="hint">Fine-tune individual colours and the opacity here or skip to use preset defaults.</p>
           <button type="button" id="toggle-detailed" class="wide" aria-expanded="false">Show Detailed Controls ▶</button>
           <div id="detailed" hidden>
@@ -74,10 +74,10 @@
               <input id="opacity-number" class="opacity-input" type="text" inputmode="decimal" spellcheck="false" />
             </div>
           </div>
-        </fieldset>
+        </section>
 
-        <fieldset>
-          <legend>Inkscape</legend>
+        <section class="card" aria-labelledby="section-inkscape">
+          <h2 class="section-title" id="section-inkscape">Inkscape</h2>
           <p class="hint" id="inkscape-status">Checking for Inkscape…</p>
           <div class="inkscape-row">
             <input id="inkscape-path" type="text" spellcheck="false" placeholder="Path to Inkscape" />
@@ -87,10 +87,10 @@
           <p class="hint">If you have not yet installed Inkscape you can download it from:
             <a href="#" id="inkscape-link">https://inkscape.org/release/</a>
           </p>
-        </fieldset>
+        </section>
 
-        <fieldset>
-          <legend>4. Run</legend>
+        <section class="card" aria-labelledby="section-run">
+          <h2 class="section-title" id="section-run">4. Run</h2>
           <p class="hint">Generate a preview from your current selections</p>
           <button type="button" id="preview-btn" class="wide">✨ Show Preview ✨</button>
           <p class="hint">Build the UI mod from your current selections</p>
@@ -103,7 +103,7 @@
             <div class="progress-track"><div id="progress-bar"></div></div>
             <p class="hint" id="progress-text"></p>
           </div>
-        </fieldset>
+        </section>
       </section>
 
       <section class="preview-panel" aria-label="Preview">

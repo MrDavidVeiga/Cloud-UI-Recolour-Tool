@@ -1,98 +1,99 @@
-/* Cowplantcartel themes: exact in-game light palette (flat, no
-   gradient) — #e1e1e1 background, #ffffff surface, #e6e6e6 secondary
-   surface, #cccccc border/track, #535353 text — with only the accent
-   changing per colour. In dark mode the white surfaces become #333333
-   and the text #ebebeb, with the accent colour unchanged. */
+/* Cowplantcartel themes, v1.0.0 layout (flat, no gradient): light is
+   all white #ffffff with the former background colour #e1e1e1 as the
+   outline around each box, #cccccc control borders, #535353 text and
+   a #d9d9d9 preview area; only the accent changes per colour. Dark is
+   all #333333 with #222222 box outlines and preview area, #ebebeb
+   text, accent unchanged. */
 :root,
 :root[data-theme="cloud-ui-pink-light"] {
   color-scheme: light;
-  --bg: #e1e1e1;
+  --bg: #ffffff;
+  --outline: #e1e1e1;
   --surface: #ffffff;
-  --surface-muted: #e6e6e6;
+  --surface-muted: #ffffff;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
   --accent: #ffaacc;
   --accent-dark: #ffaacc;
   --accent-text: #535353;
-  --preview-bg: #e1e1e1;
+  --preview-bg: #d9d9d9;
   --radius: 8px;
 }
 
 :root[data-theme="cloud-ui-blue-light"] {
-  --bg: #e1e1e1;
+  --bg: #ffffff;
+  --outline: #e1e1e1;
   --surface: #ffffff;
-  --surface-muted: #e6e6e6;
+  --surface-muted: #ffffff;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
   --accent: #aaccff;
   --accent-dark: #aaccff;
   --accent-text: #535353;
-  --preview-bg: #e1e1e1;
+  --preview-bg: #d9d9d9;
 }
 
 :root[data-theme="cloud-ui-green-light"] {
-  --bg: #e1e1e1;
+  --bg: #ffffff;
+  --outline: #e1e1e1;
   --surface: #ffffff;
-  --surface-muted: #e6e6e6;
+  --surface-muted: #ffffff;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
   --accent: #afe9af;
   --accent-dark: #afe9af;
   --accent-text: #535353;
-  --preview-bg: #e1e1e1;
+  --preview-bg: #d9d9d9;
 }
 
 :root[data-theme="cloud-ui-purple-light"] {
-  --bg: #e1e1e1;
+  --bg: #ffffff;
+  --outline: #e1e1e1;
   --surface: #ffffff;
-  --surface-muted: #e6e6e6;
+  --surface-muted: #ffffff;
   --text: #535353;
   --muted: color-mix(in srgb, #535353 65%, #cccccc);
   --border: #cccccc;
   --accent: #d4b6ff;
   --accent-dark: #d4b6ff;
   --accent-text: #535353;
-  --preview-bg: #e1e1e1;
+  --preview-bg: #d9d9d9;
 }
 
-/* Dark: exact in-game structure, flat — #222222 outer background,
-   #333333 surface, #222222 secondary surface, black border/track,
-   #ebebeb text, accent unchanged per colour. */
+/* Dark: all #333333, #222222 outlines/preview, #ebebeb text,
+   accent unchanged per colour. */
 :root[data-theme$="-dark"] {
   color-scheme: dark;
-  --bg: #222222;
+  --bg: #333333;
+  --outline: #222222;
   --surface: #333333;
-  --surface-muted: #222222;
+  --surface-muted: #333333;
   --text: #ebebeb;
   --muted: color-mix(in srgb, #ebebeb 65%, #333333);
-  --border: #000000;
+  --border: #222222;
   --accent-text: #333333;
   --preview-bg: #222222;
 }
 
 :root[data-theme="cloud-ui-pink-dark"] {
-  --bg: #222222;
   --accent: #ffaacc;
   --accent-dark: #ffaacc;
 }
 
 :root[data-theme="cloud-ui-blue-dark"] {
-  --bg: #222222;
   --accent: #aaccff;
   --accent-dark: #aaccff;
 }
 
 :root[data-theme="cloud-ui-green-dark"] {
-  --bg: #222222;
   --accent: #afe9af;
   --accent-dark: #afe9af;
 }
 
 :root[data-theme="cloud-ui-purple-dark"] {
-  --bg: #222222;
   --accent: #d4b6ff;
   --accent-dark: #d4b6ff;
 }
@@ -132,7 +133,7 @@ body {
   padding-right: 4px;
 }
 
-fieldset {
+.card {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -140,7 +141,7 @@ fieldset {
   padding: 12px 14px 14px;
 }
 
-legend { font-size: 15px; font-weight: 700; padding: 0 6px; }
+.section-title { font-size: 15px; font-weight: 700; padding: 0 6px; }
 .hint { color: var(--muted); margin: 6px 0 10px; line-height: 1.4; }
 
 input[type="text"] {
@@ -311,8 +312,8 @@ a { color: var(--accent-dark); }
 .hex-input, .opacity-input { min-width: 0; }
 .opacity-row input[type="range"] { min-width: 120px; }
 .inkscape-row input { min-width: 160px; }
-fieldset { min-width: 0; }
-legend { max-width: 100%; }
+.card { min-width: 0; }
+.section-title { max-width: 100%; }
 button { white-space: normal; }
 
 @media (max-width: 900px) {
@@ -421,33 +422,33 @@ button { white-space: normal; }
   --winui-control-fill: rgba(255, 255, 255, 0.70);
   --winui-control-fill-hover: rgba(249, 249, 249, 0.50);
   --winui-control-fill-pressed: rgba(249, 249, 249, 0.30);
-  --winui-control-stroke: rgba(0, 0, 0, 0.0578);
-  --winui-control-stroke-strong: rgba(0, 0, 0, 0.1622);
-  --winui-divider: rgba(0, 0, 0, 0.0803);
+  --winui-control-stroke: var(--outline);
+  --winui-control-stroke-strong: #cccccc;
+  --winui-divider: var(--outline);
   --winui-card-fill: var(--surface);
-  --winui-popup: #f9f9f9;
+  --winui-popup: var(--surface);
   --winui-shadow: rgba(0, 0, 0, 0.18);
   --winui-focus-outer: #000000;
   --winui-accent-hover: color-mix(in srgb, var(--accent) 88%, #ffffff);
   --winui-accent-pressed: color-mix(in srgb, var(--accent) 88%, #000000);
-  --winui-scrollbar-thumb: rgba(73, 81, 91, 0.48);
-  --winui-scrollbar-thumb-hover: rgba(73, 81, 91, 0.70);
-  --winui-scrollbar-thumb-pressed: rgba(73, 81, 91, 0.86);
+  --winui-scrollbar-thumb: var(--accent);
+  --winui-scrollbar-thumb-hover: var(--winui-accent-hover);
+  --winui-scrollbar-thumb-pressed: var(--winui-accent-pressed);
 }
 
 :root[data-theme$="-dark"] {
   --winui-control-fill: rgba(255, 255, 255, 0.0605);
   --winui-control-fill-hover: rgba(255, 255, 255, 0.0837);
   --winui-control-fill-pressed: rgba(255, 255, 255, 0.0326);
-  --winui-control-stroke: rgba(255, 255, 255, 0.0698);
-  --winui-control-stroke-strong: rgba(255, 255, 255, 0.1395);
-  --winui-divider: rgba(255, 255, 255, 0.0837);
-  --winui-popup: #2b2b2b;
+  --winui-control-stroke: var(--outline);
+  --winui-control-stroke-strong: #222222;
+  --winui-divider: var(--outline);
+  --winui-popup: var(--surface);
   --winui-shadow: rgba(0, 0, 0, 0.46);
   --winui-focus-outer: #ffffff;
-  --winui-scrollbar-thumb: rgba(140, 147, 155, 0.72);
-  --winui-scrollbar-thumb-hover: rgba(165, 172, 181, 0.88);
-  --winui-scrollbar-thumb-pressed: rgba(188, 196, 204, 0.95);
+  --winui-scrollbar-thumb: var(--accent);
+  --winui-scrollbar-thumb-hover: var(--winui-accent-hover);
+  --winui-scrollbar-thumb-pressed: var(--winui-accent-pressed);
 }
 
 body {
@@ -459,20 +460,22 @@ body {
 
 .layout { gap: 12px; padding: 12px; }
 
-/* Section cards: WinUI card surface, 8px overlay radius. */
-fieldset {
+/* Section cards: white/#333 surface, continuous outline-colour
+   border, heading fully inside the box at the top. */
+.card {
   border: 1px solid var(--winui-control-stroke);
   border-radius: var(--winui-overlay-radius);
   background: var(--winui-card-fill);
   margin: 0 0 12px;
   padding: 10px 12px 12px;
 }
-legend {
+.section-title {
   font-family: var(--winui-body-font);
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
-  padding: 0 4px;
+  margin: 0 0 2px;
+  padding: 0;
 }
 .hint { font-size: 12px; line-height: 16px; margin: 4px 0 8px; }
 
@@ -750,15 +753,16 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 input[type="text"]:focus-visible { outline-offset: 1px; }
 
-/* Scrollbars: 12px channel, slim thumb thickening on hover/press. */
-* { scrollbar-width: auto; scrollbar-color: auto; overscroll-behavior: contain; }
+/* Scrollbars: 12px channel, thumb in the exact theme accent on a
+   flat outline-colour track, thickening on hover/press. */
+* { scrollbar-width: auto; scrollbar-color: var(--accent) var(--outline); overscroll-behavior: contain; }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-track { background: var(--outline); }
 ::-webkit-scrollbar-thumb {
   min-height: 28px;
   min-width: 28px;
   border-radius: 99px;
-  border: 4px solid transparent;
+  border: 4px solid var(--outline);
   background: var(--winui-scrollbar-thumb);
   background-clip: padding-box;
 }
@@ -841,7 +845,8 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   justify-content: space-between;
   padding-left: 12px;
   user-select: none;
-  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline);
   color: var(--text);
 }
 .winui-titlebar-identity { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
