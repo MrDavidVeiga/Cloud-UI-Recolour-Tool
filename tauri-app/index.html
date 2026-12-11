@@ -6,14 +6,17 @@
     <title>Cloud UI Recolour Tool v2.0.0</title>
     <link rel="stylesheet" href="/src/style.css" />
     <script>
-      // Apply the saved theme (or Pink following the OS) before first paint.
+      // Apply the saved theme (or Cloud UI Pink following the OS) before
+      // first paint, migrating pre-rename saved values.
       (function () {
-        var themes = ["pink-light","pink-dark","blue-light","blue-dark","green-light","green-dark","lilac-light","lilac-dark"];
+        var themes = ["cloud-ui-pink-light","cloud-ui-blue-light","cloud-ui-green-light","cloud-ui-purple-light","cloud-ui-pink-dark","cloud-ui-blue-dark","cloud-ui-green-dark","cloud-ui-purple-dark"];
+        var legacy = {"pink-light":"cloud-ui-pink-light","pink-dark":"cloud-ui-pink-dark","blue-light":"cloud-ui-blue-light","blue-dark":"cloud-ui-blue-dark","green-light":"cloud-ui-green-light","green-dark":"cloud-ui-green-dark","lilac-light":"cloud-ui-purple-light","lilac-dark":"cloud-ui-purple-dark"};
         var saved = null;
         try { saved = localStorage.getItem("cloud-ui-theme"); } catch (e) {}
+        if (legacy[saved]) saved = legacy[saved];
         document.documentElement.dataset.theme =
           themes.indexOf(saved) >= 0 ? saved
-          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "pink-dark" : "pink-light");
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "cloud-ui-pink-dark" : "cloud-ui-pink-light");
       })();
     </script>
   </head>
@@ -98,14 +101,17 @@
           <div class="theme-menu-wrap">
             <button type="button" id="theme-btn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Theme" title="Theme"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2s-.6-1.6-.6-2.5c0-1 .8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></button>
             <div id="theme-menu" class="theme-menu" role="menu" aria-label="Theme" hidden>
-              <button type="button" role="menuitemradio" data-theme-option="pink-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #ffaacc 50%, #ffffff 50%)"></span>Pink Light<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="pink-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #ffaacc 50%, #333333 50%)"></span>Pink Dark<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="blue-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #aaccff 50%, #ffffff 50%)"></span>Blue Light<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="blue-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #aaccff 50%, #333333 50%)"></span>Blue Dark<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="green-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #afe9af 50%, #ffffff 50%)"></span>Green Light<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="green-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #afe9af 50%, #333333 50%)"></span>Green Dark<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="lilac-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #d4b6ff 50%, #ffffff 50%)"></span>Lilac Light<span class="theme-check" aria-hidden="true"></span></button>
-              <button type="button" role="menuitemradio" data-theme-option="lilac-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #d4b6ff 50%, #333333 50%)"></span>Lilac Dark<span class="theme-check" aria-hidden="true"></span></button>
+              <div class="theme-menu-heading">Light</div>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-pink-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #ffaacc 50%, #ffffff 50%)"></span>Cloud UI Pink<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-blue-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #aaccff 50%, #ffffff 50%)"></span>Cloud UI Blue<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-green-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #afe9af 50%, #ffffff 50%)"></span>Cloud UI Green<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-purple-light"><span class="theme-swatch" style="background: linear-gradient(135deg, #d4b6ff 50%, #ffffff 50%)"></span>Cloud UI Purple<span class="theme-check" aria-hidden="true"></span></button>
+              <div class="theme-menu-divider" role="separator"></div>
+              <div class="theme-menu-heading">Dark</div>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-pink-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #ffaacc 50%, #333333 50%)"></span>Cloud UI Pink<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-blue-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #aaccff 50%, #333333 50%)"></span>Cloud UI Blue<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-green-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #afe9af 50%, #333333 50%)"></span>Cloud UI Green<span class="theme-check" aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-theme-option="cloud-ui-purple-dark"><span class="theme-swatch" style="background: linear-gradient(135deg, #d4b6ff 50%, #333333 50%)"></span>Cloud UI Purple<span class="theme-check" aria-hidden="true"></span></button>
             </div>
           </div>
           <button type="button" id="credits-btn" class="credits-btn">Credits</button>

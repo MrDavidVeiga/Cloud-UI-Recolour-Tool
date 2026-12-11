@@ -2,7 +2,7 @@
    in light mode; in dark mode the white surfaces become #333333 and
    the text #ebebeb, with the accent colour unchanged. */
 :root,
-:root[data-theme="pink-light"] {
+:root[data-theme="cloud-ui-pink-light"] {
   color-scheme: light;
   --bg: #f4e9ea;
   --surface: #ffffff;
@@ -17,7 +17,7 @@
   --radius: 8px;
 }
 
-:root[data-theme="blue-light"] {
+:root[data-theme="cloud-ui-blue-light"] {
   --bg: #e1e1e0;
   --surface-muted: #eef3fb;
   --border: #d3d8de;
@@ -27,7 +27,7 @@
   --preview-bg: #e1e1e0;
 }
 
-:root[data-theme="green-light"] {
+:root[data-theme="cloud-ui-green-light"] {
   --bg: #e1e1e0;
   --surface-muted: #eef7ee;
   --border: #d2ddd2;
@@ -37,7 +37,7 @@
   --preview-bg: #e1e1e0;
 }
 
-:root[data-theme="lilac-light"] {
+:root[data-theme="cloud-ui-purple-light"] {
   --bg: #e8e9e8;
   --surface-muted: #f4eefc;
   --border: #dcd6e6;
@@ -58,25 +58,25 @@
   --preview-bg: #262626;
 }
 
-:root[data-theme="pink-dark"] {
+:root[data-theme="cloud-ui-pink-dark"] {
   --bg: #2e2427;
   --accent: #ffaacc;
   --accent-dark: #ffaacc;
 }
 
-:root[data-theme="blue-dark"] {
+:root[data-theme="cloud-ui-blue-dark"] {
   --bg: #24272e;
   --accent: #aaccff;
   --accent-dark: #aaccff;
 }
 
-:root[data-theme="green-dark"] {
+:root[data-theme="cloud-ui-green-dark"] {
   --bg: #242e24;
   --accent: #afe9af;
   --accent-dark: #afe9af;
 }
 
-:root[data-theme="lilac-dark"] {
+:root[data-theme="cloud-ui-purple-dark"] {
   --bg: #28242e;
   --accent: #d4b6ff;
   --accent-dark: #d4b6ff;
@@ -689,6 +689,18 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 .theme-menu button:hover:not(:disabled) { background: var(--winui-control-fill-hover); }
 .theme-menu button:active:not(:disabled) { background: var(--winui-control-fill-pressed); }
+.theme-menu-heading {
+  padding: 8px 8px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.theme-menu-divider {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--winui-control-stroke);
+}
 .theme-swatch {
   width: 12px;
   height: 12px;

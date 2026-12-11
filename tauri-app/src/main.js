@@ -215,25 +215,43 @@ $("modal-ok").addEventListener("click", () => { $("modal-backdrop").hidden = tru
 // ---------- Themes (Cowplantcartel colours) ----------
 
 const THEMES = [
-  "pink-light", "pink-dark",
-  "blue-light", "blue-dark",
-  "green-light", "green-dark",
-  "lilac-light", "lilac-dark",
+  "cloud-ui-pink-light", "cloud-ui-blue-light",
+  "cloud-ui-green-light", "cloud-ui-purple-light",
+  "cloud-ui-pink-dark", "cloud-ui-blue-dark",
+  "cloud-ui-green-dark", "cloud-ui-purple-dark",
 ];
+// Saved values from before the Cloud UI naming (Lilac became Purple).
+const LEGACY_THEMES = {
+  "pink-light": "cloud-ui-pink-light",
+  "pink-dark": "cloud-ui-pink-dark",
+  "blue-light": "cloud-ui-blue-light",
+  "blue-dark": "cloud-ui-blue-dark",
+  "green-light": "cloud-ui-green-light",
+  "green-dark": "cloud-ui-green-dark",
+  "lilac-light": "cloud-ui-purple-light",
+  "lilac-dark": "cloud-ui-purple-dark",
+};
 const THEME_KEY = "cloud-ui-theme";
 const osDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 function savedTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    return THEMES.includes(saved) ? saved : null;
+    if (THEMES.includes(saved)) return saved;
+    const migrated = LEGACY_THEMES[saved];
+    if (migrated) {
+      try { localStorage.setItem(THEME_KEY, migrated); } catch (e) {}
+      return migrated;
+    }
+    return null;
   } catch (e) {
     return null;
   }
 }
 
 function applyTheme(theme, persist = false) {
-  if (!THEMES.includes(theme)) theme = "pink-light";
+  theme = LEGACY_THEMES[theme] ?? theme;
+  if (!THEMES.includes(theme)) theme = "cloud-ui-pink-light";
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll("[data-theme-option]").forEach((btn) => {
     btn.setAttribute(
@@ -276,10 +294,10 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("theme-menu").hidden) closeThemeMenu();
 });
 
-// Until the user picks a theme, follow the OS with Pink Light/Dark.
-applyTheme(savedTheme() ?? (osDarkQuery.matches ? "pink-dark" : "pink-light"));
+// Until the user picks a theme, follow the OS with Cloud UI Pink.
+applyTheme(savedTheme() ?? (osDarkQuery.matches ? "cloud-ui-pink-dark" : "cloud-ui-pink-light"));
 osDarkQuery.addEventListener("change", (event) => {
-  if (!savedTheme()) applyTheme(event.matches ? "pink-dark" : "pink-light");
+  if (!savedTheme()) applyTheme(event.matches ? "cloud-ui-pink-dark" : "cloud-ui-pink-light");
 });
 
 // ---------- Credits popup ----------
