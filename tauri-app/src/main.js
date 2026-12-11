@@ -372,6 +372,172 @@ document.querySelectorAll(".credits-body a[data-url]").forEach((link) => {
   });
 });
 
+
+// ---------- Custom colour picker flyout ----------
+// Native <input type="color"> positioning is OS-controlled and went
+// off-screen for the last colour options in a small window, so Edit
+// and swatches open this WinUI-style flyout instead: bottom options
+// open upward, top options downward, middle ones beside the row,
+// always fully inside the viewport.
+
+function hexToHsv(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  return { h, s: max ? d / max : 0, v: max };
+}
+
+function hsvToHex(h, s, v) {
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const part = (n) => Math.round((n + m) * 255).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+const cp = { el: null, sv: null, thumb: null, hue: null, hex: null, preview: null,
+             h: 0, s: 0, v: 1, onPick: null, anchor: null };
+
+function buildColourPicker() {
+  const el = document.createElement("div");
+  el.className = "cp-flyout";
+  el.hidden = true;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Colour picker");
+  el.innerHTML = `
+    <div class="cp-sv" tabindex="0" role="slider" aria-label="Saturation and brightness">
+      <div class="cp-thumb"></div>
+    </div>
+    <input class="cp-hue" type="range" min="0" max="360" step="1" aria-label="Hue">
+    <div class="cp-row">
+      <span class="cp-preview"></span>
+      <input class="cp-hex" type="text" spellcheck="false" aria-label="Hex colour">
+    </div>`;
+  document.body.appendChild(el);
+  cp.el = el;
+  cp.sv = el.querySelector(".cp-sv");
+  cp.thumb = el.querySelector(".cp-thumb");
+  cp.hue = el.querySelector(".cp-hue");
+  cp.hex = el.querySelector(".cp-hex");
+  cp.preview = el.querySelector(".cp-preview");
+
+  const pickFromEvent = (event) => {
+    const rect = cp.sv.getBoundingClientRect();
+    cp.s = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    cp.v = Math.min(1, Math.max(0, 1 - (event.clientY - rect.top) / rect.height));
+    applyPickerColour();
+  };
+  cp.sv.addEventListener("pointerdown", (event) => {
+    cp.sv.setPointerCapture(event.pointerId);
+    pickFromEvent(event);
+    const move = (e) => pickFromEvent(e);
+    const up = () => {
+      cp.sv.removeEventListener("pointermove", move);
+      cp.sv.removeEventListener("pointerup", up);
+    };
+    cp.sv.addEventListener("pointermove", move);
+    cp.sv.addEventListener("pointerup", up);
+  });
+  cp.sv.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 0.1 : 0.02;
+    let used = true;
+    if (event.key === "ArrowLeft") cp.s = Math.max(0, cp.s - step);
+    else if (event.key === "ArrowRight") cp.s = Math.min(1, cp.s + step);
+    else if (event.key === "ArrowUp") cp.v = Math.min(1, cp.v + step);
+    else if (event.key === "ArrowDown") cp.v = Math.max(0, cp.v - step);
+    else used = false;
+    if (used) { event.preventDefault(); applyPickerColour(); }
+  });
+  cp.hue.addEventListener("input", () => { cp.h = Number(cp.hue.value); applyPickerColour(); });
+  cp.hex.addEventListener("input", () => {
+    let val = cp.hex.value.trim();
+    if (val && !val.startsWith("#")) val = "#" + val;
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      ({ h: cp.h, s: cp.s, v: cp.v } = hexToHsv(val));
+      applyPickerColour(false);
+    }
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!cp.el.hidden && !cp.el.contains(event.target) && event.target !== cp.anchor) closeColourPicker();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !cp.el.hidden) { closeColourPicker(); cp.anchor?.focus(); }
+  });
+  window.addEventListener("resize", closeColourPicker);
+  document.addEventListener("scroll", (event) => {
+    if (!cp.el.hidden && !cp.el.contains(event.target)) closeColourPicker();
+  }, true);
+}
+
+function applyPickerColour(updateHex = true) {
+  const hex = hsvToHex(cp.h, cp.s, cp.v);
+  cp.sv.style.background =
+    `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hsvToHex(cp.h, 1, 1)})`;
+  cp.thumb.style.left = `${cp.s * 100}%`;
+  cp.thumb.style.top = `${(1 - cp.v) * 100}%`;
+  cp.thumb.style.background = hex;
+  cp.hue.value = String(Math.round(cp.h));
+  if (updateHex) cp.hex.value = hex;
+  cp.preview.style.background = hex;
+  cp.sv.setAttribute("aria-valuetext", hex);
+  if (cp.onPick) cp.onPick(hex);
+}
+
+function openColourPicker(anchor, row, currentHex, onPick) {
+  if (!cp.el) buildColourPicker();
+  cp.anchor = anchor;
+  cp.onPick = onPick;
+  const valid = /^#[0-9a-fA-F]{6}$/.test(currentHex) ? currentHex : "#000000";
+  ({ h: cp.h, s: cp.s, v: cp.v } = hexToHsv(valid));
+  cp.el.hidden = false;
+  applyPickerColour();
+
+  const rect = (row || anchor).getBoundingClientRect();
+  const flyW = cp.el.offsetWidth, flyH = cp.el.offsetHeight;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const centreY = rect.top + rect.height / 2;
+  let left, top;
+  if (centreY > vh * 0.66) {
+    // Bottom options: open upward, above the row.
+    left = rect.left;
+    top = rect.top - flyH - 8;
+  } else if (centreY < vh * 0.33) {
+    // Top options: open downward, below the row.
+    left = rect.left;
+    top = rect.bottom + 8;
+  } else {
+    // Middle options: beside the row, to the right of the sidebar.
+    left = rect.right + 12;
+    top = centreY - flyH / 2;
+    if (left + flyW > vw - 8) left = rect.left - flyW - 12;
+  }
+  left = Math.min(Math.max(8, left), Math.max(8, vw - flyW - 8));
+  top = Math.min(Math.max(8, top), Math.max(8, vh - flyH - 8));
+  cp.el.style.left = `${left}px`;
+  cp.el.style.top = `${top}px`;
+  cp.sv.focus({ preventScroll: true });
+}
+
+function closeColourPicker() {
+  if (cp.el) cp.el.hidden = true;
+  cp.onPick = null;
+}
+
 // ---------- Colour rows ----------
 
 function setColour(key, value, updatePreview = true) {
@@ -412,18 +578,11 @@ function buildColourRows() {
     edit.type = "button";
     edit.textContent = "Edit";
 
-    const picker = document.createElement("input");
-    picker.type = "color";
-    picker.className = "hidden-picker";
-    picker.value = state.colours[key];
-
-    const openPicker = () => {
-      if (/^#[0-9a-fA-F]{6}$/.test(state.colours[key])) picker.value = state.colours[key];
-      picker.click();
+    const openPicker = (event) => {
+      openColourPicker(event.currentTarget, row, state.colours[key], (hex) => setColour(key, hex));
     };
     swatch.addEventListener("click", openPicker);
     edit.addEventListener("click", openPicker);
-    picker.addEventListener("input", () => setColour(key, picker.value));
 
     input.addEventListener("input", () => {
       let val = input.value;
@@ -444,7 +603,7 @@ function buildColourRows() {
 
     colourInputs[key] = input;
     colourSwatches[key] = swatch;
-    row.append(label, input, swatch, edit, picker);
+    row.append(label, input, swatch, edit);
     container.appendChild(row);
   }
 }
@@ -478,21 +637,18 @@ document.querySelectorAll(".segmented button").forEach((btn) => {
 function wireMainAccent() {
   const input = $("main-accent-hex");
   const swatch = $("main-accent-swatch");
-  const picker = $("main-accent-picker");
   input.value = state.colours["Main Accent"];
   swatch.style.background = state.colours["Main Accent"];
 
-  const openPicker = () => {
-    if (/^#[0-9a-fA-F]{6}$/.test(input.value)) picker.value = input.value;
-    picker.click();
+  const openPicker = (event) => {
+    openColourPicker(event.currentTarget, input.closest(".colour-row") || input, input.value, (hex) => {
+      input.value = hex;
+      swatch.style.background = hex;
+      updateShades(hex, state.preset);
+    });
   };
   swatch.addEventListener("click", openPicker);
   $("main-accent-edit").addEventListener("click", openPicker);
-  picker.addEventListener("input", () => {
-    input.value = picker.value;
-    swatch.style.background = picker.value;
-    updateShades(picker.value, state.preset);
-  });
 
   input.addEventListener("input", () => {
     let val = input.value;
