@@ -537,6 +537,7 @@ pub fn apply_replacements_original_aware(
         extended.push(rep("0x??b3b3b3", &chosen("0x??444444")));
         extended.push(rep("0x??999999", &chosen("0x??444444")));
         extended.push(rep("0x??808080", &chosen("0x??444444")));
+        extended.push(rep("0x??ececec", &chosen("0x??444444")));
     } else {
         extended.push(rep("#ffffff", &chosen("#171717")));
         extended.push(rep("rgb(255,255,255)", &hex_to_rgb_string(&chosen("#171717"))));
@@ -544,6 +545,7 @@ pub fn apply_replacements_original_aware(
         extended.push(rep("#b3b3b3", &chosen("#444444")));
         extended.push(rep("#999999", &chosen("#444444")));
         extended.push(rep("#808080", &chosen("#444444")));
+        extended.push(rep("#ececec", &chosen("#444444")));
     }
     apply_replacements(text, &extended)
 }
@@ -786,10 +788,10 @@ mod tests {
         // Original Cowplant atlas (pink, no green): white/light greys
         // follow the Dark HUD colours instead of staying white.
         let replacements = replacements_svg("Dark", &colours_for("Dark"));
-        let original = "fill:#ffaacc;fill:#ffffff;fill:#f9f9f9;fill:#b3b3b3";
+        let original = "fill:#ffaacc;fill:#ffffff;fill:#f9f9f9;fill:#b3b3b3;fill:#ececec";
         assert_eq!(
             apply_replacements_original_aware(original, &replacements, false),
-            "fill:#7fad2d;fill:#171717;fill:#222222;fill:#444444"
+            "fill:#7fad2d;fill:#171717;fill:#222222;fill:#444444;fill:#444444"
         );
         // David's file (green present): intentional white stays white.
         let davids = "fill:#7fad2d;fill:#ffffff;fill:#171717";
