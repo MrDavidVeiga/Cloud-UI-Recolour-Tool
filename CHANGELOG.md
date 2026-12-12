@@ -20,6 +20,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - The main background panels of the HUDSimDisplay, Blueprint and Buy atlases now carry the recognized `opacity:0.75` value, so the Opacity control affects them like the other HUD panels. At the Dark preset opacity of `1` they look exactly as before.
 - Background Light and Background Dark are now distinguishable in the Base UI (`#353535` and `#333333`), and MISC has its own exclusive source colour (`#5c5c5c`), so each control changes only its own elements.
 - The preview (`UI_Preview.svg`) was updated to match the corrected Base UI.
+- The HUDSimDisplay, Buy and Build atlases now use the cowplantcartel versions with the repositioned puck icons (with normalized opacity values), and the loading screen files (Startup and In-Game) now use the original cowplantcartel versions. `ATLAS_GameEntryMainMenu_00` keeps the corrected version.
 
 ### Colours and palette
 
@@ -82,6 +83,8 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Accepted updates download only the changed files, verify each download, and only then replace the local files, so a connection drop cannot leave a half-updated Base UI. Replaced files are backed up to an `update-backup` folder beside the tool. Files that only exist locally are never deleted.
 - Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
 - The update check ignores Windows (CRLF) versus Unix (LF) line-ending differences in text files, so a fresh install no longer offers to download the whole Base UI when nothing has actually changed.
+
+- The puck atlases (HUDSimDisplay, Buy and Build) and the loading-bar files (AppLoading, Game, New Game and Travel loading screens) now use the cowplantcartel versions. The corrected `ATLAS_GameEntryMainMenu_00` was kept.
 
 ### Known notes
 
