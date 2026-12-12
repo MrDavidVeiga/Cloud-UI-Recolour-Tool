@@ -164,12 +164,33 @@ def run_recolour(ui_path, ui_name, replacements_layout, replacements_svg, inksca
 
         # Match english logos to correct png size and copy with new file name
         print("- Recolouring english language logos")
+        english_logo_sizes = {}
         for original_logo in englishReplacements:
-            w, h = get_png_dimensions(original_logo)
+            english_logo_sizes[original_logo.name] = get_png_dimensions(original_logo)
+        # The original .png files only provided each logo name and size, so
+        # a manifest can stand in for them when they are not present.
+        manifest_path = englishReplacementsTemplates_path / "English Replacements.txt"
+        if manifest_path.exists():
+            for line in manifest_path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                name, _, size = line.partition("\t")
+                width, _, height = size.partition("x")
+                if name and width.isdigit() and height.isdigit():
+                    english_logo_sizes.setdefault(name, (int(width), int(height)))
+        copied = 0
+        for logo_name, (w, h) in sorted(english_logo_sizes.items()):
             match_name = f"Logo_{w}x{h}.png"
             match_path = englishReplacements_path_outputs / match_name
             if match_path.exists():
-                shutil.copy(match_path, png_output_path / original_logo.name)
+                shutil.copy(match_path, png_output_path / logo_name)
+                copied += 1
+            else:
+                print(f"- Warning: no Logo_{w}x{h} template for {logo_name}")
+        print(f"- Copied {copied} english replacement language logos")
+        if copied == 0:
+            print("- Warning: no english replacement language logos were generated")
 
         # Recolour all Non English replacements
         print("- Recoluring custom language logos")
@@ -199,7 +220,7 @@ def run_recolour(ui_path, ui_name, replacements_layout, replacements_svg, inksca
 
         # Create a package file for each language
         for lang_code in sorted(language_codes):
-            images = [f for f in language_png.iterdir() if f.is_file() and lang_code in f.name]
+            images = [f for f in language_png.iterdir() if f.is_file() and lang_code in f.name.lower()]
 
             # create temp folder to store images in
             p = processing_folder / "temp"
