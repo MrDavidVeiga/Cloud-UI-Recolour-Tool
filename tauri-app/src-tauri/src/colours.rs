@@ -502,6 +502,52 @@ pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// A few Base UI files are still the original Cowplant versions
+/// (pink accent, light greys) instead of David's recoloured ones:
+/// the two large atlases that could not be pushed yet
+/// (ATLAS_CASCompositor_00, ATLAS_GameEntryMainMenu_00) and the
+/// original copies inside Patches. Their HUD colours are the light
+/// sources #ffffff / #f9f9f9 / #b3b3b3, which the main map leaves
+/// alone because white and light grey are intentional art colours
+/// in David's files. Only in an original file (pink accent present,
+/// David's green absent) are those light sources recoloured too,
+/// to the same chosen colours as #171717 / #222222 / #444444.
+pub fn apply_replacements_original_aware(
+    text: &str,
+    replacements: &[Replacement],
+    is_layout: bool,
+) -> String {
+    let lower = text.to_ascii_lowercase();
+    let original = (lower.contains("ffaacc") || lower.contains("ff80b2"))
+        && !lower.contains("7fad2d");
+    if !original {
+        return apply_replacements(text, replacements);
+    }
+    let chosen = |source: &str| {
+        replacements
+            .iter()
+            .find(|(pattern, _, _)| pattern.eq_ignore_ascii_case(source))
+            .map(|(_, value, _)| value.clone())
+            .unwrap_or_default()
+    };
+    let mut extended: Vec<Replacement> = replacements.to_vec();
+    if is_layout {
+        extended.push(rep("0x??ffffff", &chosen("0x??171717")));
+        extended.push(rep("0x??f9f9f9", &chosen("0x??222222")));
+        extended.push(rep("0x??b3b3b3", &chosen("0x??444444")));
+        extended.push(rep("0x??999999", &chosen("0x??444444")));
+        extended.push(rep("0x??808080", &chosen("0x??444444")));
+    } else {
+        extended.push(rep("#ffffff", &chosen("#171717")));
+        extended.push(rep("rgb(255,255,255)", &hex_to_rgb_string(&chosen("#171717"))));
+        extended.push(rep("#f9f9f9", &chosen("#222222")));
+        extended.push(rep("#b3b3b3", &chosen("#444444")));
+        extended.push(rep("#999999", &chosen("#444444")));
+        extended.push(rep("#808080", &chosen("#444444")));
+    }
+    apply_replacements(text, &extended)
+}
+
 /// Read Colour_Selections.txt choices back. Lines are "Key: value";
 /// blank lines, comments and lines without a colon are skipped so
 /// files from older/newer tool versions still load.
@@ -735,6 +781,34 @@ mod tests {
             "0xffdbb6ff 0xffe7d6ff 0xffb3b3b3"
         );
     }
+    #[test]
+    fn original_files_recolour_light_sources() {
+        // Original Cowplant atlas (pink, no green): white/light greys
+        // follow the Dark HUD colours instead of staying white.
+        let replacements = replacements_svg("Dark", &colours_for("Dark"));
+        let original = "fill:#ffaacc;fill:#ffffff;fill:#f9f9f9;fill:#b3b3b3";
+        assert_eq!(
+            apply_replacements_original_aware(original, &replacements, false),
+            "fill:#7fad2d;fill:#171717;fill:#222222;fill:#444444"
+        );
+        // David's file (green present): intentional white stays white.
+        let davids = "fill:#7fad2d;fill:#ffffff;fill:#171717";
+        assert_eq!(
+            apply_replacements_original_aware(davids, &replacements, false),
+            "fill:#7fad2d;fill:#ffffff;fill:#171717"
+        );
+        // Original layout likewise, alpha preserved.
+        let layout = replacements_layout("Dark", &colours_for("Dark"));
+        assert_eq!(
+            apply_replacements_original_aware(
+                "0xffffaacc 0xb3ffffff 0xfff9f9f9",
+                &layout,
+                true
+            ),
+            "0xff7fad2d 0xb3171717 0xff222222"
+        );
+    }
+
     #[test]
     fn layout_alpha_preserved_and_svg_pie() {
         let colours = colours_for("Light");

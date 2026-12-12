@@ -2,7 +2,7 @@
 // language logos and compatibility patches) plus the Inkscape
 // export helpers from utils.py.
 
-use crate::colours::{apply_replacements, Replacement};
+use crate::colours::{apply_replacements_original_aware, Replacement};
 use crate::dbpf::{create_dbpf_package, read_resources};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -92,7 +92,12 @@ fn recolour_file(
 ) -> Result<(), String> {
     let contents = fs::read_to_string(input)
         .map_err(|e| format!("Could not read {}: {e}", input.display()))?;
-    let recoloured = apply_replacements(&contents, replacements);
+    let is_layout = input
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("layout"))
+        .unwrap_or(false);
+    let recoloured = apply_replacements_original_aware(&contents, replacements, is_layout);
     fs::write(output, recoloured)
         .map_err(|e| format!("Could not write {}: {e}", output.display()))
 }
