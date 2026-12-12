@@ -55,6 +55,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
   - Constant-colour `feColorMatrix` filters, which store the colour as decimal numbers over the fill, are now rewritten to the chosen colour.
   - Exact palette pixels inside embedded raster images are now recoloured. Anti-aliased edge pixels, which are near but not exact palette colours, remain, the same as with vector art.
 - Fixed an opacity bug where `opacity:0.801` could be turned into a value above 1.
+- Fixed language logos only generating for 10 languages. The 260 English replacement `.png` files removed from the Base UI were the filename/size list for the other 14 languages; that list now ships as `English Replacements.txt` and is read instead, so all 24 language logo packages generate again (410 logos). The uppercase SP4 logo filenames (for example `logo_large_sp4_CS_CZ`) are now also included in their language package.
 
 ### Interface
 

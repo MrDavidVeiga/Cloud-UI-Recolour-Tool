@@ -408,14 +408,51 @@ pub fn run_recolour(
         export_pngs_parallel(&request.inkscape_path, &pairs);
 
         log("- Recolouring english language logos");
+        // The original English replacement .png files only provided
+        // each logo's filename and size: the recoloured template of
+        // the matching size is copied under that filename. The Base
+        // UI no longer ships those .png files, so the same list is
+        // read from English Replacements.txt when they are absent.
+        let mut english_logos: Vec<(String, u32, u32)> = Vec::new();
         for original_logo in &english_pngs {
-            if let Ok((w, h)) = get_png_dimensions(original_logo) {
-                let match_path = language_english_svg.join(format!("Logo_{w}x{h}.png"));
-                if match_path.exists() {
-                    let _ = fs::copy(&match_path, language_png.join(original_logo.file_name().unwrap()));
+            if let (Some(name), Ok((w, h))) = (
+                original_logo.file_name().and_then(|n| n.to_str()),
+                get_png_dimensions(original_logo),
+            ) {
+                english_logos.push((name.to_string(), w, h));
+            }
+        }
+        let manifest_path = logos_root.join("English Replacements.txt");
+        if let Ok(manifest) = fs::read_to_string(&manifest_path) {
+            for entry in parse_english_replacements(&manifest) {
+                if !english_logos.iter().any(|(name, _, _)| name == &entry.0) {
+                    english_logos.push(entry);
                 }
             }
         }
+        if english_logos.is_empty() {
+            warnings.push(
+                "No English replacement language logos found (English Replacements folder and English Replacements.txt are both missing or empty)."
+                    .to_string(),
+            );
+        }
+        let mut english_copied = 0usize;
+        for (name, w, h) in &english_logos {
+            let match_path = language_english_svg.join(format!("Logo_{w}x{h}.png"));
+            if match_path.exists() {
+                if fs::copy(&match_path, language_png.join(name)).is_ok() {
+                    english_copied += 1;
+                }
+            } else {
+                log(&format!(
+                    "- No Logo_{w}x{h}.svg template for english language logo {name}"
+                ));
+            }
+        }
+        log(&format!(
+            "- English replacement language logos: {english_copied}/{}",
+            english_logos.len()
+        ));
 
         log("- Recolouring custom language logos");
         for svg in &svg_files_custom {
@@ -455,9 +492,15 @@ pub fn run_recolour(
                         .flatten()
                         .map(|e| e.path())
                         .filter(|p| {
+                            // Some filenames carry an uppercase code
+                            // (logo_large_sp4_CS_CZ), so match folded.
                             p.is_file()
                                 && p.file_name()
-                                    .map(|n| n.to_string_lossy().contains(lang_code.as_str()))
+                                    .map(|n| {
+                                        n.to_string_lossy()
+                                            .to_lowercase()
+                                            .contains(lang_code.as_str())
+                                    })
                                     .unwrap_or(false)
                         })
                         .collect()
@@ -620,6 +663,32 @@ pub fn run_recolour(
     })
 }
 
+/// Parse English Replacements.txt: one logo per line as
+/// `<filename><tab><width>x<height>`, `#` lines are comments.
+/// Malformed lines are skipped.
+fn parse_english_replacements(manifest: &str) -> Vec<(String, u32, u32)> {
+    let mut entries = Vec::new();
+    for line in manifest.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((name, size)) = line.rsplit_once(|c: char| c == '\t' || c == ' ') else {
+            continue;
+        };
+        let Some((width, height)) = size.trim().split_once('x') else {
+            continue;
+        };
+        if let (Ok(w), Ok(h)) = (width.parse::<u32>(), height.parse::<u32>()) {
+            let name = name.trim();
+            if !name.is_empty() && w > 0 && h > 0 {
+                entries.push((name.to_string(), w, h));
+            }
+        }
+    }
+    entries
+}
+
 /// Language code from a logo filename: _([a-z]{2}_[a-z]{2})%%+IMAG.png
 fn language_code(file: &Path) -> Option<String> {
     let name = file.file_name()?.to_str()?.to_lowercase();
@@ -658,5 +727,36 @@ mod tests {
             Some("de_de".to_string())
         );
         assert_eq!(language_code(Path::new("logo.png")), None);
+        // Uppercase SP4 codes still resolve to the lowercase code.
+        assert_eq!(
+            language_code(Path::new("S3_1_2_3_logo_large_sp4_CS_CZ%%+IMAG.png")),
+            Some("cs_cz".to_string())
+        );
+    }
+
+    #[test]
+    fn english_replacements_manifest() {
+        let manifest = "# comment\n\
+            S3_2F7D0004_08000000_C82A14679CAEDDF2_logo_large_ep1_cs_cz%%+IMAG.png\t500x500\n\
+            \n\
+            not a logo line\n\
+            S3_2F7D0004_40000000_1B5BB3177070D26D_logo_large_sp4_CS_CZ%%+IMAG.png\t532x532\n";
+        assert_eq!(
+            parse_english_replacements(manifest),
+            vec![
+                (
+                    "S3_2F7D0004_08000000_C82A14679CAEDDF2_logo_large_ep1_cs_cz%%+IMAG.png"
+                        .to_string(),
+                    500,
+                    500
+                ),
+                (
+                    "S3_2F7D0004_40000000_1B5BB3177070D26D_logo_large_sp4_CS_CZ%%+IMAG.png"
+                        .to_string(),
+                    532,
+                    532
+                ),
+            ]
+        );
     }
 }
