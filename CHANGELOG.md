@@ -76,7 +76,13 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - New Credits button and popup, formatted by contribution: tool and UI, package generation, loading screen, patches, testing and special thanks. The popup opens scrolled to the top.
 - Credits updates: David_Mtv/VeigaSims credited for the colour and template corrections, interface and engineering improvements, and for the Runtime Palette script, which changes at runtime the colours `.layout` files cannot (trait text, lifetime wishes and weekday initials). Eli (Pode me Chamar de Eli) credited for suggesting the palette import feature.
 
+### File updates
+
+- The tool now checks for Base UI file updates on GitHub when it opens. It compares each local file (the whole `Base UI` folder and `UI_Preview.svg`) with the repository and, when files have changed, shows a popup with the number of updated files and their total size, asking whether to update now or later.
+- Accepted updates download only the changed files, verify each download, and only then replace the local files, so a connection drop cannot leave a half-updated Base UI. Replaced files are backed up to an `update-backup` folder beside the tool. Files that only exist locally are never deleted.
+- Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
+
 ### Known notes
 
-- Two large SVGs (`ATLAS_GameEntryMainMenu_00` and `ATLAS_CASCompositor_00`) still need to be copied into the Base UI manually; until then the original versions are used for those two.
+- The two large SVGs (`ATLAS_GameEntryMainMenu_00` and `ATLAS_CASCompositor_00`) are now David_Mtv/VeigaSims' corrected versions in the Base UI, like the rest of the set.
 - The macOS build is an unsigned bare binary without an `.app` bundle, so Gatekeeper may prompt on first run.

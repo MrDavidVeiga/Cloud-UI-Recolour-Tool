@@ -145,6 +145,22 @@
       </div>
     </div>
 
+    <div id="update-backdrop" hidden>
+      <div class="modal update-modal" role="alertdialog" aria-modal="true" aria-labelledby="update-title" aria-describedby="update-body">
+        <h2 id="update-title">Update available</h2>
+        <p id="update-body"></p>
+        <div id="update-progress-wrap" hidden>
+          <div class="progress-track" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="update-progress-track"><div id="update-progress-bar"></div></div>
+          <p id="update-progress-text">Starting...</p>
+        </div>
+        <div class="update-buttons">
+          <button type="button" id="update-later">Later</button>
+          <button type="button" id="update-now" class="primary">Update now</button>
+          <button type="button" id="update-close" class="primary" hidden>Close</button>
+        </div>
+      </div>
+    </div>
+
     <div id="credits-backdrop" hidden>
       <div class="modal credits-modal" role="dialog" aria-modal="true" aria-labelledby="credits-title">
         <h2 id="credits-title">Credits</h2>

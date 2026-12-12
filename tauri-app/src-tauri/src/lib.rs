@@ -2,6 +2,7 @@ mod colours;
 mod dbpf;
 mod refpack;
 mod recolour;
+mod update;
 
 use colours::{
     infer_preset, is_valid_hex, is_valid_opacity, parse_colour_selections, replacements_layout,
@@ -356,6 +357,52 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
     Ok(())
 }
 
+/// Compare the local Base UI files with GitHub. Runs on a worker
+/// thread; any network failure just returns an error the frontend
+/// ignores, so the tool opens normally without internet.
+#[tauri::command]
+async fn check_updates() -> Result<update::UpdateCheck, String> {
+    let base = base_path();
+    tauri::async_runtime::spawn_blocking(move || update::check(&base))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Download and install the files found by check_updates, reporting
+/// through update-progress / update-done / update-error events.
+#[tauri::command]
+fn apply_updates(app: AppHandle) {
+    let base = base_path();
+    std::thread::spawn(move || {
+        let app_progress = app.clone();
+        let mut progress = |percent: u32, message: &str| {
+            let _ = app_progress.emit(
+                "update-progress",
+                ProgressPayload {
+                    percent,
+                    message: message.to_string(),
+                },
+            );
+        };
+        match update::apply(&base, &mut progress) {
+            Ok(count) => {
+                let message = if count == 1 {
+                    "1 file was updated. The replaced file was backed up to the update-backup folder."
+                        .to_string()
+                } else {
+                    format!(
+                        "{count} files were updated. Replaced files were backed up to the update-backup folder."
+                    )
+                };
+                let _ = app.emit("update-done", MessagePayload { message });
+            }
+            Err(error) => {
+                let _ = app.emit("update-error", MessagePayload { message: error });
+            }
+        }
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -366,7 +413,9 @@ pub fn run() {
             open_url,
             load_preview_svg,
             import_colours,
-            generate_ui
+            generate_ui,
+            check_updates,
+            apply_updates
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cloud UI Recolour Tool");

@@ -226,12 +226,20 @@ a { color: var(--accent-dark); }
   margin-top: 10px;
 }
 
-#progress-bar {
+#progress-bar, #update-progress-bar {
   height: 100%;
   width: 0;
   background: var(--accent);
   transition: width 0.2s ease;
 }
+
+.update-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.update-buttons button { float: none; }
 
 .preview-panel {
   flex: 1;
@@ -273,7 +281,7 @@ a { color: var(--accent-dark); }
 }
 .preview-placeholder { color: var(--text); padding: 24px; text-align: center; }
 
-#modal-backdrop, #progress-backdrop {
+#modal-backdrop, #progress-backdrop, #update-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
@@ -283,7 +291,7 @@ a { color: var(--accent-dark); }
   z-index: 10;
 }
 
-#modal-backdrop[hidden], #progress-backdrop[hidden] { display: none; }
+#modal-backdrop[hidden], #progress-backdrop[hidden], #update-backdrop[hidden] { display: none; }
 
 .modal {
   background: var(--surface);
@@ -678,7 +686,7 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
   border-radius: 999px;
   background: var(--winui-control-fill-pressed);
 }
-#progress-bar { border-radius: 999px; }
+#progress-bar, #update-progress-bar { border-radius: 999px; }
 
 /* Preview panel + header actions. */
 .preview-title { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted); }
@@ -728,7 +736,7 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 
 /* ContentDialog (modal + credits): 8px, 24px padding, dialog shadow. */
-#modal-backdrop, #progress-backdrop, #credits-backdrop { background: rgba(0, 0, 0, 0.48); }
+#modal-backdrop, #progress-backdrop, #credits-backdrop, #update-backdrop { background: rgba(0, 0, 0, 0.48); }
 .modal {
   background: var(--winui-popup);
   border: 1px solid var(--winui-control-stroke);

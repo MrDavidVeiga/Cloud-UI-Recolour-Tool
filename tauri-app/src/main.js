@@ -1035,6 +1035,100 @@ async function wireGenerateEvents() {
   });
 }
 
+// ---------- File updates from GitHub ----------
+// On startup the Base UI files are compared with the GitHub
+// repository. If files changed, a popup asks whether to update.
+// Without internet the check fails silently and the tool opens as
+// usual.
+
+let updating = false;
+
+function formatBytes(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function setUpdateProgress(percent, message) {
+  const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  $("update-progress-bar").style.width = `${value}%`;
+  $("update-progress-track").setAttribute("aria-valuenow", String(Math.round(value)));
+  if (message) $("update-progress-text").textContent = message;
+}
+
+function closeUpdatePopup() {
+  if (!updating) $("update-backdrop").hidden = true;
+}
+
+function finishUpdatePopup(title, message, percent) {
+  updating = false;
+  $("update-title").textContent = title;
+  $("update-body").textContent = message;
+  setUpdateProgress(percent, title === "Update complete" ? "Done!" : "Failed.");
+  $("update-now").hidden = true;
+  $("update-later").hidden = true;
+  $("update-close").hidden = false;
+  $("update-close").focus({ preventScroll: true });
+}
+
+$("update-later").addEventListener("click", closeUpdatePopup);
+$("update-close").addEventListener("click", closeUpdatePopup);
+$("update-backdrop").addEventListener("click", (event) => {
+  if (event.target === $("update-backdrop")) closeUpdatePopup();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("update-backdrop").hidden) closeUpdatePopup();
+});
+$("update-now").addEventListener("click", () => {
+  if (updating) return;
+  updating = true;
+  $("update-now").disabled = true;
+  $("update-later").disabled = true;
+  $("update-progress-wrap").hidden = false;
+  setUpdateProgress(0, "Starting...");
+  invoke("apply_updates").catch((e) => finishUpdatePopup("Update failed", String(e), 0));
+});
+
+async function checkForUpdates() {
+  await listen("update-progress", (event) => {
+    setUpdateProgress(event.payload.percent, event.payload.message);
+  });
+  await listen("update-done", (event) => {
+    finishUpdatePopup("Update complete", event.payload.message, 100);
+    state.baseUiExists = true;
+    renderPreview();
+  });
+  await listen("update-error", (event) => {
+    finishUpdatePopup(
+      "Update failed",
+      `${event.payload.message}\n\nNo files were replaced. You can keep using the tool and try again next time it opens.`,
+      $("update-progress-track").getAttribute("aria-valuenow")
+    );
+  });
+
+  let result;
+  try {
+    result = await invoke("check_updates");
+  } catch (e) {
+    return; // No internet or GitHub unreachable: open silently.
+  }
+  if (!result || !result.count) return;
+  const size = formatBytes(result.total_bytes);
+  $("update-title").textContent = "Update available";
+  $("update-body").textContent =
+    result.count === 1
+      ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the update-backup folder.`
+      : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the update-backup folder.`;
+  $("update-progress-wrap").hidden = true;
+  $("update-now").hidden = false;
+  $("update-now").disabled = false;
+  $("update-later").hidden = false;
+  $("update-later").disabled = false;
+  $("update-close").hidden = true;
+  $("update-backdrop").hidden = false;
+  $("update-now").focus({ preventScroll: true });
+}
+
 // ---------- Init ----------
 
 async function init() {
@@ -1053,6 +1147,7 @@ async function init() {
   }
   updateInkscapeStatus();
   renderPreview();
+  checkForUpdates().catch(() => {});
 }
 
 init();

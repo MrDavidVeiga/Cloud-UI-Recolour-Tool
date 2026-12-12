@@ -1,0 +1,476 @@
+//! File-level updates from GitHub.
+//!
+//! On startup the tool compares the local Base UI files (and
+//! UI_Preview.svg) against the `tauri-ui` branch of the public
+//! repository, using the git blob SHA-1 of each file. When files
+//! differ, the user is asked whether to update. Accepted updates are
+//! downloaded to a temporary folder first and verified against the
+//! expected blob SHA; only then are they moved into place, with the
+//! replaced files copied to an `update-backup` folder. Any network
+//! failure is silent: the tool simply opens as usual.
+
+use serde::Serialize;
+use std::collections::HashMap;
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
+
+const REPO: &str = "MrDavidVeiga/Cloud-UI-Recolour-Tool";
+const BRANCH: &str = "tauri-ui";
+const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
+
+#[derive(Clone, Debug)]
+pub struct RemoteFile {
+    /// Repository-relative path, forward slashes (e.g. "Base UI/...").
+    pub path: String,
+    /// Expected git blob SHA-1, hex.
+    pub sha: String,
+    pub size: u64,
+}
+
+#[derive(Serialize)]
+pub struct UpdateCheck {
+    pub count: usize,
+    pub total_bytes: u64,
+}
+
+/// Files found by the last successful check, waiting for the user to
+/// accept the update.
+static PENDING: Mutex<Option<Vec<RemoteFile>>> = Mutex::new(None);
+
+// ---------- SHA-1 (git blob hashing) ----------
+
+struct Sha1 {
+    state: [u32; 5],
+    length: u64,
+    buffer: [u8; 64],
+    buffer_len: usize,
+}
+
+impl Sha1 {
+    fn new() -> Self {
+        Sha1 {
+            state: [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0],
+            length: 0,
+            buffer: [0; 64],
+            buffer_len: 0,
+        }
+    }
+
+    fn update(&mut self, mut data: &[u8]) {
+        self.length = self.length.wrapping_add(data.len() as u64);
+        if self.buffer_len > 0 {
+            let take = (64 - self.buffer_len).min(data.len());
+            self.buffer[self.buffer_len..self.buffer_len + take].copy_from_slice(&data[..take]);
+            self.buffer_len += take;
+            data = &data[take..];
+            if self.buffer_len == 64 {
+                let block = self.buffer;
+                self.process_block(&block);
+                self.buffer_len = 0;
+            }
+        }
+        while data.len() >= 64 {
+            let mut block = [0u8; 64];
+            block.copy_from_slice(&data[..64]);
+            self.process_block(&block);
+            data = &data[64..];
+        }
+        if !data.is_empty() {
+            self.buffer[..data.len()].copy_from_slice(data);
+            self.buffer_len = data.len();
+        }
+    }
+
+    fn process_block(&mut self, block: &[u8; 64]) {
+        let mut w = [0u32; 80];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                block[i * 4],
+                block[i * 4 + 1],
+                block[i * 4 + 2],
+                block[i * 4 + 3],
+            ]);
+        }
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let (mut a, mut b, mut c, mut d, mut e) =
+            (self.state[0], self.state[1], self.state[2], self.state[3], self.state[4]);
+        for (i, &word) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9EBA1),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDC),
+                _ => (b ^ c ^ d, 0xCA62C1D6),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(word);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        self.state[0] = self.state[0].wrapping_add(a);
+        self.state[1] = self.state[1].wrapping_add(b);
+        self.state[2] = self.state[2].wrapping_add(c);
+        self.state[3] = self.state[3].wrapping_add(d);
+        self.state[4] = self.state[4].wrapping_add(e);
+    }
+
+    fn finalize(mut self) -> [u8; 20] {
+        let bit_length = self.length.wrapping_mul(8);
+        self.update(&[0x80]);
+        while self.buffer_len != 56 {
+            self.update(&[0]);
+        }
+        // Append the length without counting it in self.length again:
+        // feed it through the buffer manually.
+        let length_bytes = bit_length.to_be_bytes();
+        self.buffer[56..64].copy_from_slice(&length_bytes);
+        let block = self.buffer;
+        self.process_block(&block);
+        let mut digest = [0u8; 20];
+        for (i, word) in self.state.iter().enumerate() {
+            digest[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
+        }
+        digest
+    }
+}
+
+fn to_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Git blob SHA-1 of in-memory content: sha1("blob <len>\0" + content).
+pub fn blob_sha_bytes(content: &[u8]) -> String {
+    let mut hasher = Sha1::new();
+    hasher.update(format!("blob {}\0", content.len()).as_bytes());
+    hasher.update(content);
+    to_hex(&hasher.finalize())
+}
+
+/// Git blob SHA-1 of a file, streamed so large atlases stay cheap.
+fn blob_sha_file(path: &Path) -> Option<String> {
+    let metadata = fs::metadata(path).ok()?;
+    let mut file = fs::File::open(path).ok()?;
+    let mut hasher = Sha1::new();
+    hasher.update(format!("blob {}\0", metadata.len()).as_bytes());
+    let mut chunk = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut chunk).ok()?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&chunk[..read]);
+    }
+    Some(to_hex(&hasher.finalize()))
+}
+
+// ---------- HTTP ----------
+
+fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(Duration::from_secs(60))
+        .user_agent(USER_AGENT)
+        .build()
+}
+
+fn get_text(url: &str) -> Result<String, String> {
+    agent()
+        .get(url)
+        .set("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_string()
+        .map_err(|e| e.to_string())
+}
+
+fn get_bytes(url: &str) -> Result<Vec<u8>, String> {
+    let response = agent().get(url).call().map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    response
+        .into_reader()
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    Ok(bytes)
+}
+
+/// Percent-encode a repository path for raw.githubusercontent.com,
+/// keeping the folder separators. Filenames contain spaces, `%` and
+/// `+`, which must be encoded.
+fn encode_path(path: &str) -> String {
+    let mut encoded = String::new();
+    for byte in path.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
+                encoded.push(byte as char)
+            }
+            _ => encoded.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    encoded
+}
+
+// ---------- Check ----------
+
+fn is_tracked(path: &str) -> bool {
+    path == "UI_Preview.svg" || path.starts_with("Base UI/")
+}
+
+/// Remote tracked files from the branch tree.
+fn remote_files() -> Result<Vec<RemoteFile>, String> {
+    let url = format!(
+        "https://api.github.com/repos/{REPO}/git/trees/{BRANCH}?recursive=1"
+    );
+    let body = get_text(&url)?;
+    let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    if json.get("truncated").and_then(|v| v.as_bool()) == Some(true) {
+        return Err("The repository file list was truncated.".to_string());
+    }
+    let entries = json
+        .get("tree")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "Unexpected response from GitHub.".to_string())?;
+    let mut files = Vec::new();
+    for entry in entries {
+        if entry.get("type").and_then(|v| v.as_str()) != Some("blob") {
+            continue;
+        }
+        let Some(path) = entry.get("path").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        if !is_tracked(path) {
+            continue;
+        }
+        let Some(sha) = entry.get("sha").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        files.push(RemoteFile {
+            path: path.to_string(),
+            sha: sha.to_string(),
+            size: entry.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
+        });
+    }
+    Ok(files)
+}
+
+/// Local tracked files: repository-relative path -> blob SHA.
+fn local_files(base: &Path) -> HashMap<String, String> {
+    let mut files = HashMap::new();
+    let preview = base.join("UI_Preview.svg");
+    if preview.is_file() {
+        if let Some(sha) = blob_sha_file(&preview) {
+            files.insert("UI_Preview.svg".to_string(), sha);
+        }
+    }
+    let base_ui = base.join("Base UI");
+    let mut stack: Vec<PathBuf> = vec![base_ui.clone()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.is_file() {
+                if let Ok(relative) = path.strip_prefix(base) {
+                    let key = relative
+                        .components()
+                        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                        .collect::<Vec<_>>()
+                        .join("/");
+                    if let Some(sha) = blob_sha_file(&path) {
+                        files.insert(key, sha);
+                    }
+                }
+            }
+        }
+    }
+    files
+}
+
+/// Compare local files with GitHub and remember what changed.
+/// Files only present locally are left alone (nothing is deleted).
+pub fn check(base: &Path) -> Result<UpdateCheck, String> {
+    let remote = remote_files()?;
+    let local = local_files(base);
+    let changed: Vec<RemoteFile> = remote
+        .into_iter()
+        .filter(|file| local.get(&file.path) != Some(&file.sha))
+        .collect();
+    let result = UpdateCheck {
+        count: changed.len(),
+        total_bytes: changed.iter().map(|f| f.size).sum(),
+    };
+    if let Ok(mut pending) = PENDING.lock() {
+        *pending = Some(changed);
+    }
+    Ok(result)
+}
+
+// ---------- Apply ----------
+
+fn local_path(base: &Path, repo_path: &str) -> PathBuf {
+    let mut path = base.to_path_buf();
+    for part in repo_path.split('/') {
+        path.push(part);
+    }
+    path
+}
+
+/// Download every pending file to a temporary folder, verify each
+/// blob SHA, back up the files being replaced and move the new ones
+/// into place. Nothing is replaced unless every download succeeds.
+pub fn apply(
+    base: &Path,
+    progress: &mut dyn FnMut(u32, &str),
+) -> Result<usize, String> {
+    let files = PENDING
+        .lock()
+        .map_err(|_| "Update state unavailable.".to_string())?
+        .take()
+        .ok_or_else(|| "No update is pending. Check for updates first.".to_string())?;
+    if files.is_empty() {
+        return Ok(0);
+    }
+
+    let temp_root = base.join(".update-temp");
+    let _ = fs::remove_dir_all(&temp_root);
+
+    // Download and verify everything first.
+    let total = files.len();
+    for (index, file) in files.iter().enumerate() {
+        let percent = ((index as u32) * 90) / (total as u32);
+        progress(
+            percent,
+            &format!("Downloading file {} of {}...", index + 1, total),
+        );
+        let url = format!(
+            "https://raw.githubusercontent.com/{REPO}/{BRANCH}/{}",
+            encode_path(&file.path)
+        );
+        let bytes = get_bytes(&url).map_err(|e| {
+            let _ = fs::remove_dir_all(&temp_root);
+            format!("Download failed for {}: {e}", file.path)
+        })?;
+        if blob_sha_bytes(&bytes) != file.sha {
+            let _ = fs::remove_dir_all(&temp_root);
+            return Err(format!(
+                "Downloaded file did not match the expected version: {}",
+                file.path
+            ));
+        }
+        let target = local_path(&temp_root, &file.path);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+    }
+
+    // Back up replaced files, then move the new ones into place.
+    progress(95, "Installing updated files...");
+    let backup_root = base.join("update-backup");
+    for file in &files {
+        let destination = local_path(base, &file.path);
+        if destination.is_file() {
+            let backup = local_path(&backup_root, &file.path);
+            if let Some(parent) = backup.parent() {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            fs::copy(&destination, &backup).map_err(|e| e.to_string())?;
+        }
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let downloaded = local_path(&temp_root, &file.path);
+        // rename can fail across filesystems; the temp folder sits
+        // beside the destination, so this is normally a plain move.
+        if fs::rename(&downloaded, &destination).is_err() {
+            fs::copy(&downloaded, &destination).map_err(|e| e.to_string())?;
+            let _ = fs::remove_file(&downloaded);
+        }
+    }
+    let _ = fs::remove_dir_all(&temp_root);
+    progress(100, "Update complete.");
+    Ok(total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sha1_empty() {
+        let hasher = Sha1::new();
+        assert_eq!(
+            to_hex(&hasher.finalize()),
+            "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        );
+    }
+
+    #[test]
+    fn sha1_abc() {
+        let mut hasher = Sha1::new();
+        hasher.update(b"abc");
+        assert_eq!(
+            to_hex(&hasher.finalize()),
+            "a9993e364706816aba3e25717850c26c9cd0d89d"
+        );
+    }
+
+    #[test]
+    fn sha1_long_message_in_chunks() {
+        // 1,000,000 x 'a', fed in odd-sized chunks.
+        let mut hasher = Sha1::new();
+        let chunk = [b'a'; 997];
+        let mut remaining = 1_000_000usize;
+        while remaining > 0 {
+            let take = remaining.min(chunk.len());
+            hasher.update(&chunk[..take]);
+            remaining -= take;
+        }
+        assert_eq!(
+            to_hex(&hasher.finalize()),
+            "34aa973cd4c4daa4f61eeb2bdbad27316534016f"
+        );
+    }
+
+    #[test]
+    fn blob_sha_matches_git() {
+        // `printf 'hello\n' | git hash-object --stdin`
+        assert_eq!(
+            blob_sha_bytes(b"hello\n"),
+            "ce013625030ba8dba906f756967f9e9ca394464a"
+        );
+        assert_eq!(
+            blob_sha_bytes(b""),
+            "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        );
+    }
+
+    #[test]
+    fn encode_path_escapes_specials() {
+        assert_eq!(
+            encode_path("Base UI/HUD - Live Mode/S3_x%%+IMAG.svg"),
+            "Base%20UI/HUD%20-%20Live%20Mode/S3_x%25%25%2BIMAG.svg"
+        );
+    }
+
+    #[test]
+    fn tracked_paths() {
+        assert!(is_tracked("UI_Preview.svg"));
+        assert!(is_tracked("Base UI/HUD - Build Mode/atlas.svg"));
+        assert!(!is_tracked("tauri-app/index.html"));
+        assert!(!is_tracked("CHANGELOG.md"));
+    }
+}
