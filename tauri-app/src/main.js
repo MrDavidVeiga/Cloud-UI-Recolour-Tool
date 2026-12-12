@@ -972,6 +972,33 @@ $("progress-close").addEventListener("click", () => {
 
 // ---------- Create UI ----------
 
+function askReplaceExisting(uiName) {
+  return new Promise((resolve) => {
+    $("replace-body").textContent =
+      `A UI named "${uiName}" already exists in Creations. ` +
+      "Creating it again will replace the existing files. Continue?";
+    $("replace-backdrop").hidden = false;
+    $("replace-confirm").focus({ preventScroll: true });
+    const finish = (value) => {
+      $("replace-backdrop").hidden = true;
+      $("replace-confirm").onclick = null;
+      $("replace-cancel").onclick = null;
+      $("replace-backdrop").onclick = null;
+      document.removeEventListener("keydown", onKey);
+      resolve(value);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") finish(false);
+    };
+    $("replace-confirm").onclick = () => finish(true);
+    $("replace-cancel").onclick = () => finish(false);
+    $("replace-backdrop").onclick = (event) => {
+      if (event.target === $("replace-backdrop")) finish(false);
+    };
+    document.addEventListener("keydown", onKey);
+  });
+}
+
 $("create-btn").addEventListener("click", async () => {
   if (state.generating) return;
   if (!validateAllInputs()) return;
@@ -988,6 +1015,17 @@ $("create-btn").addEventListener("click", async () => {
       "Unable to locate Inkscape. Please set a valid Inkscape path in the Inkscape section above."
     );
     return;
+  }
+
+  // Ask before replacing an existing UI with the same name.
+  try {
+    const exists = await invoke("check_existing_ui", { uiName: $("ui-name").value });
+    if (exists) {
+      const replace = await askReplaceExisting($("ui-name").value.trim());
+      if (!replace) return;
+    }
+  } catch (e) {
+    // If the check fails, continue as before.
   }
 
   const colours = {};

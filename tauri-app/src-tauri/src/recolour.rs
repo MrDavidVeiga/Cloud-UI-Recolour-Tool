@@ -4,6 +4,7 @@
 
 use crate::colours::{apply_replacements_original_aware, Replacement};
 use crate::dbpf::{create_dbpf_package, read_resources};
+use crate::runtime_palette::runtime_palette_resources;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -356,7 +357,24 @@ pub fn run_recolour(
 
     progress(45, "Generating UI .package file…");
     log("- Generating UI .package file");
-    let resource_data = read_resources(&output_path);
+    let mut resource_data = read_resources(&output_path);
+    // Merge the Runtime Palette script so trait text, lifetime
+    // wishes and weekday initials follow the chosen palette.
+    for resource in runtime_palette_resources() {
+        if resource_data.iter().any(|existing| {
+            existing.type_id == resource.type_id
+                && existing.group_id == resource.group_id
+                && existing.instance_id == resource.instance_id
+        }) {
+            log(&format!(
+                "- Runtime Palette resource {} already present; keeping the existing one",
+                resource.name
+            ));
+        } else {
+            resource_data.push(resource);
+        }
+    }
+    log("- Runtime Palette included in the UI package");
     let output_package = ui_folder.join(format!(
         "{}_CloudUI{}.package",
         request.ui_name.replace(' ', ""),

@@ -2,6 +2,7 @@ mod colours;
 mod dbpf;
 mod refpack;
 mod recolour;
+mod runtime_palette;
 mod update;
 
 use colours::{
@@ -357,6 +358,24 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
     Ok(())
 }
 
+/// Whether a UI with this name already exists in Creations, so the
+/// frontend can ask before replacing it.
+#[tauri::command]
+fn check_existing_ui(ui_name: String) -> bool {
+    let folder = base_path().join("Creations").join(ui_name.trim());
+    folder.is_dir()
+        && fs::read_dir(&folder)
+            .map(|entries| {
+                entries.flatten().any(|entry| {
+                    entry
+                        .path()
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("package"))
+                })
+            })
+            .unwrap_or(false)
+}
+
 /// Compare the local Base UI files with GitHub. Runs on a worker
 /// thread; any network failure just returns an error the frontend
 /// ignores, so the tool opens normally without internet.
@@ -414,6 +433,7 @@ pub fn run() {
             load_preview_svg,
             import_colours,
             generate_ui,
+            check_existing_ui,
             check_updates,
             apply_updates
         ])

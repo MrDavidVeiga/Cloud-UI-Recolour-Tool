@@ -59,6 +59,9 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Fixed an opacity bug where `opacity:0.801` could be turned into a value above 1.
 - Fixed language logos only generating for 10 languages. The 260 English replacement `.png` files removed from the Base UI were the filename/size list for the other 14 languages; that list now ships as `English Replacements.txt` and is read instead, so all 24 language logo packages generate again (410 logos). The uppercase SP4 logo filenames (for example `logo_large_sp4_CS_CZ`) are now also included in their language package.
 
+- The exported UI package now includes the VeigaSims Runtime Palette script, so trait text, lifetime wishes and weekday initials follow the chosen palette in game. It detects the UI colours at runtime, so it works with any preset or custom colours.
+- Creating a UI whose name already exists in Creations now asks whether to replace the existing files before generating. Cancelling keeps the existing UI untouched.
+
 ### Interface
 
 - New interface with maximum WinUI 3 fidelity, matching the other Veiga's S3CC tools: Segoe UI Variable typography, Fluent control sizes, corner radii, strokes, hover/pressed/disabled states, focus underline on text boxes, custom checkboxes, sliders, segmented preset control, flyouts and content dialogs.

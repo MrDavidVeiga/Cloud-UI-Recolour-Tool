@@ -281,7 +281,7 @@ a { color: var(--accent-dark); }
 }
 .preview-placeholder { color: var(--text); padding: 24px; text-align: center; }
 
-#modal-backdrop, #progress-backdrop, #update-backdrop {
+#modal-backdrop, #progress-backdrop, #update-backdrop, #replace-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
@@ -291,7 +291,7 @@ a { color: var(--accent-dark); }
   z-index: 10;
 }
 
-#modal-backdrop[hidden], #progress-backdrop[hidden], #update-backdrop[hidden] { display: none; }
+#modal-backdrop[hidden], #progress-backdrop[hidden], #update-backdrop[hidden], #replace-backdrop[hidden] { display: none; }
 
 .modal {
   background: var(--surface);
@@ -736,7 +736,7 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 
 /* ContentDialog (modal + credits): 8px, 24px padding, dialog shadow. */
-#modal-backdrop, #progress-backdrop, #credits-backdrop, #update-backdrop { background: rgba(0, 0, 0, 0.48); }
+#modal-backdrop, #progress-backdrop, #credits-backdrop, #update-backdrop, #replace-backdrop { background: rgba(0, 0, 0, 0.48); }
 .modal {
   background: var(--winui-popup);
   border: 1px solid var(--winui-control-stroke);
