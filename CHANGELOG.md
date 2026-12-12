@@ -81,6 +81,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - The tool now checks for Base UI file updates on GitHub when it opens. It compares each local file (the whole `Base UI` folder and `UI_Preview.svg`) with the repository and, when files have changed, shows a popup with the number of updated files and their total size, asking whether to update now or later.
 - Accepted updates download only the changed files, verify each download, and only then replace the local files, so a connection drop cannot leave a half-updated Base UI. Replaced files are backed up to an `update-backup` folder beside the tool. Files that only exist locally are never deleted.
 - Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
+- The update check ignores Windows (CRLF) versus Unix (LF) line-ending differences in text files, so a fresh install no longer offers to download the whole Base UI when nothing has actually changed.
 
 ### Known notes
 

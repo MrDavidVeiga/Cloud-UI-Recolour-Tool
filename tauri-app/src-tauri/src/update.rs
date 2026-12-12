@@ -157,21 +157,46 @@ pub fn blob_sha_bytes(content: &[u8]) -> String {
     to_hex(&hasher.finalize())
 }
 
-/// Git blob SHA-1 of a file, streamed so large atlases stay cheap.
-fn blob_sha_file(path: &Path) -> Option<String> {
-    let metadata = fs::metadata(path).ok()?;
-    let mut file = fs::File::open(path).ok()?;
-    let mut hasher = Sha1::new();
-    hasher.update(format!("blob {}\0", metadata.len()).as_bytes());
-    let mut chunk = [0u8; 64 * 1024];
-    loop {
-        let read = file.read(&mut chunk).ok()?;
-        if read == 0 {
-            break;
+/// Text files shipped in the Windows zip carry CRLF line endings
+/// (the build checkout converts them), while git usually stores LF,
+/// so a plain hash of the local file often never matches the
+/// repository blob. Some repository files do contain CRLF, though,
+/// so a local text file counts as unchanged when either its raw
+/// hash or its CRLF-normalized hash matches. Binary files (for
+/// example .stbl) are hashed exactly as they are.
+fn is_text_file(path: &Path) -> bool {
+    matches!(
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .as_deref(),
+        Some("svg" | "layout" | "xml" | "txt")
+    )
+}
+
+fn normalize_crlf(content: &[u8]) -> Vec<u8> {
+    let mut normalized = Vec::with_capacity(content.len());
+    let mut index = 0;
+    while index < content.len() {
+        if content[index] == b'\r' && content.get(index + 1) == Some(&b'\n') {
+            index += 1;
         }
-        hasher.update(&chunk[..read]);
+        normalized.push(content[index]);
+        index += 1;
     }
-    Some(to_hex(&hasher.finalize()))
+    normalized
+}
+
+/// Git blob SHA-1 candidates for a file: its raw hash, plus the
+/// CRLF-normalized hash for text files that contain CRLF. The
+/// largest tracked file is under 7 MB, so reading it whole is fine.
+fn blob_sha_file(path: &Path) -> Option<Vec<String>> {
+    let content = fs::read(path).ok()?;
+    let mut shas = vec![blob_sha_bytes(&content)];
+    if is_text_file(path) && content.windows(2).any(|w| w == b"\r\n") {
+        shas.push(blob_sha_bytes(&normalize_crlf(&content)));
+    }
+    Some(shas)
 }
 
 // ---------- HTTP ----------
@@ -263,8 +288,9 @@ fn remote_files() -> Result<Vec<RemoteFile>, String> {
     Ok(files)
 }
 
-/// Local tracked files: repository-relative path -> blob SHA.
-fn local_files(base: &Path) -> HashMap<String, String> {
+/// Local tracked files: repository-relative path -> blob SHA
+/// candidates (raw, plus CRLF-normalized for text files).
+fn local_files(base: &Path) -> HashMap<String, Vec<String>> {
     let mut files = HashMap::new();
     let preview = base.join("UI_Preview.svg");
     if preview.is_file() {
@@ -306,7 +332,11 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
     let local = local_files(base);
     let changed: Vec<RemoteFile> = remote
         .into_iter()
-        .filter(|file| local.get(&file.path) != Some(&file.sha))
+        .filter(|file| {
+            !local
+                .get(&file.path)
+                .is_some_and(|shas| shas.contains(&file.sha))
+        })
         .collect();
     let result = UpdateCheck {
         count: changed.len(),
@@ -456,6 +486,21 @@ mod tests {
             blob_sha_bytes(b""),
             "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
         );
+    }
+
+    #[test]
+    fn crlf_text_hashes_like_the_git_blob() {
+        // The Windows zip ships CRLF; git stores LF. Both forms of
+        // the same text must hash to the repository blob.
+        assert_eq!(
+            blob_sha_bytes(&normalize_crlf(b"line one\r\nline two\r\n")),
+            blob_sha_bytes(b"line one\nline two\n")
+        );
+        // A lone carriage return is content, not a line ending.
+        assert_eq!(normalize_crlf(b"a\rb\r\n"), b"a\rb\n".to_vec());
+        assert!(is_text_file(Path::new("Base UI/atlas.svg")));
+        assert!(is_text_file(Path::new("Base UI/panel.layout")));
+        assert!(!is_text_file(Path::new("Base UI/strings.stbl")));
     }
 
     #[test]
