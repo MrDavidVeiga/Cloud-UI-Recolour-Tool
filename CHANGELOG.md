@@ -87,6 +87,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
 - The update check ignores Windows (CRLF) versus Unix (LF) line-ending differences in text files, so a fresh install no longer offers to download the whole Base UI when nothing has actually changed.
 
+- The loading-bar layouts taken from cowplantcartel were recoded to the Loading Bar placeholder, so the Loading Bar colour control drives the AppLoading, launcher, Game, New Game and Travel bars again.
 - The puck atlases (HUDSimDisplay, Buy and Build) and the loading-bar files (AppLoading, Game, New Game and Travel loading screens) now use the cowplantcartel versions. The corrected `ATLAS_GameEntryMainMenu_00` was kept.
 
 ### Known notes
