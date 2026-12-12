@@ -54,7 +54,7 @@
          id="feComposite14" />
       <feFlood
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood2"
          id="feFlood15" />
       <feComposite
@@ -136,7 +136,7 @@
       <feFlood
          id="feFlood71-0-6"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-7-8"
@@ -232,7 +232,7 @@
       <feFlood
          id="feFlood71-0-6-1"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-7-8-2"
@@ -317,7 +317,7 @@
       <feFlood
          id="feFlood71-0-6-8"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-7-8-25"
@@ -413,7 +413,7 @@
       <feFlood
          id="feFlood71-9"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-4"
@@ -509,7 +509,7 @@
       <feFlood
          id="feFlood71-9-9"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-4-2"
@@ -594,7 +594,7 @@
       <feFlood
          id="feFlood71-9-1"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-4-0"
@@ -712,7 +712,7 @@
       <feFlood
          id="feFlood71-0-6-5"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-7-8-4"
@@ -808,7 +808,7 @@
       <feFlood
          id="feFlood71-0-6-87"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-7-8-0"
@@ -904,7 +904,7 @@
       <feFlood
          id="feFlood71-9-2"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-4-8"
@@ -1000,7 +1000,7 @@
       <feFlood
          id="feFlood71-9-26"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-4-1"
@@ -1096,7 +1096,7 @@
       <feFlood
          id="feFlood71-9-4"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-4-27"
@@ -1192,7 +1192,7 @@
       <feFlood
          id="feFlood71-0-6-6"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite71-7-8-6"
@@ -1277,7 +1277,7 @@
       <feFlood
          id="feFlood1524"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite1524"
@@ -1362,7 +1362,7 @@
       <feFlood
          id="feFlood1549"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite1549"
@@ -1447,7 +1447,7 @@
       <feFlood
          id="feFlood1554"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite1554"
@@ -1532,7 +1532,7 @@
       <feFlood
          id="feFlood1499"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite1499"
@@ -1617,7 +1617,7 @@
       <feFlood
          id="feFlood1464"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite1464"
@@ -1702,7 +1702,7 @@
       <feFlood
          id="feFlood1459"
          flood-opacity="1"
-         flood-color="rgb(255,170,204)"
+         flood-color="rgb(127,173,45)"
          result="flood1" />
       <feComposite
          id="feComposite1459"
@@ -1759,7 +1759,7 @@
   </defs>
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#ffffff"
+     pagecolor="#171717"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
