@@ -928,7 +928,7 @@
        inkscape:label="Slider background"
        transform="matrix(0.75524676,0,0,0.67210149,396.09347,91.996442)" />
     <rect
-       style="fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.00704"
+       style="fill:#171717;fill-rule:evenodd;stroke:#171717;stroke-width:1.00704"
        id="rect3"
        width="118.66307"
        height="99.273674"
@@ -937,7 +937,7 @@
        ry="6.8361793"
        inkscape:label="Dropdown background" />
     <rect
-       style="fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.14589"
+       style="fill:#171717;fill-rule:evenodd;stroke:#171717;stroke-width:1.14589"
        id="rect3-1"
        width="123.37944"
        height="123.62329"

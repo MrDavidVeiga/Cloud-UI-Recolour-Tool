@@ -21,6 +21,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Background Light and Background Dark are now distinguishable in the Base UI (`#353535` and `#333333`), and MISC has its own exclusive source colour (`#5c5c5c`), so each control changes only its own elements.
 - The preview (`UI_Preview.svg`) was updated to match the corrected Base UI.
 - The HUDSimDisplay, Buy and Build atlases now use the cowplantcartel versions with the repositioned puck icons (with normalized opacity values), and the loading screen files (Startup and In-Game) now use the original cowplantcartel versions. `ATLAS_GameEntryMainMenu_00` keeps the corrected version.
+- Borders that used the MISC source colour (`#5c5c5c`) around a `#171717` interior were standardized to `#171717` in 58 SVGs, so those borders now match their interior instead of following the MISC control. Other MISC elements are unchanged.
 
 ### Colours and palette
 
