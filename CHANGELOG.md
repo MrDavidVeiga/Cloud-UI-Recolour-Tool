@@ -33,6 +33,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Borders in the Main Accent source colour (`#7fad2d`) around a Light Accent (`#9acd3f`) fill now match their fill (`#9acd3f`) in 40 SVGs, so those borders follow the Light Accent control instead of the Main Accent one. Check box elements were left unchanged.
 - The Blueprint atlas (`ATLAS_Blueprint_00`) was updated to David_Mtv/VeigaSims' latest version.
 - The dotted grip circles in `ATLAS_HUDRelationshipsPanel_00` that used near-identical `#181818`/`#191919` instead of the HUD Accent Light source `#171717` were normalized to `#171717`, and the colour map (SVG, layout and preview) now also recognizes `#181818`/`#191919` as HUD Accent Light, so all the dots recolour together instead of a few staying dark in the Light and Colourful presets.
+- The Mood Meter Base elements (`rect2` and `rect2-8`) in `ATLAS_HUDSimDisplay_00` are now `#ffffff` instead of the Main Font source `#ebebeb`, so the mood meter base stays white in every preset instead of following the Main Font colour.
 
 ### Colours and palette
 
