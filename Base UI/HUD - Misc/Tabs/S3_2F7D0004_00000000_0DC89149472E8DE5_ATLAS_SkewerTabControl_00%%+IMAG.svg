@@ -79,7 +79,7 @@
        ry="0"
        inkscape:label="Selected tab" />
     <rect
-       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.948275"
+       style="fill:#111111;fill-rule:evenodd;stroke-width:0.948275"
        id="rect3-4"
        width="37.837395"
        height="27.471287"
@@ -88,7 +88,7 @@
        ry="3.8646421"
        inkscape:label="De-Selected tab" />
     <rect
-       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.699005"
+       style="fill:#111111;fill-rule:evenodd;stroke-width:0.699005"
        id="rect3-5-2"
        width="37.837395"
        height="14.926922"

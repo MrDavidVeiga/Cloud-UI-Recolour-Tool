@@ -184,7 +184,7 @@
        inkscape:label="Meter"
        style="display:none;filter:url(#filter7)" />
     <rect
-       style="fill:#5c5c5c;fill-rule:evenodd"
+       style="fill:#111111;fill-rule:evenodd"
        id="rect5"
        width="76.083961"
        height="12.641882"
@@ -192,7 +192,7 @@
        y="193.97145"
        ry="6.320941" />
     <rect
-       style="display:inline;fill:none;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1;stroke-dasharray:none;filter:url(#filter6)"
+       style="display:inline;fill:none;fill-rule:evenodd;stroke:#111111;stroke-width:1;stroke-dasharray:none;filter:url(#filter6)"
        id="rect3-2"
        width="77.743225"
        height="11.997917"

@@ -25,6 +25,6 @@
     <rect style="display:inline;fill:rgb(23,23,23);fill-rule:evenodd;stroke-width:1.04163" id="rect7" width="19.932291" height="29.704544" x="229.37961" y="92.987144" ry="3.7454929"/>
     <rect style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:1.37231" id="rect7-4" width="32.107098" height="32.007885" x="204.8192" y="0.81662381" ry="4.0359249"/>
     <circle style="display:none;opacity:1;fill:#171717;stroke:none;stroke-width:3.82609;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers" id="path1" cx="167.67944" cy="107.96011" r="13.65013"/>
-    <circle style="display:none;opacity:0.5;fill:#5c5c5c;stroke:none;stroke-width:3.82609;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers" id="path1-3" cx="208.04617" cy="68.082481" r="13.65013"/>
+    <circle style="display:none;opacity:0.5;fill:#111111;stroke:none;stroke-width:3.82609;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers" id="path1-3" cx="208.04617" cy="68.082481" r="13.65013"/>
     <use id="causal_green_normal" xlink:href="#image2" mask="url(#causal_green_keep)"/><use id="causal_green_green" xlink:href="#image2" clip-path="url(#causal_green_clip)" filter="url(#causal_green_recolor)"/></g>
 </svg>
