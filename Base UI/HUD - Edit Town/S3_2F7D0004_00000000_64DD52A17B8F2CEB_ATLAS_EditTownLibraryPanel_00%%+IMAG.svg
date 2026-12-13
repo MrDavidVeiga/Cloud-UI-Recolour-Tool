@@ -402,7 +402,7 @@
    style="display:inline">
     <path
    id="rect2-8-1"
-   style="display:inline;opacity:0.5;fill:#5c5c5c;stroke-width:0.993028"
+   style="display:inline;opacity:0.5;fill:#111111;stroke-width:0.993028"
    d="m 80.970696,171.27078 c -3.81518,0 -6.88672,2.87595 -6.88672,6.44819 v 24.34253 h 39.941414 v -24.34253 c 0,-3.57224 -3.07154,-6.44819 -6.88672,-6.44819 z" />
     <path
    id="rect2-2-1"
@@ -414,7 +414,7 @@
     
     <path
    id="rect2-8-1-9"
-   style="display:inline;opacity:0.5;fill:#5c5c5c;stroke-width:0.993028"
+   style="display:inline;opacity:0.5;fill:#111111;stroke-width:0.993028"
    d="m 348.78046,3.1645244 c -3.81518,0 -6.88672,2.875949 -6.88672,6.448183 V 33.955236 h 39.94141 V 9.6127074 c 0,-3.572234 -3.07154,-6.448183 -6.88672,-6.448183 z" />
     <rect
    style="fill:#7fad2d;fill-rule:evenodd;stroke-width:0.979168"
@@ -435,7 +435,7 @@
    ry="3.8002584"
    inkscape:label="Button" />
     <rect
-   style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.979168"
+   style="display:inline;fill:#111111;fill-rule:evenodd;stroke-width:0.979168"
    id="rect1-9"
    width="28.851412"
    height="23.112152"
