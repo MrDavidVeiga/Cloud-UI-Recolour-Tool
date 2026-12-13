@@ -1402,7 +1402,7 @@
        ry="3.7940757" />
     <path
        sodipodi:type="star"
-       style="fill:#5c5c5c;stroke:#5c5c5c;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:0.988235"
+       style="fill:#111111;stroke:#111111;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:0.988235"
        id="path15"
        inkscape:flatsided="false"
        sodipodi:sides="3"
@@ -1482,7 +1482,7 @@
        transform="scale(1,-1)" />
     <path
        sodipodi:type="star"
-       style="display:inline;fill:#5c5c5c;stroke:#5c5c5c;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:0.988235"
+       style="display:inline;fill:#111111;stroke:#111111;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:0.988235"
        id="path15-6-9-2"
        inkscape:flatsided="false"
        sodipodi:sides="3"
