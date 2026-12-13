@@ -42,6 +42,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - It recolours only the loading progress bars: the startup/AppLoadingScreen bar, the launcher bar, and the in-game Game, New Game and Travel loading bars. Backgrounds are not affected.
 - By default it follows the Main Accent, and it can be edited independently afterwards.
 - The loading bars in the preview follow the Loading Bar colour as well.
+- The loading bar track (the background behind the bar) is now fixed `#555555` in the startup/AppLoadingScreen, launcher, in-game Game, New Game and Travel, content installation and InGameWall bars, the same in Light and Dark, and is not editable. The bar itself still follows the Loading Bar colour, and the preview track matches.
 - `Colour_Selections.txt` exports and imports the `Loading Bar` key. Older files without the key make the bar follow the imported Main Accent.
 
 ### Colour selections file
