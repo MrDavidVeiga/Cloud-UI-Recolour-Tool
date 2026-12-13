@@ -445,7 +445,7 @@
    id="path2-4"
    transform="translate(88.26 -52.73)" />
       <rect
-   style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.896729"
+   style="fill:#111111;fill-rule:evenodd;stroke-width:0.896729"
    id="rect3-2"
    width="1.4542042"
    height="6.049489"
@@ -454,7 +454,7 @@
    ry="0.58468002"
    transform="translate(1 0)" />
       <rect
-   style="fill:#5c5c5c;fill-rule:evenodd"
+   style="fill:#111111;fill-rule:evenodd"
    id="rect4-7"
    width="3.9748247"
    height="1.4348148"
@@ -499,7 +499,7 @@
    id="path2-4-2"
    transform="translate(88.26 -52.73)" />
       <rect
-   style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.896729"
+   style="fill:#111111;fill-rule:evenodd;stroke-width:0.896729"
    id="rect3-2-8"
    width="1.4542042"
    height="6.049489"
@@ -508,7 +508,7 @@
    ry="0.58468002"
    transform="translate(1 0)" />
       <rect
-   style="fill:#5c5c5c;fill-rule:evenodd"
+   style="fill:#111111;fill-rule:evenodd"
    id="rect4-7-6"
    width="3.9748247"
    height="1.4348148"
@@ -518,7 +518,7 @@
    transform="translate(1 0) rotate(15)" />
     </g>
     <circle
-   style="display:inline;fill:#5c5c5c;stroke:#5c5c5c;stroke-width:5.07471;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers"
+   style="display:inline;fill:#111111;stroke:#111111;stroke-width:5.07471;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers"
    id="path3-1-2-2-9-1-1-6"
    cx="224.56113"
    cy="21.173809"
@@ -553,7 +553,7 @@
    transform="translate(88.26 -52.73)"
    fill="#444444" />
       <rect
-   style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.896729"
+   style="fill:#111111;fill-rule:evenodd;stroke-width:0.896729"
    id="rect3-2-1"
    width="1.4542042"
    height="6.049489"
@@ -562,7 +562,7 @@
    ry="0.58468002"
    transform="translate(1 0)" />
       <rect
-   style="fill:#5c5c5c;fill-rule:evenodd"
+   style="fill:#111111;fill-rule:evenodd"
    id="rect4-7-3"
    width="3.9748247"
    height="1.4348148"
