@@ -398,7 +398,7 @@
        style="fill:#171717;fill-rule:evenodd;stroke-width:0.9998"
        d="m 290.39489,400.68437 v 0.2168 l 19.47461,40.24414 -19.47461,40.24414 v 0.21484 h 6.92773 107.40821 6.92773 v -0.002 l 19.57813,-40.45899 -19.57813,-40.45898 h -6.92773 -107.40821 z" />
     <rect
-       style="fill:#171717;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.01693"
+       style="fill:#171717;fill-rule:evenodd;stroke:#171717;stroke-width:1.01693"
        id="rect1"
        width="59.451683"
        height="59.451683"
