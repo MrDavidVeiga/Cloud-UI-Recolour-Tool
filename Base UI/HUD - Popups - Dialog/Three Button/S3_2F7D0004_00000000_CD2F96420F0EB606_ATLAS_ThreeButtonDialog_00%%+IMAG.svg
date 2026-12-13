@@ -7,6 +7,6 @@
     <rect style="fill:#111111;fill-rule:evenodd;stroke-width:1.013;opacity:0.8" id="rect1" width="484.35989" height="351.42416" x="1.3161954" y="14.039417" ry="22.814053" />
   </g>
   <rect style="fill:#444444;fill-rule:evenodd;stroke-width:0.561222" id="rect2-7" width="20.464308" height="29.689743" x="1.2984948" y="437.28375" ry="5.0405927" ns2:label="Button" />
-  <rect style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.561222" id="rect2-7-9" width="20.464308" height="29.689743" x="77.418022" y="397.13254" ry="5.0405927" ns2:label="Button" />
+  <rect style="fill:#111111;fill-rule:evenodd;stroke-width:0.561222" id="rect2-7-9" width="20.464308" height="29.689743" x="77.418022" y="397.13254" ry="5.0405927" ns2:label="Button" />
   <rect style="fill:#7FAD2D;fill-rule:evenodd;stroke-width:0.561222" id="rect2-7-2" width="20.464308" height="29.689743" x="113.43555" y="397.1405" ry="5.0405927" ns2:label="Button - Regular" />
 </svg>

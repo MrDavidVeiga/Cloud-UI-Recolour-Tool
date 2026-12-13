@@ -178,13 +178,13 @@
        cy="146.11839"
        r="12.832905" />
     <circle
-       style="display:none;fill:#5c5c5c;stroke:none;stroke-width:3.741;stroke-linecap:round;stroke-linejoin:round"
+       style="display:none;fill:#111111;stroke:none;stroke-width:3.741;stroke-linecap:round;stroke-linejoin:round"
        id="path2-8-14-7-6-0-2-5"
        cx="175.85863"
        cy="187.89717"
        r="14.258783" />
     <circle
-       style="display:none;opacity:0.5;fill:#5c5c5c;stroke:none;stroke-width:3.741;stroke-linecap:round;stroke-linejoin:round"
+       style="display:none;opacity:0.5;fill:#111111;stroke:none;stroke-width:3.741;stroke-linecap:round;stroke-linejoin:round"
        id="path2-8-14-7-6-0-2-5-2"
        cx="55.742935"
        cy="123.8072"
@@ -195,7 +195,7 @@
        d="m 91.509638,141.81868 c -0.31135,0 -0.62275,0.11887 -0.86131,0.35744 -0.47712,0.47712 -0.47712,1.24553 0,1.72265 l 4.00977,4.00977 -4.00977,4.00976 c -0.47712,0.47712 -0.47712,1.24554 0,1.72266 0.47712,0.47712 1.24554,0.47712 1.72266,0 l 4.01172,-4.00977 4.009762,4.00977 c 0.47712,0.47712 1.24554,0.47712 1.72266,0 0.47712,-0.47712 0.47712,-1.24554 0,-1.72266 l -4.009772,-4.00976 4.009772,-4.00977 c 0.47712,-0.47712 0.47712,-1.24554 0,-1.72265 -0.47712,-0.47713 -1.24554,-0.47713 -1.72266,0 l -4.009762,4.00976 -4.01172,-4.00977 c -0.23855,-0.23855 -0.55,-0.35741 -0.86134,-0.35741 z"
        inkscape:label="Cross" />
     <circle
-       style="display:inline;opacity:0.5;fill:#5c5c5c;stroke:none;stroke-width:4.53237;stroke-linecap:round;stroke-linejoin:round"
+       style="display:inline;opacity:0.5;fill:#111111;stroke:none;stroke-width:4.53237;stroke-linecap:round;stroke-linejoin:round"
        id="path2-8-1"
        cx="21.014324"
        cy="73.017647"
