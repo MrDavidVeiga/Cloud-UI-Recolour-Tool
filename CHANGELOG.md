@@ -25,6 +25,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - In the Create A Sim SVGs, the remaining MISC-coloured (`#5c5c5c`) borders now match their element's fill colour (`#111111` or `#ebebeb`); borders with no fill were set to `#111111`. Borders around a `#5c5c5c` fill already matched and are unchanged.
 - In the HUD - Buy Mode SVGs, MISC-coloured (`#5c5c5c`) borders now match their element's fill colour, borders with no fill were set to `#111111`, and standalone MISC fills were set to `#111111`.
 - All remaining MISC source colour (`#5c5c5c`) elements in the Base UI were restored to `#111111`, their original colour in David_Mtv/VeigaSims' SVGs. This undoes the MISC differentiation: those elements now share the HUD Background 1 source colour and no longer follow the MISC control.
+- Borders in the Main Accent source colour (`#7fad2d`) around a Light Accent (`#9acd3f`) fill now match their fill (`#9acd3f`) in 40 SVGs, so those borders follow the Light Accent control instead of the Main Accent one. Check box elements were left unchanged.
 
 ### Colours and palette
 
@@ -66,7 +67,6 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Fixed language logos only generating for 10 languages. The 260 English replacement `.png` files removed from the Base UI were the filename/size list for the other 14 languages; that list now ships as `English Replacements.txt` and is read instead, so all 24 language logo packages generate again (410 logos). The uppercase SP4 logo filenames (for example `logo_large_sp4_CS_CZ`) are now also included in their language package.
 
 - The exported UI package now includes the VeigaSims Runtime Palette script, so trait text, lifetime wishes and weekday initials follow the chosen palette in game. It detects the UI colours at runtime, so it works with any preset or custom colours.
-- Generation is faster: recolouring, Inkscape PNG exports (now including the compatibility patches, which exported one file at a time), resource reading and RefPack compression run in parallel with the largest files first, and the colour replacement pass no longer copies every file several times. PNG exports of unchanged recoloured SVGs are reused from a `.cloud-ui-export-cache` folder beside the tool, so regenerating with the same colours skips Inkscape for those files; deleting that folder only makes the next generation export everything again.
 - Creating a UI whose name already exists in Creations now asks whether to replace the existing files before generating. Cancelling keeps the existing UI untouched.
 
 ### Interface
