@@ -12,7 +12,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Optimizations: the preview is recoloured in a single cached pass and only re-rendered when a colour actually changes; package generation scans the Base UI once instead of once per step; colour replacement, DBPF writing and the release build were also optimized. No behaviour or output change from the optimizations themselves.
 
 - Inkscape export failures now name the file and show Inkscape's own error message in `console_log.txt` and in the final warning (main UI, language logos and patches), instead of only listing missing PNG files.
-- Failed Inkscape exports are retried once, sequentially, in the main UI, language logos and patches alike. Parallel Inkscape instances occasionally fail, or report success without writing the PNG, under contention; the sequential retry recovers those files instead of leaving them out of the package.
+- Failed Inkscape exports are retried sequentially in the main UI, language logos and patches alike, and if that still produces no PNG, once more with an isolated clean Inkscape profile (separate config/cache folders), exporting to a temporary file that is verified as a real PNG before being installed. Parallel Inkscape instances occasionally fail, or report success without writing the PNG, under contention, and duplicated or broken user extensions/preferences can do the same; the isolated retry recovers those files instead of leaving them out of the package. A warning is only shown when every fallback has failed. Identical recoloured SVGs reuse one export and the shared `.cloud-ui-export-cache` across the main UI, logos and patches, and corrupt cache entries are discarded instead of being reused.
 
 ### Base UI
 

@@ -171,12 +171,57 @@ fn recolour_file(
 /// On failure the error names the file and carries Inkscape's own
 /// message, so the log and the final warning say what went wrong
 /// instead of only listing a missing PNG.
+fn is_valid_png(path: &Path) -> bool {
+    let mut header = [0u8; 8];
+    fs::File::open(path)
+        .and_then(|mut file| {
+            use std::io::Read as _;
+            file.read_exact(&mut header)
+        })
+        .is_ok()
+        && header == [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
+}
+
+/// Environment for an isolated Inkscape retry: a clean profile and
+/// config/cache folders, so broken or duplicated user extensions
+/// and preferences (for example duplicate poly_3d option warnings)
+/// cannot make the export silently produce nothing.
+fn isolated_profile_env(profile: &Path) -> Vec<(&'static str, PathBuf)> {
+    vec![
+        ("HOME", profile.to_path_buf()),
+        ("USERPROFILE", profile.to_path_buf()),
+        ("XDG_CONFIG_HOME", profile.join("config")),
+        ("XDG_CACHE_HOME", profile.join("cache")),
+        ("APPDATA", profile.join("appdata")),
+        ("LOCALAPPDATA", profile.join("localappdata")),
+        ("INKSCAPE_PROFILE_DIR", profile.join("inkscape")),
+    ]
+}
+
 pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) -> Result<(), String> {
+    export_png_with_profile(inkscape_path, input, output, None)
+}
+
+fn export_png_with_profile(
+    inkscape_path: &str,
+    input: &Path,
+    output: &Path,
+    profile: Option<&Path>,
+) -> Result<(), String> {
     let name = input
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| input.display().to_string());
+    // Never let a stale file from an earlier attempt look like a
+    // successful export.
+    let _ = fs::remove_file(output);
     let mut command = Command::new(inkscape_path);
+    if let Some(profile) = profile {
+        for (key, value) in isolated_profile_env(profile) {
+            let _ = fs::create_dir_all(&value);
+            command.env(key, value);
+        }
+    }
     command
         .arg(input)
         .arg("--export-type=png")
@@ -206,7 +251,7 @@ pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) -> Result<()
         ));
     }
     match fs::metadata(output) {
-        Ok(meta) if meta.len() > 0 => Ok(()),
+        Ok(meta) if meta.len() > 0 && is_valid_png(output) => Ok(()),
         _ => Err(format!(
             "Inkscape reported success for {name} but produced no PNG{}",
             if detail.is_empty() { String::new() } else { format!(": {detail}") }
@@ -248,13 +293,18 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         )
     });
     let mut jobs: Vec<(PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
-    let mut copies: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut copies: Vec<(PathBuf, PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
     let mut seen: HashMap<String, PathBuf> = HashMap::new();
     for ((input, output), key) in pairs.iter().zip(&keys) {
         match key {
             Some(key) => {
                 if let Some(first_output) = seen.get(key) {
-                    copies.push((first_output.clone(), output.clone()));
+                    copies.push((
+                        input.clone(),
+                        first_output.clone(),
+                        output.clone(),
+                        Some(cache_dir.join(format!("{key}.png"))),
+                    ));
                 } else {
                     seen.insert(key.clone(), output.clone());
                     jobs.push((
@@ -274,9 +324,12 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     });
     let results: Vec<Option<String>> = parallel_map(&jobs, |(input, output, cached)| {
         if let Some(cached) = cached {
-            if cached.is_file() && fs::copy(cached, output).is_ok() {
+            if is_valid_png(cached) && fs::copy(cached, output).is_ok() {
                 return None;
             }
+            // A corrupt or truncated cache entry must not poison
+            // every later generation.
+            let _ = fs::remove_file(cached);
         }
         let result = export_png(inkscape_path, input, output);
         if result.is_ok() {
@@ -293,14 +346,35 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     // each failed export once, sequentially, before giving up.
     // This covers the main UI, language logos and patches alike.
     let mut failures: Vec<String> = Vec::new();
-    for ((input, output, cached), failure) in jobs.iter().zip(results) {
+    for (index, ((input, output, cached), failure)) in jobs.iter().zip(results).enumerate() {
         if failure.is_none() {
             continue;
         }
-        match export_png(inkscape_path, input, output) {
+        // Sequential retry first; if that still produces nothing,
+        // one last attempt with an isolated clean Inkscape profile,
+        // exporting to a temporary file that is verified before it
+        // is moved into place. A warning is only reported when
+        // every fallback has failed.
+        let mut result = export_png(inkscape_path, input, output);
+        if result.is_err() {
+            let profile = cache_dir.join(format!(
+                ".retry-profile-{}-{index}",
+                std::process::id()
+            ));
+            let temporary = output.with_extension("retry.png");
+            result = export_png_with_profile(inkscape_path, input, &temporary, Some(&profile))
+                .and_then(|()| {
+                    fs::rename(&temporary, output)
+                        .or_else(|_| fs::copy(&temporary, output).map(|_| ()))
+                        .map_err(|e| format!("Could not install retried PNG: {e}"))
+                });
+            let _ = fs::remove_file(&temporary);
+            let _ = fs::remove_dir_all(&profile);
+        }
+        match result {
             Ok(()) => {
                 if let Some(cached) = cached {
-                    if output.is_file() {
+                    if is_valid_png(output) {
                         let _ = fs::copy(output, cached);
                     }
                 }
@@ -308,12 +382,23 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
             Err(e) => failures.push(e),
         }
     }
-    for (from, to) in &copies {
-        if fs::copy(from, to).is_err() && !to.is_file() {
-            failures.push(format!(
-                "Inkscape export missing for {} (identical SVG export failed)",
-                to.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-            ));
+    for (input, from, to, cached) in &copies {
+        if is_valid_png(from) && fs::copy(from, to).is_ok() {
+            continue;
+        }
+        // Identical recoloured SVG: reuse the cache entry (which the
+        // main UI, logos and patches all share), and only export
+        // again, isolated, if even that is unavailable.
+        if let Some(cached) = cached {
+            if is_valid_png(cached) && fs::copy(cached, to).is_ok() {
+                continue;
+            }
+        }
+        let profile = cache_dir.join(format!(".retry-profile-{}-copy", std::process::id()));
+        let result = export_png_with_profile(inkscape_path, input, to, Some(&profile));
+        let _ = fs::remove_dir_all(&profile);
+        if let Err(e) = result {
+            failures.push(e);
         }
     }
     failures.sort();
@@ -977,5 +1062,31 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn png_validation_rejects_missing_and_corrupt_files() {
+        let dir = std::env::temp_dir().join(format!("cloud-ui-png-test-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let good = dir.join("good.png");
+        let bad = dir.join("bad.png");
+        fs::write(&good, [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0]).unwrap();
+        fs::write(&bad, b"not a png").unwrap();
+        assert!(is_valid_png(&good));
+        assert!(!is_valid_png(&bad));
+        assert!(!is_valid_png(&dir.join("missing.png")));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn isolated_retry_profile_redirects_config_and_cache() {
+        let profile = Path::new("retry-profile");
+        let env = isolated_profile_env(profile);
+        let keys: Vec<&str> = env.iter().map(|(key, _)| *key).collect();
+        assert!(keys.contains(&"HOME"));
+        assert!(keys.contains(&"USERPROFILE"));
+        assert!(keys.contains(&"XDG_CONFIG_HOME"));
+        assert!(keys.contains(&"APPDATA"));
+        assert!(env.iter().all(|(_, value)| value.starts_with(profile)));
     }
 }
