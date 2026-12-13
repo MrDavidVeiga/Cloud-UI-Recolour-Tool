@@ -170,7 +170,6 @@ fn save_choices(
         "HUD Background 2",
         "HUD Accent Light",
         "HUD Accent Dark",
-        "MISC",
         "Loading Bar",
         "Opacity",
     ];

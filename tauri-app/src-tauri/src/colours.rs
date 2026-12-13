@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 pub const PRESETS: [&str; 3] = ["Light", "Colourful", "Dark"];
 
-pub const COLOUR_KEYS: [&str; 13] = [
+pub const COLOUR_KEYS: [&str; 12] = [
     "Main Font",
     "Darkest Accent",
     "Dark Accent",
@@ -19,7 +19,6 @@ pub const COLOUR_KEYS: [&str; 13] = [
     "HUD Background 2",
     "HUD Accent Light",
     "HUD Accent Dark",
-    "MISC",
     "Loading Bar",
 ];
 
@@ -43,7 +42,6 @@ pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'stat
     add("HUD Background 2", "#f9f9f9", "#e7d6ff", "#222222");
     add("HUD Accent Light", "#ffffff", "#f7f0ff", "#171717");
     add("HUD Accent Dark", "#b3b3b3", "#c398ff", "#444444");
-    add("MISC", "#cccccc", "#c398ff", "#111111");
     // Loading Bar defaults to the Main Accent of each preset.
     add("Loading Bar", "#dbb6ff", "#d4b6ff", "#7fad2d");
     add("Opacity", "0.75", "0.80", "1");
@@ -78,9 +76,11 @@ fn rep(pattern: &str, value: &str) -> Replacement {
 /// standardised across roles (e.g. #444444 is the static button colour),
 /// so they intentionally change in block. Background Light elements were
 /// recoded to #353535 in the Base UI so they can be told apart from
-/// Background Dark (#333333), and MISC elements that were #111111 were
-/// recoded to #5c5c5c so they can be told apart from HUD Background 1
-/// (#111111). #ebebeb is the Main Font colour in the SVGs, so it
+/// Background Dark (#333333). The former MISC elements were restored
+/// to their original #111111, so they share the HUD Background 1
+/// source colour; residual former-MISC sources (#5c5c5c, #cccccc,
+/// #e6e6e6) in original or Patches files follow HUD Background 1 too.
+/// #ebebeb is the Main Font colour in the SVGs, so it
 /// converts to the chosen Main Font (#545354 in Light/Colourful).
 pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec<Replacement> {
     let get = |key: &str| colours.get(key).cloned().unwrap_or_default();
@@ -115,9 +115,9 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("rgb(23,23,23)", &hex_to_rgb_string(&get("HUD Accent Light"))),
         rep("#444444", &get("HUD Accent Dark")), // static buttons
         rep("rgb(68,68,68)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("#5c5c5c", &get("MISC")),
-        rep("#cccccc", &get("MISC")), // residual MISC colour
-        rep("rgb(204,204,204)", &hex_to_rgb_string(&get("MISC"))),
+        rep("#5c5c5c", &get("HUD Background 1")), // former MISC source
+        rep("#cccccc", &get("HUD Background 1")), // residual former MISC
+        rep("rgb(204,204,204)", &hex_to_rgb_string(&get("HUD Background 1"))),
         rep("#ebebeb", &get("Main Font")),
         rep("rgb(235,235,235)", &hex_to_rgb_string(&get("Main Font"))),
         rep("rgb(67,92,23)", &hex_to_rgb_string(&get("Darkest Accent"))),
@@ -130,8 +130,8 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("#ffdbe9", &get("Background Dark")), // residual original
         rep("rgb(17,17,17)", &hex_to_rgb_string(&get("HUD Background 1"))),
         rep("#f2f2f2", &get("HUD Background 1")), // residual original
-        rep("rgb(92,92,92)", &hex_to_rgb_string(&get("MISC"))),
-        rep("#e6e6e6", &get("MISC")), // residual original
+        rep("rgb(92,92,92)", &hex_to_rgb_string(&get("HUD Background 1"))),
+        rep("#e6e6e6", &get("HUD Background 1")), // residual original
         rep("#141414", &pie),
         rep("rgb(20,20,20)", &hex_to_rgb_string(&pie)),
         // Loading-bar placeholder (preview; harmless in atlases).
@@ -188,8 +188,8 @@ pub fn replacements_layout(
         rep("0x??222222", &layout_value("HUD Background 2")),
         rep("0x??171717", &layout_value("HUD Accent Light")),
         rep("0x??444444", &layout_value("HUD Accent Dark")),
-        rep("0x??cccccc", &layout_value("MISC")), // table alternate row colour
-        rep("0x??5c5c5c", &layout_value("MISC")),
+        rep("0x??cccccc", &layout_value("HUD Background 1")), // table alternate row
+        rep("0x??5c5c5c", &layout_value("HUD Background 1")), // former MISC source
         rep("0x??545355", &pie),
         rep("0x??141414", &pie),
         // Loading progress bars (AppLoading, launcher, Game/NewGame/
@@ -823,5 +823,23 @@ mod tests {
         assert_eq!(apply_replacements("#141414 #00e5ff", &svg), "#141414 #7fad2d");
         let svg = replacements_svg("Light", &colours);
         assert_eq!(apply_replacements("#141414", &svg), "#545354");
+    }
+
+    #[test]
+    fn misc_control_removed() {
+        assert!(!COLOUR_KEYS.contains(&"MISC"));
+        assert!(!default_colours().contains_key("MISC"));
+        // Former MISC sources follow HUD Background 1.
+        let colours = colours_for("Dark");
+        let svg = replacements_svg("Dark", &colours);
+        assert_eq!(
+            apply_replacements("#5c5c5c #cccccc #e6e6e6", &svg),
+            "#111111 #111111 #111111"
+        );
+        let layout = replacements_layout("Dark", &colours);
+        assert_eq!(
+            apply_replacements("0xffcccccc 0xff5c5c5c", &layout),
+            "0xff111111 0xff111111"
+        );
     }
 }

@@ -45,7 +45,6 @@ const DEFAULT_COLOURS = {
   "HUD Accent Dark": { Light: "#b3b3b3", Colourful: "#c398ff", Dark: "#444444" },
   // Loading Bar defaults to the Main Accent of each preset.
   "Loading Bar": { Light: "#dbb6ff", Colourful: "#d4b6ff", Dark: "#7fad2d" },
-  "MISC": { Light: "#cccccc", Colourful: "#c398ff", Dark: "#111111" },
   "Opacity": { Light: "0.75", Colourful: "0.80", Dark: "1" },
 };
 
@@ -176,7 +175,6 @@ function updateShades(hexCode, preset) {
     setColour("HUD Background 2", shades[0], false);
     setColour("HUD Accent Light", lightenHex50(shades[0]), false);
     setColour("HUD Accent Dark", shades[2], false);
-    setColour("MISC", shades[0], false);
   }
   schedulePreview();
 }
@@ -210,9 +208,11 @@ function previewReplacements() {
     ["rgb(23,23,23)", hexToRgbString(c["HUD Accent Light"])],
     ["#444444", c["HUD Accent Dark"]],
     ["rgb(68,68,68)", hexToRgbString(c["HUD Accent Dark"])],
-    ["#5c5c5c", c["MISC"]],
-    ["#cccccc", c["MISC"]],
-    ["rgb(204,204,204)", hexToRgbString(c["MISC"])],
+    // Former MISC sources follow HUD Background 1, the colour the
+    // restored elements share in the Base UI.
+    ["#5c5c5c", c["HUD Background 1"]],
+    ["#cccccc", c["HUD Background 1"]],
+    ["rgb(204,204,204)", hexToRgbString(c["HUD Background 1"])],
     ["#ebebeb", c["Main Font"]],
     ["rgb(235,235,235)", hexToRgbString(c["Main Font"])],
     ["rgb(67,92,23)", hexToRgbString(c["Darkest Accent"])],
@@ -225,8 +225,8 @@ function previewReplacements() {
     ["#ffdbe9", c["Background Dark"]],
     ["rgb(17,17,17)", hexToRgbString(c["HUD Background 1"])],
     ["#f2f2f2", c["HUD Background 1"]],
-    ["rgb(92,92,92)", hexToRgbString(c["MISC"])],
-    ["#e6e6e6", c["MISC"]],
+    ["rgb(92,92,92)", hexToRgbString(c["HUD Background 1"])],
+    ["#e6e6e6", c["HUD Background 1"]],
     ["#545354", c["Main Font"]],
     // Loading bars in the preview SVG are recoded to this placeholder.
     ["#00e5ff", c["Loading Bar"]],

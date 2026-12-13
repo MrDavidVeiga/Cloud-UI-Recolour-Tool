@@ -29,16 +29,16 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 ### Colours and palette
 
 - The whole tool now recognizes David_Mtv/VeigaSims' current palette as the Base UI source colours, in every place colours are read: SVG fills (hex and `rgb()` forms), `.layout` properties, the preview, `feColorMatrix` filters and embedded raster images.
-- The Dark preset defaults are now that palette: Main Font `#ebebeb`, Darkest Accent `#435c17`, Dark Accent `#618422`, Main Accent `#7fad2d`, Light Accent `#9acd3f`, Background Light `#333333`, Background Dark `#333333`, HUD Background 1 `#111111`, HUD Background 2 `#222222`, HUD Accent Light `#171717`, HUD Accent Dark `#444444`, MISC `#111111`, Loading Bar `#7fad2d`, Opacity `1`. Light and Colourful presets are unchanged.
+- The Dark preset defaults are now that palette: Main Font `#ebebeb`, Darkest Accent `#435c17`, Dark Accent `#618422`, Main Accent `#7fad2d`, Light Accent `#9acd3f`, Background Light `#333333`, Background Dark `#333333`, HUD Background 1 `#111111`, HUD Background 2 `#222222`, HUD Accent Light `#171717`, HUD Accent Dark `#444444`, Loading Bar `#7fad2d`, Opacity `1`. Light and Colourful presets are unchanged.
 - `#ebebeb` in SVGs is recognized as the Main Font source, so it becomes `#545354` in the Light and Colourful presets and follows a custom Main Font.
 - The pie-menu highlighted colour `#141414` follows the same logic everywhere (atlases, layouts and preview): it is the inverse of the Main Font (`#ebebeb`) in the Dark preset, and the Main Font itself in Light and Colourful.
 - Layout colours with an alpha byte other than `ff` are now recoloured too, preserving the original alpha.
-- Residual original colours are still recognized where original or Patches files remain (for example `#fafafa`/`#fde7f0` as Background Light and `#e6e6e6` as MISC).
+- Residual original colours are still recognized where original or Patches files remain (for example `#fafafa`/`#fde7f0` as Background Light and `#e6e6e6` as HUD Background 1).
 - Intentional colours are left alone, such as the mood meter green `#00aa00` and the chroma key `#00ff00`.
 
 ### Loading Bar
 
-- New **Loading Bar** colour in the detailed controls, placed above MISC.
+- New **Loading Bar** colour in the detailed controls.
 - It recolours only the loading progress bars: the startup/AppLoadingScreen bar, the launcher bar, and the in-game Game, New Game and Travel loading bars. Backgrounds are not affected.
 - By default it follows the Main Accent, and it can be edited independently afterwards.
 - The loading bars in the preview follow the Loading Bar colour as well.
@@ -51,6 +51,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Export now records the preset (`Preset: Light`, `Colourful` or `Dark`).
 - When the file has no valid `Preset:` line, the preset is detected from the colours themselves. David_Mtv/VeigaSims' palette is detected as Dark.
 - Unknown keys are ignored, missing fields keep their current values, and invalid values are skipped and reported. Imported colours are never overwritten by the detected preset.
+- The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
 
 ### Package generation
 
