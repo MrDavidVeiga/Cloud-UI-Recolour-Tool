@@ -196,6 +196,12 @@ pub fn replacements_layout(
         rep("0x??171717", &layout_value("HUD Accent Light")),
         rep("0x??181818", &layout_value("HUD Accent Light")),
         rep("0x??191919", &layout_value("HUD Accent Light")),
+        // Button caption state colour at 15% alpha (Options/Set Hours
+        // radio labels, e.g. Set Lunar Phase): preserving the alpha
+        // made the hover label nearly invisible on light palettes
+        // such as Rose, so this state follows Main Font at full alpha.
+        rep("0x26444444", &font_main.replace('#', "0xff")),
+        rep("0x260a244d", &font_main.replace('#', "0xff")),
         rep("0x??444444", &layout_value("HUD Accent Dark")),
         rep("0x??cccccc", &layout_value("HUD Background 1")), // table alternate row
         rep("0x??5c5c5c", &layout_value("HUD Background 1")), // former MISC source
@@ -582,6 +588,74 @@ fn protect_mood_meter_base(text: &str) -> String {
 /// cloud-ui-original-patch marker present, David's green absent)
 /// are those light sources recoloured too,
 /// to the same chosen colours as #171717 / #222222 / #444444.
+const LAYOUT_HOVER_STATE: &str = "\u{E002}layout-hover-state\u{E003}";
+const LAYOUT_HOVER_CAPTION: &str = "\u{E004}layout-hover-caption\u{E005}";
+
+/// White in a layout is normally "no tint" over the drawable (or
+/// intentional art), so it has no generic colour role. The one
+/// exception is the hover position of the state arrays (index 2 =
+/// hover, 6 = selected hover): there the Dark reference uses Main
+/// Accent for the drawable tint and the pie/Main Font colour for
+/// the caption, while a minority of layouts carry literal white,
+/// which stayed white in Light/Colourful instead of following the
+/// role. Rewrite only those positions to sentinels (restored after
+/// the generic pass, so the chosen colours are not recoloured
+/// again); every other white is left untouched.
+fn protect_layout_hover_white(text: &str) -> String {
+    if !text.contains("StateColors") && !text.contains("CaptionColors") {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    loop {
+        let next = ["name=\"StateColors\"", "name=\"CaptionColors\""]
+            .iter()
+            .filter_map(|needle| rest.find(needle).map(|i| (i, *needle)))
+            .min_by_key(|(i, _)| *i);
+        let Some((idx, needle)) = next else {
+            out.push_str(rest);
+            break;
+        };
+        let sentinel = if needle.contains("StateColors") {
+            LAYOUT_HOVER_STATE
+        } else {
+            LAYOUT_HOVER_CAPTION
+        };
+        let Some(end_rel) = rest[idx..].find("</prop>") else {
+            out.push_str(rest);
+            break;
+        };
+        let block_end = idx + end_rel;
+        out.push_str(&rest[..idx]);
+        let mut block = &rest[idx..block_end];
+        let mut index = 0usize;
+        while let Some(vstart) = block.find("<value>") {
+            let value_start = vstart + "<value>".len();
+            let Some(vend_rel) = block[value_start..].find("</value>") else {
+                break;
+            };
+            let value = &block[value_start..value_start + vend_rel];
+            out.push_str(&block[..value_start]);
+            if (index == 2 || index == 6)
+                && value.len() == 10
+                && value[..2].eq_ignore_ascii_case("0x")
+                && value[4..].eq_ignore_ascii_case("ffffff")
+            {
+                // Keep the alpha byte, swap the white for the sentinel.
+                out.push_str(&value[..4]);
+                out.push_str(sentinel);
+            } else {
+                out.push_str(value);
+            }
+            block = &block[value_start + vend_rel..];
+            index += 1;
+        }
+        out.push_str(block);
+        rest = &rest[block_end..];
+    }
+    out
+}
+
 pub fn apply_replacements_original_aware(
     text: &str,
     replacements: &[Replacement],
@@ -589,12 +663,25 @@ pub fn apply_replacements_original_aware(
 ) -> String {
     // Case-insensitive marker search without lowercasing a copy of
     // the whole (often multi-megabyte) file.
-    let protected;
-    let text = if is_layout {
-        text
+    let protected = if is_layout {
+        protect_layout_hover_white(text)
     } else {
-        protected = protect_mood_meter_base(text);
-        &protected
+        protect_mood_meter_base(text)
+    };
+    let text = &protected;
+    // Hover sentinels restore to the chosen Main Accent (drawable)
+    // and pie/Main Font colour (caption), alpha byte already kept.
+    let chosen_rgb = |source: &str| {
+        replacements
+            .iter()
+            .find(|(pattern, _, _)| pattern.eq_ignore_ascii_case(source))
+            .map(|(_, value, _)| value.trim_start_matches("0x??").to_string())
+            .unwrap_or_default()
+    };
+    let restore = |out: String| {
+        out.replace(MOOD_METER_BASE_WHITE, "#ffffff")
+            .replace(LAYOUT_HOVER_STATE, &chosen_rgb("0x??7fad2d"))
+            .replace(LAYOUT_HOVER_CAPTION, &chosen_rgb("0x??141414"))
     };
     let contains_ci = |needle: &[u8]| {
         text.as_bytes()
@@ -606,8 +693,7 @@ pub fn apply_replacements_original_aware(
         || contains_ci(b"cloud-ui-original-patch"))
         && !contains_ci(b"7fad2d");
     if !original {
-        return apply_replacements(text, replacements)
-            .replace(MOOD_METER_BASE_WHITE, "#ffffff");
+        return restore(apply_replacements(text, replacements));
     }
     let chosen = |source: &str| {
         replacements
@@ -633,7 +719,7 @@ pub fn apply_replacements_original_aware(
         extended.push(rep("#808080", &chosen("#444444")));
         extended.push(rep("#ececec", &chosen("#444444")));
     }
-    apply_replacements(text, &extended).replace(MOOD_METER_BASE_WHITE, "#ffffff")
+    restore(apply_replacements(text, &extended))
 }
 
 /// Read Colour_Selections.txt choices back. Lines are "Key: value";
@@ -961,6 +1047,42 @@ mod tests {
         let svg = replacements_svg("Light", &colours);
         assert_eq!(apply_replacements("#141414", &svg), "#545354");
     }
+    #[test]
+    fn layout_hover_white_follows_dark_roles() {
+        // Colourful: StateColors hover/selected-hover white becomes
+        // Main Accent, CaptionColors hover white becomes Main Font;
+        // white in other positions and generic no-tint white stay.
+        let replacements = replacements_layout("Colourful", &colours_for("Colourful"));
+        let layout = concat!(
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffffffff</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value></prop>",
+            "<prop name=\"CaptionColors\" count=\"8\">",
+            "<value>0xff000000</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xff000000</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xff000000</value></prop>",
+            "<prop name=\"ShadeColor\" value=\"0xffffffff\" />"
+        );
+        let out = apply_replacements_original_aware(layout, &replacements, true);
+        assert_eq!(out.matches("0xffd4b6ff").count(), 2, "{out}");
+        assert_eq!(out.matches("0xff545354").count(), 2, "{out}");
+        // Remaining whites: StateColors 0/3/4/7, CaptionColors 3,
+        // and the generic ShadeColor no-tint.
+        assert_eq!(out.matches("0xffffffff").count(), 6, "{out}");
+        // Dark: caption hover white becomes the pie inverse, and the
+        // 15%-alpha caption state follows Main Font at full alpha.
+        let replacements = replacements_layout("Dark", &colours_for("Dark"));
+        let out = apply_replacements_original_aware(layout, &replacements, true);
+        assert_eq!(out.matches("0xff141414").count(), 2, "{out}");
+        assert_eq!(
+            apply_replacements("0x26444444 0x260a244d 0xb3444444", &replacements),
+            "0xffebebeb 0xffebebeb 0xb3444444"
+        );
+    }
+
     #[test]
     fn misc_control_removed() {
         assert!(!COLOUR_KEYS.contains(&"MISC"));
