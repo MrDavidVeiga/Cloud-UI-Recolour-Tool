@@ -640,6 +640,7 @@ const LAYOUT_ROLE_HUD_DARK: &str = "\u{E00A}layout-role-hud-dark\u{E00B}";
 const LAYOUT_ROLE_HUD_LIGHT: &str = "\u{E00C}layout-role-hud-light\u{E00D}";
 const LAYOUT_ROLE_HUD_BG2: &str = "\u{E00E}layout-role-hud-bg2\u{E00F}";
 const LAYOUT_ROLE_HUD_BG1: &str = "\u{E010}layout-role-hud-bg1\u{E011}";
+const LAYOUT_ROLE_DARK_ACCENT: &str = "\u{E012}layout-role-dark-accent\u{E013}";
 
 /// White in a layout is often "no tint" over an already-coloured
 /// drawable (ShadeColor, and the normal/pressed/selected positions
@@ -736,7 +737,7 @@ fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static 
             _ => None,
         },
         "GlowColor" => match rgb {
-            "ffffff" | "fffdfd" | "faffff" | "f7fcff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+            "ffffff" | "fffdfd" | "faffff" | "f7fcff" => Some(LAYOUT_ROLE_DARK_ACCENT),
             "404040" | "585858" | "7a7a7a" => Some(LAYOUT_ROLE_HUD_DARK),
             _ => None,
         },
@@ -772,7 +773,7 @@ fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static 
         }
         "MainColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
         "SecondaryColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG2),
-        "Color2" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+        "Color2" if rgb == "ffffff" => Some(LAYOUT_ROLE_DARK_ACCENT),
         "AlternateRowColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG1),
         _ => None,
     }
@@ -877,6 +878,37 @@ fn protect_layout_roles(text: &str) -> String {
                 {
                     return None;
                 }
+                // GlowColor white is hover glow only on GlowType 5
+                // drawables; on every other drawable it is static
+                // identity/no-tint and must stay white. Color2 white
+                // is the hover modulation colour only inside a
+                // GlowModulate Trigger 4 owner.
+                let window_start = idx.saturating_sub(6000);
+                let window_end = (idx + 6000).min(rest.len());
+                let window = &rest[window_start..window_end];
+                let nearby = |prop: &str, val: &str| {
+                    let mut search = window;
+                    while let Some(i) = search.find(prop) {
+                        let after = &search[i..(i + 240).min(search.len())];
+                        if after.contains(&format!("value=\"{val}\"")) {
+                            return true;
+                        }
+                        search = &search[i + prop.len()..];
+                    }
+                    false
+                };
+                if name == "GlowColor"
+                    && matches!(value[4..].to_lowercase().as_str(), "ffffff" | "fffdfd" | "faffff" | "f7fcff")
+                    && !nearby("name=\"GlowType\"", "5")
+                {
+                    return None;
+                }
+                if name == "Color2"
+                    && value[4..].eq_ignore_ascii_case("ffffff")
+                    && !(window.contains("GlowModulate") && nearby("name=\"Trigger\"", "4"))
+                {
+                    return None;
+                }
                 let sentinel = layout_role_sentinel(name, 0, &value[4..])?;
                 Some(format!(
                     "{}{}{}{}",
@@ -924,6 +956,7 @@ pub fn apply_replacements_original_aware(
     let restore = |out: String| {
         out.replace(MOOD_METER_BASE_WHITE, "#ffffff")
             .replace(LAYOUT_ROLE_MAIN_ACCENT, &chosen_rgb("0x??7fad2d"))
+            .replace(LAYOUT_ROLE_DARK_ACCENT, &chosen_rgb("0x??618422"))
             .replace(LAYOUT_ROLE_LIGHT_ACCENT, &chosen_rgb("0x??9acd3f"))
             .replace(LAYOUT_ROLE_PIE, &chosen_rgb("0x??141414"))
             .replace(LAYOUT_ROLE_MAIN_FONT, &chosen_rgb("0x??ebebeb"))
