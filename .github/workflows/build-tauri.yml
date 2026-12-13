@@ -13,6 +13,8 @@ on:
 
 jobs:
   build:
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -86,3 +88,168 @@ jobs:
         with:
           name: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}
           path: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/tauri-ui'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Skip if superseded
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/branches/tauri-ui" --jq .commit.sha)"
+          if [ "$current_sha" != "$GITHUB_SHA" ]; then
+            echo "Skipping release for superseded commit $GITHUB_SHA; tauri-ui is now at $current_sha."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download build artifacts
+        if: steps.head.outputs.current == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Cloud-UI-Recolour-Tool-tauri-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare release assets
+        if: steps.head.outputs.current == 'true'
+        id: prepare
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          root = Path.cwd()
+          artifacts = root / "artifacts"
+          changelog_bytes = (root / "CHANGELOG.md").read_bytes()
+          config = json.loads((root / "tauri-app/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
+          version = str(config.get("version", "")).strip()
+          if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+(?:-[0-9A-Za-z.-]+)?", version):
+              raise SystemExit(f"Invalid version in tauri.conf.json: {version!r}")
+          sha = os.environ["GITHUB_SHA"]
+          tag = f"v{version}+{sha}"
+          expected = [
+              ("windows-x64", "Cloud-UI-Recolour-Tool-tauri-windows-x64.zip"),
+              ("linux-x64", "Cloud-UI-Recolour-Tool-tauri-linux-x64.zip"),
+              ("macos-arm64", "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip"),
+          ]
+          found = sorted(path.name for path in artifacts.glob("*.zip"))
+          if found != sorted(name for _, name in expected):
+              raise SystemExit(f"Expected exactly {[name for _, name in expected]}, found {found}")
+          target = "Cloud UI Recolour Tool/CHANGELOG.md"
+          assets = []
+          for platform, name in expected:
+              path = artifacts / name
+              tmp = artifacts / (name + ".tmp")
+              with zipfile.ZipFile(path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+                  if not any(entry.startswith("Cloud UI Recolour Tool/") for entry in src.namelist()):
+                      raise SystemExit(f"{name} does not contain the expected top-level folder")
+                  for info in src.infolist():
+                      if info.filename == target:
+                          continue
+                      copied = zipfile.ZipInfo(info.filename, info.date_time)
+                      copied.compress_type = info.compress_type
+                      copied.external_attr = info.external_attr
+                      copied.internal_attr = info.internal_attr
+                      copied.create_system = info.create_system
+                      copied.extra = info.extra
+                      copied.comment = info.comment
+                      dst.writestr(copied, src.read(info.filename))
+                  entry = zipfile.ZipInfo(target)
+                  entry.compress_type = zipfile.ZIP_DEFLATED
+                  entry.external_attr = 0o644 << 16
+                  dst.writestr(entry, changelog_bytes)
+              shutil.move(tmp, path)
+              with path.open("rb") as handle:
+                  digest = hashlib.file_digest(handle, "sha256").hexdigest()
+              assets.append({"name": name, "platform": platform, "sha256": digest, "sizeBytes": path.stat().st_size})
+          manifest = {
+              "schemaVersion": 1,
+              "name": "Cloud UI Recolour Tool",
+              "version": version,
+              "tag": tag,
+              "commit": sha,
+              "branch": "tauri-ui",
+              "assets": assets,
+          }
+          (artifacts / "manifest.json").write_text(json.dumps(manifest, indent=2) + chr(10), encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("version=" + version + chr(10))
+              output.write("tag=" + tag + chr(10))
+          print(f"Prepared {tag} with CHANGELOG.md injected into {len(assets)} zips and manifest.json")
+          PY
+
+      - name: Publish or update GitHub Release
+        if: steps.head.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/branches/tauri-ui" --jq .commit.sha)"
+          if [ "$current_sha" != "$GITHUB_SHA" ]; then
+            echo "Skipping release for superseded commit $GITHUB_SHA; tauri-ui is now at $current_sha."
+            exit 0
+          fi
+          title="Cloud UI Recolour Tool v${VERSION} (${GITHUB_SHA::7})"
+          assets=(
+            artifacts/Cloud-UI-Recolour-Tool-tauri-windows-x64.zip
+            artifacts/Cloud-UI-Recolour-Tool-tauri-linux-x64.zip
+            artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip
+            artifacts/manifest.json
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            target="$(gh release view "$TAG" --json targetCommitish --jq .targetCommitish)"
+            if [ "$target" != "$GITHUB_SHA" ]; then
+              echo "::error::Release $TAG targets $target, expected $GITHUB_SHA"
+              exit 1
+            fi
+            gh release upload "$TAG" "${assets[@]}" --clobber
+            while IFS= read -r asset; do
+              case "$asset" in
+                Cloud-UI-Recolour-Tool-tauri-windows-x64.zip|Cloud-UI-Recolour-Tool-tauri-linux-x64.zip|Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip|manifest.json) ;;
+                *) gh release delete-asset "$TAG" "$asset" --yes ;;
+              esac
+            done < <(gh release view "$TAG" --json assets --jq '.assets[].name')
+            gh release edit "$TAG" --title "$title" --notes-file CHANGELOG.md --draft=false --prerelease=false --latest
+          else
+            gh release create "$TAG" "${assets[@]}" --target "$GITHUB_SHA" --title "$title" --notes-file CHANGELOG.md --latest
+          fi
+          actual="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | sort | join(",")')"
+          expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,manifest.json"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Release $TAG assets are $actual, expected $expected"
+            exit 1
+          fi
+          draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+          prerelease="$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)"
+          if [ "$draft" != "false" ] || [ "$prerelease" != "false" ]; then
+            echo "::error::Release $TAG is not a stable published release (draft=$draft, prerelease=$prerelease)"
+            exit 1
+          fi
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          if [ "$latest" != "$TAG" ]; then
+            echo "::warning::Latest release is $latest, not $TAG; a newer release may have superseded this one."
+          fi
+          echo "Published $TAG: $(gh release view "$TAG" --json url --jq .url)"
