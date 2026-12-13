@@ -26,9 +26,9 @@
    inkscape:pageopacity="0.0"
    inkscape:pagecheckerboard="true"
    inkscape:deskcolor="#d1d1d1"
-   inkscape:zoom="2.8284271"
-   inkscape:cx="185.79231"
-   inkscape:cy="68.412581"
+   inkscape:zoom="1"
+   inkscape:cx="457.49999"
+   inkscape:cy="209.49999"
    inkscape:window-width="2560"
    inkscape:window-height="1351"
    inkscape:window-x="-9"
@@ -183,7 +183,7 @@
    clipPathUnits="userSpaceOnUse"
    id="clipPath16">
       <rect
-   style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:1.05757"
+   style="opacity:1;fill:#111111;fill-rule:evenodd;stroke-width:1.05757"
    id="rect16"
    width="259.49884"
    height="63.769329"
@@ -2595,7 +2595,7 @@
    width="13"
    height="5"
    fill="#000000"
-   id="rect11" style="opacity:0.75"/>
+   id="rect11" />
       <rect
    x="297"
    y="822"
@@ -3239,7 +3239,7 @@
   
   <path
    id="rect297-2-7-7-0-95-3-9-6-09-1-4"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:0.988216"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:0.988216"
    d="m 700.92521,808.47871 c -2.62176,0 -4.73261,2.1848 -4.73261,4.8984 v 51.8457 c 0,2.7136 2.11085,4.8985 4.73261,4.8985 h 35.96065 v -61.6426 z"
    inkscape:label="Hover tab" />
   <image
@@ -3291,30 +3291,36 @@
    id="rect6-5"
    style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:0.658158"
    inkscape:label="Main - Background"
-   d="M 70.833984,0.94921875 C 65.190924,1.0911088 64.457334,1.1026063 59.976562,2.0351562 30.64435,9.5506364 9.5856594,28.223526 2.2246094,57.566406 c -3.48399,17.28381 -2.76781625,34.513957 6.8085937,50.662114 -0.0927,1.07979 -0.161375,2.13713 -0.109375,3.07226 -7.81669,8.66579 -8.5623294,18.13373 -2.1933593,28.4082 4.2843402,5.25735 9.5997862,8.914 18.0976562,8.77344 7.85154,-0.12209 12.185022,-3.81177 17.439453,-7.01953 7.145049,4.00474 16.256005,6.59714 28.078125,7.24023 h 148.363277 9.58594 21.34375 59.66406 c 5.4688,0 9.8711,-4.4023 9.8711,-9.87109 V 10.832031 c 0,-5.4687917 -4.4023,-9.8710935 -9.8711,-9.8710935 h -59.66406 -21.34375 -4.66406 L 195.7793,0.94921875 Z" /><path
+   d="M 70.833984,0.94921875 C 65.190924,1.0911088 64.457334,1.1026063 59.976562,2.0351562 30.64435,9.5506364 9.5856594,28.223526 2.2246094,57.566406 c -3.48399,17.28381 -2.76781625,34.513957 6.8085937,50.662114 -0.0927,1.07979 -0.161375,2.13713 -0.109375,3.07226 -7.81669,8.66579 -8.5623294,18.13373 -2.1933593,28.4082 4.2843402,5.25735 9.5997862,8.914 18.0976562,8.77344 7.85154,-0.12209 12.185022,-3.81177 17.439453,-7.01953 7.145049,4.00474 16.256005,6.59714 28.078125,7.24023 h 148.363277 9.58594 21.34375 59.66406 c 5.4688,0 9.8711,-4.4023 9.8711,-9.87109 V 10.832031 c 0,-5.4687917 -4.4023,-9.8710935 -9.8711,-9.8710935 h -59.66406 -21.34375 -4.66406 L 195.7793,0.94921875 Z" />
+    <path
    style="display:inline;fill:#9acd3f;fill-opacity:1"
-   d="m 462.43032,395.92346 34.04196,-0.0429 c 2.00289,0.13086 4.26042,1.4148 4.09835,4.37676 0.30048,10.28368 0.24453,20.32813 -0.0442,30.49397 -0.60041,3.38812 0.31506,7.43671 -4.81716,7.46882 l -30.15004,0.0394 c -0.41856,-14.01593 -1.63284,-28.15428 -3.12891,-42.33598 z"
-   id="path16-1-2-1-2"
-   sodipodi:nodetypes="cccccccc"
+   d="m 164.74001,100.87268 32.23999,-0.0382 a 3.9952677,3.9952677 44.966087 0 1 4,3.99526 v 34.33955 a 4.0043511,4.0043511 134.96885 0 1 -4,4.00435 l -32.24,0.0351 v -42.33598 z"
+   id="path16-1-2-1"
+   sodipodi:nodetypes="cccccc"
    inkscape:label="Build Mode - Unavailable"
-   transform="translate(-297.69,-295.051)" /><path
+   inkscape:path-effect="#path-effect2"
+   inkscape:original-d="m 164.74001,100.87268 36.23999,-0.0429 v 42.33955 l -36.24,0.0394 v -42.33598 z"
+   transform="translate(0,-0.1995307)" />
+    <path
    style="display:inline;fill:#444444"
-   d="m 453.50694,349.17173 38.64889,-0.0436 c 3.39712,-0.30834 4.94959,1.73936 5.375,5.22657 1.86557,13.26504 2.43837,25.83397 2.79022,38.28394 -0.0199,2.40415 -1.0575,3.07702 -2.75,3.25 l -35.14073,0.0349 c -2.88014,-15.6111 -6.18951,-30.74559 -8.92338,-46.7518 z"
-   id="path15-6-1-9-2-1"
-   sodipodi:nodetypes="ccccccc"
+   d="m 164.74,54.120951 32.24,-0.03879 a 3.9951905,3.9951905 44.965534 0 1 4,3.995188 V 96.83786 a 4.003854,4.003854 134.97241 0 1 -4,4.00385 l -32.24,0.031 z"
+   id="path15-6-1-9-2"
+   sodipodi:nodetypes="ccccc"
    inkscape:label="Buy Mode - Unavailable"
-   transform="translate(-297.69,-295.051)" /><path
+   inkscape:path-effect="#path-effect3"
+   inkscape:original-d="m 164.74,54.120951 36.24,-0.0436 v 46.760509 l -36.24,0.0349 z"
+   transform="translate(0,-0.1995307)" />
+    <path
    style="display:inline;fill:#444444;stroke-width:1.01029"
-   d="M 437.52689,301.94131 H 479.634 c 4.45789,-0.25734 6.56707,1.79765 7.59132,4.91797 4.20056,12.31141 6.48257,25.34165 8.89906,38.46875 0.126,2.31852 -1.20507,3.37938 -2.88023,3.7576 -0.50181,0.1133 -0.47131,0.0612 -1.04301,0.0861 h -38.6942 c -3.9593,-15.90317 -9.13836,-31.68326 -15.98005,-47.23047 z"
-   id="path14-1-2-1"
-   sodipodi:nodetypes="ccccsccc"
+   d="m 164.74,6.8905307 h 32.24 a 4,4 45 0 1 4,4.0000003 l 0,39.23042 a 4,4 135 0 1 -4,4 l -32.24,0 z"
+   id="path14-1-2"
+   sodipodi:nodetypes="ccccc"
    inkscape:label="Live Mode - Selected"
-   transform="translate(-297.69,-295.051)" />
-    
-    
-    
+   inkscape:path-effect="#path-effect4"
+   inkscape:original-d="m 164.74,6.8905307 h 36.24 V 54.120951 h -36.24 z"
+   transform="translate(0,-0.1995307)" />
     <rect
-   style="display:inline;opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:0.610059"
+   style="display:inline;opacity:1;fill:#111111;fill-rule:evenodd;stroke-width:0.610059"
    id="rect11-4"
    width="31.854818"
    height="137.40601"
@@ -3323,7 +3329,7 @@
    inkscape:label="MAIN - Middle piece" />
     <path
    id="rect6-2"
-   style="display:inline;opacity:0.75;fill:#111111;fill-opacity:1;fill-rule:evenodd;stroke-width:0.597209"
+   style="display:inline;opacity:1;fill:#111111;fill-opacity:1;fill-rule:evenodd;stroke-width:0.597209"
    inkscape:label="MAIN - End piece"
    d="m 0.92421815,846.79177 c -0.31662895,0 -0.61979584,0.0513 -0.92421815,0.0961 V 985.0097 c 0.3044706,0.0444 0.60754091,0.0961 0.92421815,0.0961 H 73.756438 c 3.639683,0 6.569565,-3.0427 6.569565,-6.82246 v -124.6691 c 0,-3.77977 -2.929882,-6.82247 -6.569565,-6.82247 z" />
     <g
@@ -3412,7 +3418,7 @@
    inkscape:label="Hover item pic background" />
     <path
    id="rect6-2-8"
-   style="display:none;opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:0.613;stroke-dasharray:none"
+   style="display:none;opacity:1;fill:#111111;fill-rule:evenodd;stroke-width:0.613;stroke-dasharray:none"
    inkscape:label="MAIN - Collections end piece"
    d="m 625.71506,0.68976978 c -0.33416,0 -0.65411,0.0513 -0.97539,0.0957 H 536.47852 V 138.50813 h 88.26115 c 0.32133,0.0444 0.64118,0.0957 0.97539,0.0957 h 76.86497 c 3.84121,0 6.93325,-3.0339 6.93325,-6.80273 V 7.4924998 c 0,-3.76883 -3.09204,-6.80273002 -6.93325,-6.80273002 z" />
     <rect
@@ -3495,13 +3501,13 @@
    inkscape:label="ORIGINAL" />
     <path
    id="rect306"
-   style="display:none;opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:0.848619"
+   style="display:none;opacity:1;fill:#111111;fill-rule:evenodd;stroke-width:0.848619"
    d="m 140.82422,573.08984 c -4.81229,0 -8.6875,3.87326 -8.6875,8.68555 v 128.41602 c 0,4.81229 3.87521,8.68554 8.6875,8.68554 h 13.18359 49.41016 8.68555 v -8.68554 -128.41602 -8.68555 h -8.68555 -49.41016 z"
    inkscape:label="New test piece"
    sodipodi:nodetypes="ssssccccccccs" />
   </g>
   <rect
-   style="opacity:0.75;fill:#111111;fill-rule:evenodd;stroke-width:0.732565"
+   style="opacity:1;fill:#111111;fill-rule:evenodd;stroke-width:0.732565"
    id="rect6-6"
    width="205.20555"
    height="87.191582"
@@ -3618,7 +3624,7 @@
     </g>
     <g
    id="g303-2-6"
-   style="opacity:0.75;fill:#171717"
+   style="opacity:1;fill:#171717"
    inkscape:label="Collections tab - Hover"
    transform="translate(380.26184,-656.68463)">
       <path
@@ -3673,7 +3679,7 @@
     </g>
     <g
    id="g302-8"
-   style="opacity:0.75;fill:#171717"
+   style="opacity:1;fill:#171717"
    transform="translate(141.22319,-505.34721)"
    inkscape:label="Build mode tab - Hover">
       <path
@@ -3698,7 +3704,7 @@
    inkscape:label="Paintbrush tabs">
     <path
    id="rect297-2-7-7"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:1.00538"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:1.00538"
    d="m 559.45415,1086.2119 c -2.71363,0 -4.89844,2.1848 -4.89844,4.8984 v 51.8457 c 0,2.7136 2.18481,4.8985 4.89844,4.8985 h 37.2207 v -61.6426 z"
    inkscape:label="Hover tab"
    transform="translate(177.08789,-580.9512)" />
@@ -3706,7 +3712,7 @@
    inkscape:groupmode="layer"
    id="layer23"
    inkscape:label="Paintbrush Icon"
-   style="opacity:0.75;fill:#171717"
+   style="opacity:1;fill:#171717"
    transform="matrix(0.43339379,0,0,0.43339379,412.42686,302.96419)">
       <path
    style="fill:#7fad2d"
@@ -3727,7 +3733,7 @@
    inkscape:groupmode="layer"
    id="layer23-0"
    inkscape:label="Paintbrush Icon"
-   style="opacity:0.75;fill:#171717"
+   style="opacity:1;fill:#171717"
    transform="matrix(0.43339379,0,0,0.43339379,392.9582,459.0467)">
       <path
    style="fill:#7fad2d"
@@ -3747,7 +3753,7 @@
    inkscape:groupmode="layer"
    id="layer23-0-1"
    inkscape:label="Paintbrush Icon"
-   style="opacity:0.75;fill:#171717"
+   style="opacity:1;fill:#171717"
    transform="matrix(0.43339379,0,0,0.43339379,306.79976,562.72)">
       <path
    style="fill:#111111;fill-opacity:1"
@@ -3779,7 +3785,7 @@
    style="filter:url(#filter234)" />
     <path
    id="rect297-2-7-7-0-95-3"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:0.986883"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:0.986883"
    d="m 633.33339,689.38046 c -2.61469,0 -4.71985,2.1848 -4.71985,4.8984 v 51.84569 c 0,2.7136 2.10516,4.89851 4.71985,4.89851 h 35.86373 v -61.6426 z"
    inkscape:label="Hover tab" />
     <image
@@ -3826,7 +3832,7 @@
    style="filter:url(#filter244)" />
     <path
    id="rect297-2-7-7-0-95-3-9-6"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:0.974807"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:0.974807"
    d="m 930.06949,653.07712 c -2.5511,0 -4.60505,2.1848 -4.60505,4.8984 v 51.84569 c 0,2.7136 2.05395,4.89851 4.60505,4.89851 h 34.99138 v -61.6426 z"
    inkscape:label="Hover tab" />
     <image
@@ -3873,7 +3879,7 @@
    style="filter:url(#filter249)" />
     <path
    id="rect297-2-7-7-0-95-3-9-6-09-3"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:0.994852"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:0.994852"
    d="m 837.86983,810.24875 c -2.6571,0 -4.79639,2.1848 -4.79639,4.8984 v 51.84565 c 0,2.7136 2.13929,4.8985 4.79639,4.8985 h 36.44529 v -61.64255 z"
    inkscape:label="Hover tab" />
     <image
@@ -3906,7 +3912,7 @@
    inkscape:label="Eraser tab">
     <path
    id="rect297-2-7-7-0-95-3-9-6-09-4"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:1.00538"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:1.00538"
    d="m 259.78275,849.07111 c -2.71363,0 -4.89844,2.1848 -4.89844,4.8984 v 51.8457 c 0,2.7136 2.18481,4.8985 4.89844,4.8985 h 37.2207 v -61.6426 z"
    inkscape:label="Hover tab" />
     <image
@@ -4422,7 +4428,7 @@
     </g>
     <path
    id="rect297-2-5-3"
-   style="display:inline;opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:2.25005"
+   style="display:inline;opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:2.25005"
    d="m 737.39473,697.86199 c -6.0255,0 -10.87679,4.92826 -10.87679,11.04933 v 116.94851 c 0,6.12107 4.85129,11.04957 10.87679,11.04957 h 82.64701 V 697.86199 Z"
    inkscape:label="Selected" />
     <g
@@ -4474,7 +4480,7 @@
    style="fill:#171717">
       <path
    id="rect297-2-4-31"
-   style="opacity:0.75;fill:#171717;fill-rule:evenodd;stroke-width:1.00538"
+   style="opacity:1;fill:#171717;fill-rule:evenodd;stroke-width:1.00538"
    d="m 465.47448,877.48778 c -2.7136,0 -4.8984,2.1848 -4.8984,4.8984 v 51.8457 c 0,2.7136 2.1848,4.8985 4.8984,4.8985 h 37.2207 v -61.6426 z" />
     </g>
     <image
