@@ -168,26 +168,55 @@ fn recolour_file(
 }
 
 /// Export PNG from SVG with Inkscape (utils.py export_png).
-pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) {
+/// On failure the error names the file and carries Inkscape's own
+/// message, so the log and the final warning say what went wrong
+/// instead of only listing a missing PNG.
+pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) -> Result<(), String> {
+    let name = input
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| input.display().to_string());
     let mut command = Command::new(inkscape_path);
     command
         .arg(input)
         .arg("--export-type=png")
         .arg(format!("--export-filename={}", output.display()))
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let _ = command.status();
+    let result = command.output().map_err(|e| {
+        format!("Inkscape could not be started for {name}: {e}. Check the Inkscape path in the tool.")
+    })?;
+    let detail = {
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        let stdout = String::from_utf8_lossy(&result.stdout);
+        let text = if stderr.trim().is_empty() { stdout } else { stderr };
+        text.lines().map(str::trim).filter(|l| !l.is_empty()).take(3).collect::<Vec<_>>().join(" ")
+    };
+    if !result.status.success() {
+        return Err(format!(
+            "Inkscape failed exporting {name} ({}): {}",
+            result.status,
+            if detail.is_empty() { "no message from Inkscape".to_string() } else { detail }
+        ));
+    }
+    match fs::metadata(output) {
+        Ok(meta) if meta.len() > 0 => Ok(()),
+        _ => Err(format!(
+            "Inkscape reported success for {name} but produced no PNG{}",
+            if detail.is_empty() { String::new() } else { format!(": {detail}") }
+        )),
+    }
 }
 
-fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache_dir: &Path) {
+fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache_dir: &Path) -> Vec<String> {
     if pairs.is_empty() {
-        return;
+        return Vec::new();
     }
     let _ = fs::create_dir_all(cache_dir);
     // Identify the exporter once: a different Inkscape build must not
@@ -243,22 +272,35 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     jobs.sort_by_key(|(input, _, _)| {
         std::cmp::Reverse(fs::metadata(input).map(|m| m.len()).unwrap_or(0))
     });
-    parallel_map(&jobs, |(input, output, cached)| {
+    let mut failures: Vec<String> = parallel_map(&jobs, |(input, output, cached)| {
         if let Some(cached) = cached {
             if cached.is_file() && fs::copy(cached, output).is_ok() {
-                return;
+                return None;
             }
         }
-        export_png(inkscape_path, input, output);
-        if let Some(cached) = cached {
-            if output.is_file() {
-                let _ = fs::copy(output, cached);
+        let result = export_png(inkscape_path, input, output);
+        if result.is_ok() {
+            if let Some(cached) = cached {
+                if output.is_file() {
+                    let _ = fs::copy(output, cached);
+                }
             }
         }
-    });
+        result.err()
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     for (from, to) in &copies {
-        let _ = fs::copy(from, to);
+        if fs::copy(from, to).is_err() && !to.is_file() {
+            failures.push(format!(
+                "Inkscape export missing for {} (identical SVG export failed)",
+                to.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+            ));
+        }
     }
+    failures.sort();
+    failures
 }
 
 /// Width and height of a PNG image (utils.py get_png_dimensions).
@@ -426,7 +468,10 @@ pub fn run_recolour(
             )
         })
         .collect();
-    export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+    let export_failures = export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+    for failure in &export_failures {
+        log(&format!("- {failure}"));
+    }
 
     // Occasionally an export from svg to png can fail; retry missing ones.
     let input_stems: Vec<String> = processed_svgs
@@ -446,11 +491,13 @@ pub fn run_recolour(
             log(&format!(
                 "- Error exporting {filename} from .svg to .png. Attempting to re-export."
             ));
-            export_png(
+            if let Err(e) = export_png(
                 &request.inkscape_path,
                 &svg_path.join(format!("{filename}.svg")),
                 &output_path.join(format!("{filename}.png")),
-            );
+            ) {
+                log(&format!("- Re-export also failed: {e}"));
+            }
         }
     }
     let existing = output_stems(&output_path);
@@ -464,7 +511,15 @@ pub fn run_recolour(
             .map(|s| s.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        warnings.push(format!("Missing files:\n{missing_str}"));
+        let mut warning = format!(
+            "Inkscape could not export {} file(s); they are missing from the package:\n{missing_str}",
+            missing.len()
+        );
+        if !export_failures.is_empty() {
+            warning.push_str(&format!("\n\nFirst Inkscape error: {}", export_failures[0]));
+        }
+        warning.push_str("\n\nSee console_log.txt for the error of each file.");
+        warnings.push(warning);
     } else {
         log("- No missing output files identified");
     }
@@ -536,7 +591,10 @@ pub fn run_recolour(
             .iter()
             .map(|svg| (svg.clone(), svg.with_extension("png")))
             .collect();
-        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache) {
+            log(&format!("- {failure}"));
+            warnings.push(failure);
+        }
 
         log("- Recolouring english language logos");
         // The original English replacement .png files only provided
@@ -598,7 +656,10 @@ pub fn run_recolour(
                 )
             })
             .collect();
-        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache) {
+            log(&format!("- {failure}"));
+            warnings.push(failure);
+        }
 
         log("- Generating language logo .package files");
         let mut language_codes: Vec<String> = Vec::new();
@@ -760,7 +821,10 @@ pub fn run_recolour(
             .iter()
             .map(|(_, svg)| (svg.clone(), svg.with_extension("png")))
             .collect();
-        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache) {
+            log(&format!("- {failure}"));
+            warnings.push(failure);
+        }
         for (_, svg) in &patch_svg_jobs {
             let _ = fs::remove_file(svg);
         }

@@ -48,6 +48,44 @@ const DEFAULT_COLOURS = {
   "Opacity": { Light: "0.75", Colourful: "0.80", Dark: "1" },
 };
 
+
+// Ready-made palettes beyond the three presets. Each one sits on a
+// base preset (Light/Colourful/Dark), which keeps the pie-menu text
+// logic and the exported Preset line working as before; the exact
+// colours travel in Colour_Selections.txt.
+const GALLERY_PRESETS = [
+  { name: "Ocean", base: "Dark", opacity: "1", colours: {
+    "Main Font": "#eaf4ff", "Darkest Accent": "#0b3d66", "Dark Accent": "#14639e",
+    "Main Accent": "#1f8ac0", "Light Accent": "#5db9e8", "Background Light": "#16324a",
+    "Background Dark": "#102636", "HUD Background 1": "#0a1a28", "HUD Background 2": "#14334d",
+    "HUD Accent Light": "#1b425f", "HUD Accent Dark": "#3d6a8a", "Loading Bar": "#1f8ac0" } },
+  { name: "Rose", base: "Light", opacity: "0.75", colours: {
+    "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
+    "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
+    "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#d98aa3", "Loading Bar": "#f28bab" } },
+  { name: "Sunset", base: "Colourful", opacity: "0.80", colours: {
+    "Main Font": "#5c3320", "Darkest Accent": "#b34a12", "Dark Accent": "#e06a1f",
+    "Main Accent": "#f59a3c", "Light Accent": "#ffc46b", "Background Light": "#ffe3ba",
+    "Background Dark": "#ffd29a", "HUD Background 1": "#ffb877", "HUD Background 2": "#ffcf9e",
+    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#e08a4c", "Loading Bar": "#f59a3c" } },
+  { name: "Forest", base: "Dark", opacity: "1", colours: {
+    "Main Font": "#e8f5e9", "Darkest Accent": "#123d2a", "Dark Accent": "#1d5c3d",
+    "Main Accent": "#2e8b57", "Light Accent": "#66c48a", "Background Light": "#1c3328",
+    "Background Dark": "#15291f", "HUD Background 1": "#0d1f16", "HUD Background 2": "#1e3a2c",
+    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#4a7a5f", "Loading Bar": "#2e8b57" } },
+  { name: "Lavender", base: "Light", opacity: "0.75", colours: {
+    "Main Font": "#463a5e", "Darkest Accent": "#6d4fa1", "Dark Accent": "#8f6fc4",
+    "Main Accent": "#b79ce0", "Light Accent": "#d9c8f5", "Background Light": "#ece4fa",
+    "Background Dark": "#ddcff5", "HUD Background 1": "#f7f3ff", "HUD Background 2": "#e9e0fa",
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#a68fc9", "Loading Bar": "#b79ce0" } },
+  { name: "Mono", base: "Dark", opacity: "1", colours: {
+    "Main Font": "#f0f0f0", "Darkest Accent": "#3a3a3a", "Dark Accent": "#5a5a5a",
+    "Main Accent": "#8a8a8a", "Light Accent": "#c4c4c4", "Background Light": "#2e2e2e",
+    "Background Dark": "#262626", "HUD Background 1": "#141414", "HUD Background 2": "#242424",
+    "HUD Accent Light": "#333333", "HUD Accent Dark": "#666666", "Loading Bar": "#8a8a8a" } },
+];
+
 const COLOUR_KEYS = Object.keys(DEFAULT_COLOURS).filter((k) => k !== "Opacity");
 const PRESETS = ["Light", "Colourful", "Dark"];
 
@@ -669,6 +707,8 @@ function buildColourRows() {
 
 function applyPreset(preset) {
   state.preset = preset;
+  document.querySelectorAll(".preset-gallery button").forEach((btn) =>
+    btn.setAttribute("aria-pressed", "false"));
   document.querySelectorAll(".segmented button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.preset === preset ? "true" : "false");
   });
@@ -688,6 +728,39 @@ function setPresetRadioOnly(preset) {
 document.querySelectorAll(".segmented button").forEach((btn) => {
   btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
 });
+
+function applyGalleryPreset(gallery) {
+  setPresetRadioOnly(gallery.base);
+  for (const key of COLOUR_KEYS) setColour(key, gallery.colours[key], false);
+  setOpacity(gallery.opacity, false);
+  document.querySelectorAll(".preset-gallery button").forEach((btn) =>
+    btn.setAttribute("aria-pressed", btn.dataset.gallery === gallery.name ? "true" : "false"));
+  schedulePreview();
+}
+
+function buildPresetGallery() {
+  const container = $("preset-gallery");
+  if (!container) return;
+  for (const gallery of GALLERY_PRESETS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.gallery = gallery.name;
+    btn.setAttribute("aria-pressed", "false");
+    btn.title = `${gallery.name} (${gallery.base})`;
+    const swatches = document.createElement("span");
+    swatches.className = "preset-swatches";
+    for (const key of ["Main Accent", "Light Accent", "HUD Background 1", "Background Dark"]) {
+      const dot = document.createElement("span");
+      dot.style.background = gallery.colours[key];
+      swatches.appendChild(dot);
+    }
+    const label = document.createElement("span");
+    label.textContent = gallery.name;
+    btn.append(swatches, label);
+    btn.addEventListener("click", () => applyGalleryPreset(gallery));
+    container.appendChild(btn);
+  }
+}
 
 // ---------- Main accent (basic control) ----------
 
@@ -1171,6 +1244,7 @@ async function checkForUpdates() {
 
 async function init() {
   buildColourRows();
+  buildPresetGallery();
   wireMainAccent();
   wireOpacity();
   setPresetRadioOnly(state.preset);

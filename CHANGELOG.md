@@ -11,6 +11,8 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Inkscape is still used to export the SVGs. Package compression no longer needs the external `refpack_pipe` executable: RefPack compression is built into the tool, so generated packages are always compressed (resources that would not get smaller are stored uncompressed, as before).
 - Optimizations: the preview is recoloured in a single cached pass and only re-rendered when a colour actually changes; package generation scans the Base UI once instead of once per step; colour replacement, DBPF writing and the release build were also optimized. No behaviour or output change from the optimizations themselves.
 
+- Inkscape export failures now name the file and show Inkscape's own error message in `console_log.txt` and in the final warning (main UI, language logos and patches), instead of only listing missing PNG files.
+
 ### Base UI
 
 - The Base UI is now David_Mtv/VeigaSims' corrected edition of the SVGs instead of the original set: 633 SVGs replaced, 45 added, and the version file updated.
@@ -40,6 +42,8 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Residual original colours are still recognized where original or Patches files remain (for example `#fafafa`/`#fde7f0` as Background Light and `#e6e6e6` as HUD Background 1).
 - Intentional colours are left alone, such as the mood meter green `#00aa00` and the chroma key `#00ff00`.
 - The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
+
+- Ready-made palette gallery under the presets: Ocean, Rose, Sunset, Forest, Lavender and Mono, each with colour swatches. Each palette sits on a Light, Colourful or Dark base, so the preset logic and the exported `Colour_Selections.txt` keep working as before; all colours remain editable afterwards.
 
 ### Loading Bar
 
@@ -103,4 +107,4 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 ### Known notes
 
 - The two large SVGs (`ATLAS_GameEntryMainMenu_00` and `ATLAS_CASCompositor_00`) are now David_Mtv/VeigaSims' corrected versions in the Base UI, like the rest of the set.
-- The macOS build is an unsigned bare binary without an `.app` bundle, so Gatekeeper may prompt on first run.
+- The macOS build is an unsigned bare binary without an `.app` bundle, so Gatekeeper may prompt on first run. Signing and notarizing it needs an Apple Developer ID certificate and Apple credentials, which are not available to the build; ad-hoc signing alone would not remove the Gatekeeper prompt for downloaded copies.
