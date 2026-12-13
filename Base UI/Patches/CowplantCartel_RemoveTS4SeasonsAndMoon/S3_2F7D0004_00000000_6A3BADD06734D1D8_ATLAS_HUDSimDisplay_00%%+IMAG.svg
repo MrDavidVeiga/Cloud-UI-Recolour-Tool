@@ -17,7 +17,8 @@
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
    xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg"><defs
+   xmlns:svg="http://www.w3.org/2000/svg">
+<!-- cloud-ui-original-patch: original Cowplant colours; Mood Meter Base stays #ffffff --><defs
      id="defs1"><linearGradient
        id="swatch43"
        inkscape:swatch="solid"><stop
@@ -5827,15 +5828,15 @@
        id="g2"
        inkscape:label="Mood Meter Base"
        transform="translate(294.06542,178.29446)"
-       style="display:inline;fill:#ffaacc"><rect
-         style="display:inline;fill:#ffaacc;stroke:none;stroke-width:0.999026;stroke-linejoin:round;stroke-dasharray:none"
+       style="display:inline;fill:#ffffff"><rect
+         style="display:inline;fill:#ffffff;stroke:none;stroke-width:0.999026;stroke-linejoin:round;stroke-dasharray:none"
          id="rect2"
          width="23.241007"
          height="93.553513"
          x="420.00449"
          y="52.691994"
          ry="6.4249129" /><rect
-         style="display:inline;fill:#ffaacc;stroke:none;stroke-width:0.983038;stroke-linejoin:round;stroke-dasharray:none"
+         style="display:inline;fill:#ffffff;stroke:none;stroke-width:0.983038;stroke-linejoin:round;stroke-dasharray:none"
          id="rect2-8"
          width="23.63061"
          height="32.927422"
