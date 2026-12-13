@@ -272,7 +272,7 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     jobs.sort_by_key(|(input, _, _)| {
         std::cmp::Reverse(fs::metadata(input).map(|m| m.len()).unwrap_or(0))
     });
-    let mut failures: Vec<String> = parallel_map(&jobs, |(input, output, cached)| {
+    let results: Vec<Option<String>> = parallel_map(&jobs, |(input, output, cached)| {
         if let Some(cached) = cached {
             if cached.is_file() && fs::copy(cached, output).is_ok() {
                 return None;
@@ -287,10 +287,27 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
             }
         }
         result.err()
-    })
-    .into_iter()
-    .flatten()
-    .collect();
+    });
+    // Parallel Inkscape instances occasionally fail (or report
+    // success without writing the PNG) under contention, so retry
+    // each failed export once, sequentially, before giving up.
+    // This covers the main UI, language logos and patches alike.
+    let mut failures: Vec<String> = Vec::new();
+    for ((input, output, cached), failure) in jobs.iter().zip(results) {
+        if failure.is_none() {
+            continue;
+        }
+        match export_png(inkscape_path, input, output) {
+            Ok(()) => {
+                if let Some(cached) = cached {
+                    if output.is_file() {
+                        let _ = fs::copy(output, cached);
+                    }
+                }
+            }
+            Err(e) => failures.push(e),
+        }
+    }
     for (from, to) in &copies {
         if fs::copy(from, to).is_err() && !to.is_file() {
             failures.push(format!(
