@@ -787,7 +787,7 @@
      y="975.09662"
      ry="8.3212042"
      inkscape:label="Background for things like Comfort++" /><rect
-     style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.05438;opacity:0.5"
+     style="display:inline;fill:#111111;fill-rule:evenodd;stroke-width:1.05438;opacity:0.5"
      id="rect4-8"
      width="45.519749"
      height="45.420361"
@@ -1219,15 +1219,15 @@
    id="layer4"
    inkscape:label="Left tabs - Deslected"><path
      id="rect1-13"
-     style="display:inline;opacity:0.25;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.23101"
+     style="display:inline;opacity:0.25;fill:#111111;fill-rule:evenodd;stroke-width:1.23101"
      inkscape:label="Room - Deslected"
      d="m 890.67008,920.25 c -4.47303,0 -8.07618,2.97477 -8.07618,6.67188 v 21.86132 c 0,3.6971 3.60315,6.67383 8.07618,6.67383 h 36.40039 V 920.25 Z m 39.66796,35.19531 v 0.0117 h 2.17383 c 0.0991,0 0.19481,-0.009 0.29297,-0.0117 z" /><path
      id="rect1-5-5"
-     style="display:inline;opacity:0.25;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.23281"
+     style="display:inline;opacity:0.25;fill:#111111;fill-rule:evenodd;stroke-width:1.23281"
      inkscape:label="Inventory - Deselected"
      d="m 570.46717,967.56055 c -4.48613,0 -8.0957,2.97673 -8.0957,6.67383 v 21.86132 c 0,3.69709 3.60957,6.6719 8.0957,6.6719 h 36.51758 v -35.20315 z m 39.78516,0.004 v 0.006 h 2.32812 c -0.0495,-7.3e-4 -0.0968,-0.006 -0.14648,-0.006 z" /><path
      id="rect1-5-5-5"
-     style="display:inline;opacity:0.25;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.24052"
+     style="display:inline;opacity:0.25;fill:#111111;fill-rule:evenodd;stroke-width:1.24052"
      inkscape:label="Function - Deselected"
      d="M 370.69922 923.4707 C 366.15685 923.4707 362.5 926.44744 362.5 930.14453 L 362.5 952.00586 C 362.5 955.70295 366.15685 958.67969 370.69922 958.67969 L 407.13086 958.67969 L 407.13086 923.4707 L 370.69922 923.4707 z " /></g><g
    inkscape:groupmode="layer"
