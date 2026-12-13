@@ -42,7 +42,7 @@ static PENDING: Mutex<Option<Vec<RemoteFile>>> = Mutex::new(None);
 
 // ---------- SHA-1 (git blob hashing) ----------
 
-struct Sha1 {
+pub(crate) struct Sha1 {
     state: [u32; 5],
     length: u64,
     buffer: [u8; 64],
@@ -50,7 +50,7 @@ struct Sha1 {
 }
 
 impl Sha1 {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Sha1 {
             state: [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0],
             length: 0,
@@ -59,7 +59,7 @@ impl Sha1 {
         }
     }
 
-    fn update(&mut self, mut data: &[u8]) {
+    pub(crate) fn update(&mut self, mut data: &[u8]) {
         self.length = self.length.wrapping_add(data.len() as u64);
         if self.buffer_len > 0 {
             let take = (64 - self.buffer_len).min(data.len());
@@ -125,7 +125,7 @@ impl Sha1 {
         self.state[4] = self.state[4].wrapping_add(e);
     }
 
-    fn finalize(mut self) -> [u8; 20] {
+    pub(crate) fn finalize(mut self) -> [u8; 20] {
         let bit_length = self.length.wrapping_mul(8);
         self.update(&[0x80]);
         while self.buffer_len != 56 {

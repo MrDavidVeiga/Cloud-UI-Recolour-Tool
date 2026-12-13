@@ -3,6 +3,7 @@
 // (https://github.com/p182) for use in this project.
 
 use std::fs;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -16,6 +17,52 @@ const DBPF_INDEX_MAJOR_VERSION: u32 = 1;
 const DBPF_INDEX_MINOR_VERSION: u32 = 3; // typically 3 for DBPF 2.0
 const RESOURCE_ALIGNMENT: usize = 16;
 const NAME_MAP_TYPE_ID: u32 = 0x0166038C; // _KEY resource name map
+
+/// Run `work` over every item on a pool of worker threads fed by a
+/// shared queue. Results keep input order.
+fn parallel_map<T, R, F>(items: &[T], work: F) -> Vec<R>
+where
+    T: Sync,
+    R: Send,
+    F: Fn(&T) -> R + Sync,
+{
+    if items.is_empty() {
+        return Vec::new();
+    }
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .min(items.len());
+    if threads <= 1 {
+        return items.iter().map(&work).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let partials: Vec<Vec<(usize, R)>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = Vec::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        if index >= items.len() {
+                            break;
+                        }
+                        done.push((index, work(&items[index])));
+                    }
+                    done
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let mut results: Vec<Option<R>> = (0..items.len()).map(|_| None).collect();
+    for partial in partials {
+        for (index, value) in partial {
+            results[index] = Some(value);
+        }
+    }
+    results.into_iter().map(|r| r.unwrap()).collect()
+}
 
 pub struct Resource {
     pub type_id: u32,
@@ -145,6 +192,27 @@ pub fn create_dbpf_package(
     let mut compressed_count = 0usize;
     let mut current_offset: u32 = 96; // data starts after the 96-byte header
 
+    // Compress every resource in parallel, largest first so the big
+    // atlases do not land at the tail; assembly below stays in the
+    // original order, so the package bytes are unchanged.
+    let mut order: Vec<usize> = (0..all_resources.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(all_resources[i].data.len()));
+    let compressed_by_order = parallel_map(&order, |&i| {
+        let data = &all_resources[i].data;
+        if data.is_empty() {
+            None
+        } else {
+            crate::refpack::compress(data)
+                .filter(|compressed| compressed.len() < data.len())
+        }
+    });
+    let mut compressed: Vec<Option<Vec<u8>>> =
+        (0..all_resources.len()).map(|_| None).collect();
+    for (i, value) in order.into_iter().zip(compressed_by_order) {
+        compressed[i] = value;
+    }
+    let mut compressed = compressed.into_iter();
+
     for (i, res) in all_resources.iter().enumerate() {
         let resource_name = if res.name.is_empty() {
             format!(
@@ -158,6 +226,7 @@ pub fn create_dbpf_package(
             res.name.clone()
         };
         let original_len = res.data.len();
+        let precompressed = compressed.next().flatten();
         // Borrow the resource data unless compression replaces it;
         // avoids cloning every resource (and padding copies it again).
         let mut data_to_process: std::borrow::Cow<[u8]> =
@@ -173,14 +242,12 @@ pub fn create_dbpf_package(
             data_to_process = std::borrow::Cow::Borrowed(&[]);
             disk_size = 0;
             mem_size = 0;
-        } else if let Some(compressed) = crate::refpack::compress(&res.data) {
+        } else if let Some(compressed) = precompressed {
             // Built-in RefPack compression; only stored when smaller.
-            if compressed.len() < original_len {
-                disk_size = compressed.len();
-                data_to_process = std::borrow::Cow::Owned(compressed);
-                is_compressed_flag = 0xFFFF;
-                compressed_count += 1;
-            }
+            disk_size = compressed.len();
+            data_to_process = std::borrow::Cow::Owned(compressed);
+            is_compressed_flag = 0xFFFF;
+            compressed_count += 1;
         }
 
         let padding =
@@ -348,25 +415,21 @@ pub fn read_resources(folder_path: &Path) -> Vec<Resource> {
     let mut files: Vec<PathBuf> = Vec::new();
     collect_files(folder_path, &mut files);
     files.sort();
-    let mut resources = Vec::new();
-    for file_path in files {
-        let Some(filename) = file_path.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        let Some((type_id, group_id, instance_id)) = parse_resource_name(filename) else {
-            continue;
-        };
-        if let Ok(data) = fs::read(&file_path) {
-            resources.push(Resource {
-                type_id,
-                group_id,
-                instance_id,
-                data,
-                name: filename.to_string(),
-            });
-        }
-    }
-    resources
+    // Read in parallel; order is preserved, so the resource list is
+    // identical to the sequential version.
+    let loaded = parallel_map(&files, |file_path| {
+        let filename = file_path.file_name().and_then(|n| n.to_str())?;
+        let (type_id, group_id, instance_id) = parse_resource_name(filename)?;
+        let data = fs::read(file_path).ok()?;
+        Some(Resource {
+            type_id,
+            group_id,
+            instance_id,
+            data,
+            name: filename.to_string(),
+        })
+    });
+    loaded.into_iter().flatten().collect()
 }
 
 fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {

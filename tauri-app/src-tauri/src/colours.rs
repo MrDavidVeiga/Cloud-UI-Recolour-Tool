@@ -3,6 +3,7 @@
 // (parse_colour_selections, infer_preset, recolour_files, invert_hex,
 // hex_to_rgb_string).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 pub const PRESETS: [&str; 3] = ["Light", "Colourful", "Dark"];
@@ -206,7 +207,7 @@ pub fn replacements_layout(
 /// hex replacement never reaches it and the element keeps the Base UI
 /// colour. Rewrite those matrices when their colour matches a hex
 /// source colour in the replacement list.
-fn rewrite_colour_matrices(text: &str, replacements: &[Replacement]) -> String {
+fn rewrite_colour_matrices<'a>(text: &'a str, replacements: &[Replacement]) -> Cow<'a, str> {
     // Source hex (#rrggbb) -> chosen hex, from the replacement list.
     let mut map: Vec<([u8; 3], [u8; 3])> = Vec::new();
     for (pattern, value, _) in replacements {
@@ -226,7 +227,7 @@ fn rewrite_colour_matrices(text: &str, replacements: &[Replacement]) -> String {
         }
     }
     if map.is_empty() || !text.contains("feColorMatrix") {
-        return text.to_string();
+        return Cow::Borrowed(text);
     }
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -275,7 +276,7 @@ fn rewrite_colour_matrices(text: &str, replacements: &[Replacement]) -> String {
         }
     }
     out.push_str(rest);
-    out
+    Cow::Owned(out)
 }
 
 fn base64_decode(input: &str) -> Option<Vec<u8>> {
@@ -332,9 +333,9 @@ fn base64_encode(data: &[u8]) -> String {
 /// accent colour; no text replacement can reach those. Recolour exact
 /// source-colour pixels inside embedded PNGs (small images only, so
 /// loading-screen backgrounds are left alone).
-fn recolour_embedded_pngs(text: &str, replacements: &[Replacement]) -> String {
+fn recolour_embedded_pngs<'a>(text: &'a str, replacements: &[Replacement]) -> Cow<'a, str> {
     if !text.contains("data:image/png;base64,") {
-        return text.to_string();
+        return Cow::Borrowed(text);
     }
     let parse = |hex: &str| -> Option<[u8; 3]> {
         let h = hex.strip_prefix('#')?;
@@ -356,7 +357,7 @@ fn recolour_embedded_pngs(text: &str, replacements: &[Replacement]) -> String {
         }
     }
     if map.is_empty() {
-        return text.to_string();
+        return Cow::Borrowed(text);
     }
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -379,7 +380,7 @@ fn recolour_embedded_pngs(text: &str, replacements: &[Replacement]) -> String {
         rest = &rest[start + end_rel..];
     }
     out.push_str(rest);
-    out
+    Cow::Owned(out)
 }
 
 fn recolour_png_bytes(png_bytes: &[u8], map: &[([u8; 3], [u8; 3])]) -> Option<Vec<u8>> {
@@ -436,57 +437,73 @@ fn recolour_png_bytes(png_bytes: &[u8], map: &[([u8; 3], [u8; 3])]) -> Option<Ve
 /// another source colour is not replaced again by a later pattern.
 /// Matching is case-insensitive, like the Python re.IGNORECASE version.
 pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
-    let text = recolour_embedded_pngs(&rewrite_colour_matrices(text, replacements), replacements);
+    let matrices = rewrite_colour_matrices(text, replacements);
+    let text = recolour_embedded_pngs(&matrices, replacements);
     let bytes = text.as_bytes();
-    // Trigger table: only positions whose byte can start a pattern are
-    // checked against the pattern list, and unchanged spans are copied
-    // in bulk. No lowercased copy of the whole file and no per-file
-    // pattern allocations (this runs for every Base UI file).
-    let mut trigger = [false; 256];
-    for (pattern, _, _) in replacements {
-        if let Some(first) = pattern.as_bytes().first() {
-            trigger[first.to_ascii_lowercase() as usize] = true;
-            trigger[first.to_ascii_uppercase() as usize] = true;
+    // Patterns prepared once per file (wildcard position resolved up
+    // front) and grouped by first byte, so a position only checks the
+    // patterns that can start there. Unchanged spans are copied in
+    // bulk; no lowercased copy of the whole file.
+    struct Prepared<'a> {
+        pattern: &'a [u8],
+        value: &'a str,
+        digit_boundary: bool,
+        wildcard: Option<usize>,
+    }
+    let prepared: Vec<Prepared> = replacements
+        .iter()
+        .map(|(pattern, value, digit_boundary)| Prepared {
+            pattern: pattern.as_bytes(),
+            value,
+            digit_boundary: *digit_boundary,
+            wildcard: pattern.find("??"),
+        })
+        .collect();
+    let mut by_first: Vec<Vec<usize>> = vec![Vec::new(); 256];
+    for (index, item) in prepared.iter().enumerate() {
+        if let Some(first) = item.pattern.first() {
+            by_first[first.to_ascii_lowercase() as usize].push(index);
+            let upper = first.to_ascii_uppercase() as usize;
+            if upper != first.to_ascii_lowercase() as usize {
+                by_first[upper].push(index);
+            }
         }
     }
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
     let mut i = 0;
     let mut copy_from = 0;
     while i < bytes.len() {
-        let mut matched: Option<(&str, String)> = None;
-        if trigger[bytes[i] as usize] {
-            for (pattern, value, digit_boundary) in replacements {
-                let pattern_bytes = pattern.as_bytes();
-                // "??" in a pattern matches any two hex digits (the
-                // alpha byte of a layout colour) and is carried over
-                // into the replacement, preserving the alpha.
-                let wildcard = pattern.contains("??");
-                let matches = i + pattern_bytes.len() <= bytes.len()
-                    && pattern_bytes.iter().enumerate().all(|(j, &pb)| {
-                        if pb == b'?' {
-                            bytes[i + j].is_ascii_hexdigit()
-                        } else {
-                            bytes[i + j].eq_ignore_ascii_case(&pb)
-                        }
-                    });
-                if matches {
-                    if *digit_boundary {
-                        if let Some(next) = bytes.get(i + pattern_bytes.len()) {
-                            if next.is_ascii_digit() {
-                                continue;
-                            }
+        let mut matched: Option<(&[u8], Cow<str>)> = None;
+        for &index in &by_first[bytes[i] as usize] {
+            let item = &prepared[index];
+            let pattern_bytes = item.pattern;
+            // "??" in a pattern matches any two hex digits (the alpha
+            // byte of a layout colour) and is carried over into the
+            // replacement, preserving the alpha.
+            let matches = i + pattern_bytes.len() <= bytes.len()
+                && pattern_bytes.iter().enumerate().all(|(j, &pb)| {
+                    if pb == b'?' {
+                        bytes[i + j].is_ascii_hexdigit()
+                    } else {
+                        bytes[i + j].eq_ignore_ascii_case(&pb)
+                    }
+                });
+            if matches {
+                if item.digit_boundary {
+                    if let Some(next) = bytes.get(i + pattern_bytes.len()) {
+                        if next.is_ascii_digit() {
+                            continue;
                         }
                     }
-                    let resolved = if wildcard {
-                        let alpha = &text[i + pattern.find("??").unwrap()
-                            ..i + pattern.find("??").unwrap() + 2];
-                        value.replacen("??", alpha, 1)
-                    } else {
-                        value.clone()
-                    };
-                    matched = Some((pattern.as_str(), resolved));
-                    break;
                 }
+                let resolved = match item.wildcard {
+                    Some(pos) => {
+                        Cow::Owned(item.value.replacen("??", &text[i + pos..i + pos + 2], 1))
+                    }
+                    None => Cow::Borrowed(item.value),
+                };
+                matched = Some((pattern_bytes, resolved));
+                break;
             }
         }
         if let Some((pattern, value)) = matched {
@@ -517,9 +534,15 @@ pub fn apply_replacements_original_aware(
     replacements: &[Replacement],
     is_layout: bool,
 ) -> String {
-    let lower = text.to_ascii_lowercase();
-    let original = (lower.contains("ffaacc") || lower.contains("ff80b2"))
-        && !lower.contains("7fad2d");
+    // Case-insensitive marker search without lowercasing a copy of
+    // the whole (often multi-megabyte) file.
+    let contains_ci = |needle: &[u8]| {
+        text.as_bytes()
+            .windows(needle.len())
+            .any(|window| window.eq_ignore_ascii_case(needle))
+    };
+    let original = (contains_ci(b"ffaacc") || contains_ci(b"ff80b2"))
+        && !contains_ci(b"7fad2d");
     if !original {
         return apply_replacements(text, replacements);
     }
@@ -824,7 +847,6 @@ mod tests {
         let svg = replacements_svg("Light", &colours);
         assert_eq!(apply_replacements("#141414", &svg), "#545354");
     }
-
     #[test]
     fn misc_control_removed() {
         assert!(!COLOUR_KEYS.contains(&"MISC"));

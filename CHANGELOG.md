@@ -66,6 +66,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Fixed language logos only generating for 10 languages. The 260 English replacement `.png` files removed from the Base UI were the filename/size list for the other 14 languages; that list now ships as `English Replacements.txt` and is read instead, so all 24 language logo packages generate again (410 logos). The uppercase SP4 logo filenames (for example `logo_large_sp4_CS_CZ`) are now also included in their language package.
 
 - The exported UI package now includes the VeigaSims Runtime Palette script, so trait text, lifetime wishes and weekday initials follow the chosen palette in game. It detects the UI colours at runtime, so it works with any preset or custom colours.
+- Generation is faster: recolouring, Inkscape PNG exports (now including the compatibility patches, which exported one file at a time), resource reading and RefPack compression run in parallel with the largest files first, and the colour replacement pass no longer copies every file several times. PNG exports of unchanged recoloured SVGs are reused from a `.cloud-ui-export-cache` folder beside the tool, so regenerating with the same colours skips Inkscape for those files; deleting that folder only makes the next generation export everything again.
 - Creating a UI whose name already exists in Creations now asks whether to replace the existing files before generating. Cancelling keeps the existing UI untouched.
 
 ### Interface

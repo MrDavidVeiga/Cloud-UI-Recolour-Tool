@@ -5,7 +5,8 @@
 use crate::colours::{apply_replacements_original_aware, Replacement};
 use crate::dbpf::{create_dbpf_package, read_resources};
 use crate::runtime_palette::runtime_palette_resources;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -86,6 +87,69 @@ fn has_part(path: &Path, part: &str) -> bool {
         .any(|c| c.as_os_str().to_string_lossy() == part)
 }
 
+/// Run `work` over every item on a pool of worker threads fed by a
+/// shared queue, so a few large files cannot strand one static chunk
+/// while the other threads sit idle. Results keep input order.
+fn parallel_map<T, R, F>(items: &[T], work: F) -> Vec<R>
+where
+    T: Sync,
+    R: Send,
+    F: Fn(&T) -> R + Sync,
+{
+    if items.is_empty() {
+        return Vec::new();
+    }
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .min(items.len());
+    if threads <= 1 {
+        return items.iter().map(&work).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let partials: Vec<Vec<(usize, R)>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = Vec::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        if index >= items.len() {
+                            break;
+                        }
+                        done.push((index, work(&items[index])));
+                    }
+                    done
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let mut results: Vec<Option<R>> = (0..items.len()).map(|_| None).collect();
+    for partial in partials {
+        for (index, value) in partial {
+            results[index] = Some(value);
+        }
+    }
+    results.into_iter().map(|r| r.unwrap()).collect()
+}
+
+/// Recolour many files in parallel; the first error in input order
+/// is reported, exactly as the sequential loop did.
+fn recolour_files(
+    files: &[PathBuf],
+    replacements: &[Replacement],
+    output_dir: &Path,
+) -> Result<(), String> {
+    let results = parallel_map(files, |file| {
+        recolour_file(file, replacements, &output_dir.join(file.file_name().unwrap()))
+    });
+    for result in results {
+        result?;
+    }
+    Ok(())
+}
+
 fn recolour_file(
     input: &Path,
     replacements: &[Replacement],
@@ -121,24 +185,80 @@ pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) {
     let _ = command.status();
 }
 
-fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)]) {
+fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache_dir: &Path) {
     if pairs.is_empty() {
         return;
     }
-    let threads = std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4)
-        .min(pairs.len());
-    let chunk_size = pairs.len().div_ceil(threads);
-    std::thread::scope(|scope| {
-        for chunk in pairs.chunks(chunk_size) {
-            scope.spawn(move || {
-                for (input, output) in chunk {
-                    export_png(inkscape_path, input, output);
+    let _ = fs::create_dir_all(cache_dir);
+    // Identify the exporter once: a different Inkscape build must not
+    // reuse PNGs rendered by another one.
+    let exporter = {
+        let meta = fs::metadata(inkscape_path).ok();
+        let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+        let modified = meta
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        format!("{inkscape_path}|{size}|{modified}")
+    };
+    // Hash every recoloured SVG in parallel. Identical SVGs share one
+    // export, and SVGs unchanged since a previous generation reuse
+    // the cached PNG instead of spawning Inkscape again.
+    let keys: Vec<Option<String>> = parallel_map(pairs, |(input, _)| {
+        let bytes = fs::read(input).ok()?;
+        let mut hasher = crate::update::Sha1::new();
+        hasher.update(exporter.as_bytes());
+        hasher.update(&bytes);
+        Some(
+            hasher
+                .finalize()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>(),
+        )
+    });
+    let mut jobs: Vec<(PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
+    let mut copies: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut seen: HashMap<String, PathBuf> = HashMap::new();
+    for ((input, output), key) in pairs.iter().zip(&keys) {
+        match key {
+            Some(key) => {
+                if let Some(first_output) = seen.get(key) {
+                    copies.push((first_output.clone(), output.clone()));
+                } else {
+                    seen.insert(key.clone(), output.clone());
+                    jobs.push((
+                        input.clone(),
+                        output.clone(),
+                        Some(cache_dir.join(format!("{key}.png"))),
+                    ));
                 }
-            });
+            }
+            None => jobs.push((input.clone(), output.clone(), None)),
+        }
+    }
+    // Largest SVGs first: the big atlases start immediately instead
+    // of landing at the tail of the queue.
+    jobs.sort_by_key(|(input, _, _)| {
+        std::cmp::Reverse(fs::metadata(input).map(|m| m.len()).unwrap_or(0))
+    });
+    parallel_map(&jobs, |(input, output, cached)| {
+        if let Some(cached) = cached {
+            if cached.is_file() && fs::copy(cached, output).is_ok() {
+                return;
+            }
+        }
+        export_png(inkscape_path, input, output);
+        if let Some(cached) = cached {
+            if output.is_file() {
+                let _ = fs::copy(output, cached);
+            }
         }
     });
+    for (from, to) in &copies {
+        let _ = fs::copy(from, to);
+    }
 }
 
 /// Width and height of a PNG image (utils.py get_png_dimensions).
@@ -208,6 +328,9 @@ pub fn run_recolour(
     let patches_input = input_path.join("Patches");
     let patches_processing = processing_folder.join("Patches");
     let patches_output = ui_folder.join("Patches");
+    // PNG exports of unchanged recoloured SVGs are reused across
+    // generations; keyed by content hash plus exporter identity.
+    let export_cache = base_path.join(".cloud-ui-export-cache");
 
     if ui_folder.is_dir() {
         fs::remove_dir_all(&ui_folder)
@@ -279,18 +402,10 @@ pub fn run_recolour(
     }
 
     log("- Recolouring .layout files");
-    for layout in &layout_files {
-        recolour_file(
-            layout,
-            replacements_layout,
-            &output_path.join(layout.file_name().unwrap()),
-        )?;
-    }
+    recolour_files(&layout_files, replacements_layout, &output_path)?;
 
     log("- Recolouring .svg files");
-    for svg in &svg_files {
-        recolour_file(svg, replacements_svg, &svg_path.join(svg.file_name().unwrap()))?;
-    }
+    recolour_files(&svg_files, replacements_svg, &svg_path)?;
 
     progress(20, "Exporting .png files…");
     log("- Exporting .png files");
@@ -311,7 +426,7 @@ pub fn run_recolour(
             )
         })
         .collect();
-    export_pngs_parallel(&request.inkscape_path, &pairs);
+    export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
 
     // Occasionally an export from svg to png can fail; retry missing ones.
     let input_stems: Vec<String> = processed_svgs
@@ -414,20 +529,14 @@ pub fn run_recolour(
             .unwrap_or_default();
 
         log("- Recolouring english replacement language logos");
-        for svg in &english_templates {
-            recolour_file(
-                svg,
-                replacements_svg,
-                &language_english_svg.join(svg.file_name().unwrap()),
-            )?;
-        }
+        recolour_files(&english_templates, replacements_svg, &language_english_svg)?;
         log("- Exporting to .png");
         let template_svgs = find_files(&language_english_svg, "svg");
         let pairs: Vec<(PathBuf, PathBuf)> = template_svgs
             .iter()
             .map(|svg| (svg.clone(), svg.with_extension("png")))
             .collect();
-        export_pngs_parallel(&request.inkscape_path, &pairs);
+        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
 
         log("- Recolouring english language logos");
         // The original English replacement .png files only provided
@@ -477,13 +586,7 @@ pub fn run_recolour(
         ));
 
         log("- Recolouring custom language logos");
-        for svg in &svg_files_custom {
-            recolour_file(
-                svg,
-                replacements_svg,
-                &language_custom_svg.join(svg.file_name().unwrap()),
-            )?;
-        }
+        recolour_files(&svg_files_custom, replacements_svg, &language_custom_svg)?;
         log("- Exporting custom language logos to .png");
         let custom_svgs = find_files(&language_custom_svg, "svg");
         let pairs: Vec<(PathBuf, PathBuf)> = custom_svgs
@@ -495,7 +598,7 @@ pub fn run_recolour(
                 )
             })
             .collect();
-        export_pngs_parallel(&request.inkscape_path, &pairs);
+        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
 
         log("- Generating language logo .package files");
         let mut language_codes: Vec<String> = Vec::new();
@@ -566,6 +669,11 @@ pub fn run_recolour(
             .unwrap_or_default();
         available_patches.sort();
 
+        // Patch SVGs from every patch are recoloured and exported
+        // together in parallel below, instead of one Inkscape at a
+        // time inside each patch.
+        let mut patch_svg_jobs: Vec<(PathBuf, PathBuf)> = Vec::new();
+        let mut patch_folders: Vec<(String, PathBuf, PathBuf)> = Vec::new();
         for patch in &available_patches {
             let folder_name = patch.file_name().unwrap().to_string_lossy().into_owned();
             log(&format!("- Creating patch for: {folder_name}"));
@@ -616,15 +724,8 @@ pub fn run_recolour(
                         .collect()
                 })
                 .unwrap_or_default();
-            for layout in &patch_layouts {
-                recolour_file(
-                    layout,
-                    replacements_layout,
-                    &folder_processing.join(layout.file_name().unwrap()),
-                )?;
-            }
+            recolour_files(&patch_layouts, replacements_layout, &folder_processing)?;
 
-            log("- Recolouring and exporting .svg files");
             let patch_svgs: Vec<PathBuf> = fs::read_dir(patch)
                 .map(|entries| {
                     entries
@@ -640,18 +741,33 @@ pub fn run_recolour(
                 })
                 .unwrap_or_default();
             for svg in &patch_svgs {
-                let patch_svg_path = folder_processing.join(svg.file_name().unwrap());
-                recolour_file(svg, replacements_svg, &patch_svg_path)?;
-                export_png(
-                    &request.inkscape_path,
-                    &patch_svg_path,
-                    &patch_svg_path.with_extension("png"),
-                );
-                let _ = fs::remove_file(&patch_svg_path);
+                patch_svg_jobs.push((
+                    svg.clone(),
+                    folder_processing.join(svg.file_name().unwrap()),
+                ));
             }
+            patch_folders.push((folder_name, folder_processing, folder_output));
+        }
 
-            log("- Generate patch .package");
-            let resource_data = read_resources(&folder_processing);
+        log("- Recolouring and exporting patch .svg files");
+        let results = parallel_map(&patch_svg_jobs, |(input, output)| {
+            recolour_file(input, replacements_svg, output)
+        });
+        for result in results {
+            result?;
+        }
+        let pairs: Vec<(PathBuf, PathBuf)> = patch_svg_jobs
+            .iter()
+            .map(|(_, svg)| (svg.clone(), svg.with_extension("png")))
+            .collect();
+        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+        for (_, svg) in &patch_svg_jobs {
+            let _ = fs::remove_file(svg);
+        }
+
+        for (folder_name, folder_processing, folder_output) in &patch_folders {
+            log(&format!("- Generate patch .package for: {folder_name}"));
+            let resource_data = read_resources(folder_processing);
             let output_package = folder_output.join(format!(
                 "addon_{}_{}.package",
                 request.ui_name.replace(' ', ""),
