@@ -682,7 +682,7 @@
          fill="#9acd3f" />
     </g>
     <rect
-       style="display:none;fill:none;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.16893"
+       style="display:none;fill:none;fill-rule:evenodd;stroke:#111111;stroke-width:1.16893"
        id="rect39"
        width="200.33073"
        height="200.13893"
@@ -725,7 +725,7 @@
        inkscape:label="Mini button"
        transform="matrix(0.32348335,0,0,0.32348335,-558.82923,133.40423)" />
     <circle
-       style="display:none;fill:#5c5c5c;stroke-width:3.44621"
+       style="display:none;fill:#111111;stroke-width:3.44621"
        id="path17-1-0-6-8-8"
        cx="2699.6467"
        cy="471.05795"

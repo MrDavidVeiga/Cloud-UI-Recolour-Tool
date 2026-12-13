@@ -737,7 +737,7 @@
        d="m 932.7664,148.72253 c -4.29491,0 -7.75174,3.64331 -7.75174,8.16992 v 8.19336 h -0.0185 v 15.25586 h 35.90105 v -11.93945 c 0.01,-0.12711 0.019,-0.25227 0.019,-0.38086 v -11.12891 c 0,-4.52661 -3.4587,-8.16992 -7.7536,-8.16992 z" />
     <path
        id="rect3-3-8"
-       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.923443"
+       style="fill:#111111;fill-rule:evenodd;stroke-width:0.923443"
        inkscape:label="Selected tab"
        d="m 993.04344,88.469057 c -4.29263,0 -7.74763,3.64331 -7.74763,8.169924 v 8.193359 h -0.0185 v 15.25586 h 35.88209 v -11.93945 c 0.01,-0.12711 0.019,-0.25227 0.019,-0.38086 V 96.638981 c 0,-4.526614 -3.457,-8.169924 -7.7496,-8.169924 z" />
     <g
@@ -775,7 +775,7 @@
        cy="964.14868"
        r="13.854298" />
     <circle
-       style="display:none;fill:#5c5c5c;stroke-width:1.12346;stroke-linecap:round;stroke-linejoin:round"
+       style="display:none;fill:#111111;stroke-width:1.12346;stroke-linecap:round;stroke-linejoin:round"
        id="path6-8"
        cx="207.80939"
        cy="1007.862"
@@ -793,7 +793,7 @@
        cy="1005.8855"
        r="12.864705" />
     <circle
-       style="display:none;fill:#5c5c5c;stroke-width:1.04321;stroke-linecap:round;stroke-linejoin:round"
+       style="display:none;fill:#111111;stroke-width:1.04321;stroke-linecap:round;stroke-linejoin:round"
        id="path6-4-3"
        cx="334.3598"
        cy="962.04102"
