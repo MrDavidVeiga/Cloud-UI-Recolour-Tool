@@ -260,7 +260,8 @@ function previewReplacements() {
     ["rgb(92,92,92)", hexToRgbString(c["HUD Background 1"])],
     ["#e6e6e6", c["HUD Background 1"]],
     ["#545354", c["Main Font"]],
-    // Loading bars in the preview SVG are recoded to this placeholder.
+    // Internal placeholder for the labelled loading progress meters;
+    // the preview file itself keeps their #7fad2d source fill.
     ["#00e5ff", c["Loading Bar"]],
     ["rgb(0,229,255)", hexToRgbString(c["Loading Bar"])],
     ["#141414", pie],
@@ -912,6 +913,22 @@ async function ensurePreviewLoaded() {
   }
 }
 
+// The loading progress meters in UI_Preview.svg carry the Main Accent
+// source fill (#7fad2d), like the other accent elements. Mark only the
+// elements labelled "Coloured progress meter" (not the "(bg)" track,
+// which stays fixed #555555) with the internal placeholder, in memory,
+// so they follow the Loading Bar control while every other #7fad2d
+// element keeps following Main Accent. The file on disk is unchanged.
+function markPreviewLoadingBars(svg) {
+  return svg.replace(
+    /<[^>]*?inkscape:label="Coloured progress meter"[^>]*?>/g,
+    (tag) =>
+      tag
+        .replace(/#7fad2d/gi, "#00e5ff")
+        .replace(/rgb\(\s*127\s*,\s*173\s*,\s*45\s*\)/gi, "rgb(0,229,255)")
+  );
+}
+
 let lastPreviewSignature = null;
 async function renderPreview() {
   if (!(await ensurePreviewLoaded())) return;
@@ -920,7 +937,7 @@ async function renderPreview() {
   if (signature === lastPreviewSignature) return;
   lastPreviewSignature = signature;
   $("preview").innerHTML = applyReplacements(
-    state.previewSvg,
+    markPreviewLoadingBars(state.previewSvg),
     previewReplacements()
   );
 }
