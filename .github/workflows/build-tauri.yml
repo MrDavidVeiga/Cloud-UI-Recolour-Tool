@@ -131,11 +131,12 @@ jobs:
         id: prepare
         run: |
           python3 - <<'PY'
-          import hashlib
           import json
           import os
           import re
           import shutil
+          import subprocess
+          import sys
           import zipfile
           from pathlib import Path
 
@@ -149,16 +150,15 @@ jobs:
           sha = os.environ["GITHUB_SHA"]
           tag = f"v{version}+{sha}"
           expected = [
-              ("windows-x64", "Cloud-UI-Recolour-Tool-tauri-windows-x64.zip"),
-              ("linux-x64", "Cloud-UI-Recolour-Tool-tauri-linux-x64.zip"),
-              ("macos-arm64", "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip"),
+              "Cloud-UI-Recolour-Tool-tauri-windows-x64.zip",
+              "Cloud-UI-Recolour-Tool-tauri-linux-x64.zip",
+              "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip",
           ]
           found = sorted(path.name for path in artifacts.glob("*.zip"))
-          if found != sorted(name for _, name in expected):
-              raise SystemExit(f"Expected exactly {[name for _, name in expected]}, found {found}")
+          if found != sorted(expected):
+              raise SystemExit(f"Expected exactly {expected}, found {found}")
           target = "Cloud UI Recolour Tool/CHANGELOG.md"
-          assets = []
-          for platform, name in expected:
+          for name in expected:
               path = artifacts / name
               tmp = artifacts / (name + ".tmp")
               with zipfile.ZipFile(path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
@@ -180,23 +180,21 @@ jobs:
                   entry.external_attr = 0o644 << 16
                   dst.writestr(entry, changelog_bytes)
               shutil.move(tmp, path)
-              with path.open("rb") as handle:
-                  digest = hashlib.file_digest(handle, "sha256").hexdigest()
-              assets.append({"name": name, "platform": platform, "sha256": digest, "sizeBytes": path.stat().st_size})
-          manifest = {
-              "schemaVersion": 1,
-              "name": "Cloud UI Recolour Tool",
-              "version": version,
-              "tag": tag,
-              "commit": sha,
-              "branch": "tauri-ui",
-              "assets": assets,
-          }
-          (artifacts / "manifest.json").write_text(json.dumps(manifest, indent=2) + chr(10), encoding="utf-8")
+          subprocess.run(
+              [
+                  sys.executable,
+                  "tauri-app/scripts/make-update-manifest.py",
+                  version,
+                  sha,
+                  *[str(artifacts / name) for name in expected],
+              ],
+              check=True,
+          )
+          shutil.move(root / "update-manifest.json", artifacts / "update-manifest.json")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("version=" + version + chr(10))
               output.write("tag=" + tag + chr(10))
-          print(f"Prepared {tag} with CHANGELOG.md injected into {len(assets)} zips and manifest.json")
+          print(f"Prepared {tag} with CHANGELOG.md injected into {len(expected)} zips and update-manifest.json")
           PY
 
       - name: Publish or update GitHub Release
@@ -217,7 +215,7 @@ jobs:
             artifacts/Cloud-UI-Recolour-Tool-tauri-windows-x64.zip
             artifacts/Cloud-UI-Recolour-Tool-tauri-linux-x64.zip
             artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip
-            artifacts/manifest.json
+            artifacts/update-manifest.json
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             target="$(gh release view "$TAG" --json targetCommitish --jq .targetCommitish)"
@@ -228,7 +226,7 @@ jobs:
             gh release upload "$TAG" "${assets[@]}" --clobber
             while IFS= read -r asset; do
               case "$asset" in
-                Cloud-UI-Recolour-Tool-tauri-windows-x64.zip|Cloud-UI-Recolour-Tool-tauri-linux-x64.zip|Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip|manifest.json) ;;
+                Cloud-UI-Recolour-Tool-tauri-windows-x64.zip|Cloud-UI-Recolour-Tool-tauri-linux-x64.zip|Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip|update-manifest.json) ;;
                 *) gh release delete-asset "$TAG" "$asset" --yes ;;
               esac
             done < <(gh release view "$TAG" --json assets --jq '.assets[].name')
@@ -237,7 +235,7 @@ jobs:
             gh release create "$TAG" "${assets[@]}" --target "$GITHUB_SHA" --title "$title" --notes-file CHANGELOG.md --latest
           fi
           actual="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | sort | join(",")')"
-          expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,manifest.json"
+          expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,update-manifest.json"
           if [ "$actual" != "$expected" ]; then
             echo "::error::Release $TAG assets are $actual, expected $expected"
             exit 1
