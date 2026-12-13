@@ -1,16 +1,23 @@
 //! File-level updates from GitHub.
 //!
-//! On startup the tool compares the local Base UI files (and
-//! UI_Preview.svg) against the `tauri-ui` branch of the public
-//! repository, using the git blob SHA-1 of each file. When files
-//! differ, the user is asked whether to update. Accepted updates are
-//! downloaded to a temporary folder first and verified against the
-//! expected blob SHA; only then are they moved into place, with the
-//! replaced files copied to an `update-backup` folder. Any network
-//! failure is silent: the tool simply opens as usual.
+//! On startup the tool compares the shipped tool files (the Base UI
+//! tree at any depth, UI_Preview.svg and the other files packaged
+//! beside the executable) against the `tauri-ui` branch of the
+//! public repository, using the git blob SHA-1 of each file.
+//!
+//! A baseline of the last synced repository version of every tracked
+//! file is kept beside the executable. Editing (or deleting) a local
+//! file therefore never asks for an update by itself: a prompt only
+//! appears when GitHub carries a version newer than the baseline.
+//! Local edits are preserved until the user accepts such an update.
+//! Accepted updates are downloaded to a temporary folder first and
+//! verified against the expected blob SHA; only then are they moved
+//! into place, with the replaced files copied to an `update-backup`
+//! folder. Any network failure is silent: the tool simply opens as
+//! usual.
 
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -20,6 +27,18 @@ use std::time::Duration;
 const REPO: &str = "MrDavidVeiga/Cloud-UI-Recolour-Tool";
 const BRANCH: &str = "tauri-ui";
 const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
+const BASELINE_FILE: &str = ".cloud-ui-update-baseline.json";
+/// Files packaged beside the executable, besides the Base UI tree.
+/// Anything else in the tool folder (Creations, logs, caches,
+/// backups, user files at any depth) is never tracked or touched.
+const TRACKED_ROOT_FILES: &[&str] = &[
+    "UI_Preview.svg",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE",
+    "Credits - For Sharing.txt",
+    "PinkPlumbob.ico",
+];
 
 #[derive(Clone, Debug)]
 pub struct RemoteFile {
@@ -37,8 +56,15 @@ pub struct UpdateCheck {
 }
 
 /// Files found by the last successful check, waiting for the user to
-/// accept the update.
-static PENDING: Mutex<Option<Vec<RemoteFile>>> = Mutex::new(None);
+/// accept the update, plus the baseline to store once they are in
+/// place. Until then the stored baseline keeps the old versions, so
+/// declining simply asks again on the next start.
+struct PendingUpdate {
+    files: Vec<RemoteFile>,
+    baseline_after_apply: BTreeMap<String, String>,
+}
+
+static PENDING: Mutex<Option<PendingUpdate>> = Mutex::new(None);
 
 // ---------- SHA-1 (git blob hashing) ----------
 
@@ -170,7 +196,7 @@ fn is_text_file(path: &Path) -> bool {
             .and_then(|e| e.to_str())
             .map(|e| e.to_ascii_lowercase())
             .as_deref(),
-        Some("svg" | "layout" | "xml" | "txt")
+        Some("svg" | "layout" | "xml" | "txt" | "md")
     )
 }
 
@@ -248,13 +274,13 @@ fn encode_path(path: &str) -> String {
 // ---------- Check ----------
 
 fn is_tracked(path: &str) -> bool {
-    path == "UI_Preview.svg" || path.starts_with("Base UI/")
+    TRACKED_ROOT_FILES.contains(&path) || path.starts_with("Base UI/")
 }
 
-/// Remote tracked files from the branch tree.
-fn remote_files() -> Result<Vec<RemoteFile>, String> {
+/// Remote tracked files from a branch or commit tree.
+fn remote_files_at(reference: &str) -> Result<Vec<RemoteFile>, String> {
     let url = format!(
-        "https://api.github.com/repos/{REPO}/git/trees/{BRANCH}?recursive=1"
+        "https://api.github.com/repos/{REPO}/git/trees/{reference}?recursive=1"
     );
     let body = get_text(&url)?;
     let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
@@ -292,10 +318,12 @@ fn remote_files() -> Result<Vec<RemoteFile>, String> {
 /// candidates (raw, plus CRLF-normalized for text files).
 fn local_files(base: &Path) -> HashMap<String, Vec<String>> {
     let mut files = HashMap::new();
-    let preview = base.join("UI_Preview.svg");
-    if preview.is_file() {
-        if let Some(sha) = blob_sha_file(&preview) {
-            files.insert("UI_Preview.svg".to_string(), sha);
+    for name in TRACKED_ROOT_FILES {
+        let file = base.join(name);
+        if file.is_file() {
+            if let Some(sha) = blob_sha_file(&file) {
+                files.insert((*name).to_string(), sha);
+            }
         }
     }
     let base_ui = base.join("Base UI");
@@ -325,25 +353,126 @@ fn local_files(base: &Path) -> HashMap<String, Vec<String>> {
     files
 }
 
-/// Compare local files with GitHub and remember what changed.
-/// Files only present locally are left alone (nothing is deleted).
+// ---------- Baseline ----------
+
+fn baseline_path(base: &Path) -> PathBuf {
+    base.join(BASELINE_FILE)
+}
+
+fn parse_baseline(text: &str) -> Option<BTreeMap<String, String>> {
+    let json: serde_json::Value = serde_json::from_str(text).ok()?;
+    let files = json.get("files")?.as_object()?;
+    let mut baseline = BTreeMap::new();
+    for (path, sha) in files {
+        if is_tracked(path) {
+            if let Some(sha) = sha.as_str() {
+                baseline.insert(path.clone(), sha.to_string());
+            }
+        }
+    }
+    Some(baseline)
+}
+
+fn load_baseline(base: &Path) -> Option<BTreeMap<String, String>> {
+    parse_baseline(&fs::read_to_string(baseline_path(base)).ok()?)
+}
+
+fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>) {
+    let json = serde_json::json!({ "version": 1, "files": baseline });
+    let temporary = base.join(format!("{BASELINE_FILE}.tmp"));
+    if fs::write(&temporary, json.to_string()).is_ok() {
+        let _ = fs::rename(&temporary, baseline_path(base));
+    }
+}
+
+/// Baseline for a tool folder that has none yet. The build commit
+/// embedded in the executable identifies exactly the files this copy
+/// shipped with, so local edits made before the first check are
+/// still told apart from genuinely newer files on GitHub. When the
+/// build is unknown or its tree cannot be fetched, the current
+/// GitHub versions become the baseline instead: no false prompt for
+/// local edits, and later GitHub changes are detected normally.
+fn initial_baseline(remote: &[RemoteFile]) -> BTreeMap<String, String> {
+    if let Some(build_id) = option_env!("CLOUD_UI_BUILD_ID") {
+        let is_commit = build_id.len() == 40
+            && build_id.bytes().all(|b| b.is_ascii_hexdigit());
+        if is_commit {
+            if let Ok(shipped) = remote_files_at(build_id) {
+                if !shipped.is_empty() {
+                    return shipped
+                        .into_iter()
+                        .map(|file| (file.path, file.sha))
+                        .collect();
+                }
+            }
+        }
+    }
+    remote
+        .iter()
+        .map(|file| (file.path.clone(), file.sha.clone()))
+        .collect()
+}
+
+/// Decide what to offer, given the remote files, the local hash
+/// candidates and the last synced baseline. Returns the files to
+/// offer plus the baseline as it stands before any of them is
+/// applied: entries already matching GitHub advance, entries whose
+/// GitHub version is unchanged keep their baseline (local edits and
+/// deletions are preserved silently), and offered entries keep the
+/// old baseline until the update is accepted.
+fn plan_updates(
+    remote: Vec<RemoteFile>,
+    local: &HashMap<String, Vec<String>>,
+    baseline: &BTreeMap<String, String>,
+) -> (Vec<RemoteFile>, BTreeMap<String, String>) {
+    let mut changed = Vec::new();
+    let mut next_baseline = baseline.clone();
+    for file in remote {
+        let local_matches = local
+            .get(&file.path)
+            .is_some_and(|shas| shas.contains(&file.sha));
+        if local_matches {
+            next_baseline.insert(file.path.clone(), file.sha.clone());
+            continue;
+        }
+        match baseline.get(&file.path) {
+            // GitHub still carries the last synced version, so the
+            // difference is a local edit or deletion: never prompt.
+            Some(synced) if *synced == file.sha => {}
+            // GitHub moved past the baseline (or the file is new
+            // there): offer it. Accepting backs up any local edit.
+            _ => changed.push(file),
+        }
+    }
+    (changed, next_baseline)
+}
+
+/// Compare the baseline with GitHub and remember what is genuinely
+/// newer there. Files only present locally are left alone (nothing
+/// is deleted), and local edits never trigger a prompt by
+/// themselves.
 pub fn check(base: &Path) -> Result<UpdateCheck, String> {
-    let remote = remote_files()?;
+    let remote = remote_files_at(BRANCH)?;
     let local = local_files(base);
-    let changed: Vec<RemoteFile> = remote
-        .into_iter()
-        .filter(|file| {
-            !local
-                .get(&file.path)
-                .is_some_and(|shas| shas.contains(&file.sha))
-        })
-        .collect();
+    let baseline = load_baseline(base).unwrap_or_else(|| initial_baseline(&remote));
+    let (changed, next_baseline) = plan_updates(remote, &local, &baseline);
+    // Store the pre-apply baseline right away: first runs establish
+    // it, already-synced entries advance, and offered entries keep
+    // their old version so declining asks again next start.
+    save_baseline(base, &next_baseline);
+    let mut baseline_after_apply = next_baseline;
+    for file in &changed {
+        baseline_after_apply.insert(file.path.clone(), file.sha.clone());
+    }
     let result = UpdateCheck {
         count: changed.len(),
         total_bytes: changed.iter().map(|f| f.size).sum(),
     };
     if let Ok(mut pending) = PENDING.lock() {
-        *pending = Some(changed);
+        *pending = Some(PendingUpdate {
+            files: changed,
+            baseline_after_apply,
+        });
     }
     Ok(result)
 }
@@ -365,11 +494,12 @@ pub fn apply(
     base: &Path,
     progress: &mut dyn FnMut(u32, &str),
 ) -> Result<usize, String> {
-    let files = PENDING
+    let pending = PENDING
         .lock()
         .map_err(|_| "Update state unavailable.".to_string())?
         .take()
         .ok_or_else(|| "No update is pending. Check for updates first.".to_string())?;
+    let files = pending.files;
     if files.is_empty() {
         return Ok(0);
     }
@@ -431,6 +561,7 @@ pub fn apply(
         }
     }
     let _ = fs::remove_dir_all(&temp_root);
+    save_baseline(base, &pending.baseline_after_apply);
     progress(100, "Update complete.");
     Ok(total)
 }
@@ -511,11 +642,105 @@ mod tests {
         );
     }
 
+    fn remote(path: &str, sha: &str) -> RemoteFile {
+        RemoteFile {
+            path: path.to_string(),
+            sha: sha.to_string(),
+            size: 1,
+        }
+    }
+
+    #[test]
+    fn local_edits_do_not_prompt_when_github_is_unchanged() {
+        // Edited, deleted and CRLF-only differences against the
+        // baseline version on GitHub: nothing is offered and the
+        // baseline is kept, so the edits survive every start.
+        let baseline: BTreeMap<String, String> = [
+            ("Base UI/deep/atlas.svg".to_string(), "aaa".to_string()),
+            ("UI_Preview.svg".to_string(), "bbb".to_string()),
+            ("README.md".to_string(), "ccc".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        let local: HashMap<String, Vec<String>> = [
+            (
+                "Base UI/deep/atlas.svg".to_string(),
+                vec!["edited".to_string()],
+            ),
+            // UI_Preview.svg deleted locally.
+            (
+                "README.md".to_string(),
+                vec!["raw-crlf".to_string(), "ccc".to_string()],
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let (changed, next) = plan_updates(
+            vec![
+                remote("Base UI/deep/atlas.svg", "aaa"),
+                remote("UI_Preview.svg", "bbb"),
+                remote("README.md", "ccc"),
+            ],
+            &local,
+            &baseline,
+        );
+        assert!(changed.is_empty());
+        assert_eq!(next, baseline);
+    }
+
+    #[test]
+    fn newer_github_files_prompt_and_keep_old_baseline_until_accepted() {
+        let baseline: BTreeMap<String, String> = [
+            ("Base UI/atlas.svg".to_string(), "old".to_string()),
+            ("UI_Preview.svg".to_string(), "same".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        let local: HashMap<String, Vec<String>> = [
+            // Locally edited, and GitHub moved on too.
+            ("Base UI/atlas.svg".to_string(), vec!["edited".to_string()]),
+            ("UI_Preview.svg".to_string(), vec!["same".to_string()]),
+            // Already matching the new GitHub file by hand.
+            ("CHANGELOG.md".to_string(), vec!["new".to_string()]),
+        ]
+        .into_iter()
+        .collect();
+        let (changed, next) = plan_updates(
+            vec![
+                remote("Base UI/atlas.svg", "newer"),
+                remote("UI_Preview.svg", "same"),
+                remote("Base UI/brand-new.svg", "fresh"),
+                remote("CHANGELOG.md", "new"),
+            ],
+            &local,
+            &baseline,
+        );
+        let offered: Vec<&str> = changed.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(offered, ["Base UI/atlas.svg", "Base UI/brand-new.svg"]);
+        // Offered files keep the old baseline (declining asks again);
+        // the hand-updated file advances without a prompt.
+        assert_eq!(next.get("Base UI/atlas.svg").map(String::as_str), Some("old"));
+        assert!(!next.contains_key("Base UI/brand-new.svg"));
+        assert_eq!(next.get("CHANGELOG.md").map(String::as_str), Some("new"));
+    }
+
+    #[test]
+    fn baseline_roundtrip_keeps_only_tracked_files() {
+        let text = r#"{"version":1,"files":{"UI_Preview.svg":"abc","Creations/x":"def"}}"#;
+        let baseline = parse_baseline(text).expect("valid baseline");
+        assert_eq!(baseline.len(), 1);
+        assert_eq!(baseline.get("UI_Preview.svg").map(String::as_str), Some("abc"));
+        assert!(parse_baseline("not json").is_none());
+    }
+
     #[test]
     fn tracked_paths() {
         assert!(is_tracked("UI_Preview.svg"));
+        assert!(is_tracked("CHANGELOG.md"));
         assert!(is_tracked("Base UI/HUD - Build Mode/atlas.svg"));
+        assert!(is_tracked("Base UI/Patches/deep/nested/file.svg"));
         assert!(!is_tracked("tauri-app/index.html"));
-        assert!(!is_tracked("CHANGELOG.md"));
+        assert!(!is_tracked("Creations/My UI/package.package"));
+        assert!(!is_tracked("console_log.txt"));
     }
 }

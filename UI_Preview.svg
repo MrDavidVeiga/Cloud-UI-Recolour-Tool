@@ -25,8 +25,8 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="mm"
      inkscape:zoom="1.8101935"
-     inkscape:cx="248.31599"
-     inkscape:cy="516.24315"
+     inkscape:cx="482.5451"
+     inkscape:cy="339.46647"
      inkscape:window-width="2560"
      inkscape:window-height="1351"
      inkscape:window-x="-9"
@@ -2919,7 +2919,7 @@
        id="g7"
        inkscape:label="Loading Bar"><path
          id="path11"
-         style="display:inline;fill:#555555;fill-rule:evenodd;stroke-width:0.278231;fill-opacity:1"
+         style="display:inline;opacity:0.3;fill:#555555;fill-opacity:1;fill-rule:evenodd;stroke-width:0.278231"
          inkscape:label="Coloured progress meter (bg)"
          d="m 51.741543,52.887 v 2.381461 h 10.574031 c 0.659848,0 1.190625,-0.531294 1.190625,-1.191142 0,-0.659848 -0.530777,-1.190319 -1.190625,-1.190319 0,0 -10.574031,-0.105111 -10.574031,0 z"
          sodipodi:nodetypes="scssss" /><path
@@ -3007,7 +3007,7 @@
      transform="translate(85.628813)"
      style="display:inline"><path
        id="path12"
-       style="display:inline;fill:#555555;fill-opacity:1;fill-rule:evenodd;stroke-width:0.278231"
+       style="display:inline;fill:#555555;fill-opacity:1;fill-rule:evenodd;stroke-width:0.278231;opacity:0.3"
        inkscape:label="Coloured progress meter (bg)"
        d="m 51.741543,52.887 v 2.381461 h 10.574031 c 0.659848,0 1.190625,-0.531294 1.190625,-1.191142 0,-0.659848 -0.530777,-1.190319 -1.190625,-1.190319 0,0 -10.574031,-0.105111 -10.574031,0 z"
        sodipodi:nodetypes="scssss" /><path

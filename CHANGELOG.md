@@ -61,7 +61,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - By default it follows the Main Accent, and it can be edited independently afterwards.
 - The loading bars in the preview follow the Loading Bar colour as well.
 - The loading bar track (the background behind the bar) is now fixed `#555555` in the startup/AppLoadingScreen, launcher, in-game Game, New Game and Travel, content installation and InGameWall bars, the same in Light and Dark, and is not editable. The bar itself still follows the Loading Bar colour, and the preview track matches.
-- Updated `UI_Preview.svg` with the loading screen bar background and fill, plus the in-game cursor over the hover state: the background stays fixed `#555555`, and the fill (source colour `#7fad2d` in the file) follows the Loading Bar colour control. The tool identifies the two elements labelled "Coloured progress meter" in the preview and recolours only those with the Loading Bar colour; every other `#7fad2d` element in the preview still follows Main Accent.
+- Updated `UI_Preview.svg` with the loading screen bar background and fill, plus the in-game cursor over the hover state: the background stays fixed `#555555` (at the reduced opacity set in the file), and the fill (source colour `#7fad2d` in the file) follows the Loading Bar colour control. The tool identifies the two elements labelled "Coloured progress meter" in the preview and recolours only those with the Loading Bar colour; every other `#7fad2d` element in the preview still follows Main Accent.
 - `Colour_Selections.txt` exports and imports the `Loading Bar` key. Older files without the key make the bar follow the imported Main Accent.
 
 ### Colour selections file
@@ -99,7 +99,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Section titles sit fully inside their boxes, with a continuous outline.
 - Narrower sidebar, so colour rows no longer have a large empty gap between label and field.
 - Responsive layout: two columns on wide windows, one column on narrow windows, and equal spacing at the start, middle and end when maximized. The preview always shows the whole image, without scrolling or cropping, while the controls column scrolls internally.
-- Scrollbars have no track background, only the bar and arrows. The bar and arrows follow the same colour states as the accent buttons: theme accent normally, lightened on hover and darkened when pressed. A dashed divider in the scrollbar colour separates the controls from the preview. The Credits popup scrollbar follows the same design.
+- Scrollbars have no track background, only the bar and arrows. The bar and arrows follow the same colour states as the accent buttons: theme accent normally, lightened on hover and darkened when pressed, in every theme. Only the bar or arrow under the cursor takes the hover colour; hovering the scrollable area alone changes nothing. A dashed divider in the scrollbar colour separates the controls from the preview. The Credits popup scrollbar follows the same design.
 - Custom colour picker replacing the native one: saturation/value area, hue slider, hex field and current colour preview. It opens below the row for the top colours, above for the bottom colours and beside the sidebar for the middle ones, always inside the window.
 - Opacity has both a slider and a typed numeric input, kept in sync.
 - The preview uses the real `UI_Preview.svg`, loads automatically and updates live on every colour change. The "Show Preview" button and the emojis were removed.
@@ -114,8 +114,8 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 
 ### File updates
 
-- The tool now checks for Base UI file updates on GitHub when it opens. It compares each local file (the whole `Base UI` folder and `UI_Preview.svg`) with the repository and, when files have changed, shows a popup with the number of updated files and their total size, asking whether to update now or later.
-- Accepted updates download only the changed files, verify each download, and only then replace the local files, so a connection drop cannot leave a half-updated Base UI. Replaced files are backed up to an `update-backup` folder beside the tool. Files that only exist locally are never deleted.
+- The tool now checks for file updates on GitHub when it opens, covering the shipped files: the whole `Base UI` folder at any depth, `UI_Preview.svg` and the other files packaged beside the executable. It keeps a baseline of the last synced repository version of each tracked file (`.cloud-ui-update-baseline.json` beside the executable, established from the build commit on first run), so editing or deleting any local file never asks for an update by itself. A popup only appears when GitHub carries files newer than that baseline, showing the number of updated files and their total size and asking whether to update now or later; declining asks again on the next start.
+- Accepted updates download only the genuinely newer files, verify each download, and only then replace the local files, so a connection drop cannot leave a half-updated Base UI. Replaced files (including any local edits to them) are backed up to an `update-backup` folder beside the tool, and the baseline then advances to the new versions. Files that only exist locally are never deleted, and untracked files anywhere in the tool folder are never touched.
 - Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
 - The update check ignores Windows (CRLF) versus Unix (LF) line-ending differences in text files, so a fresh install no longer offers to download the whole Base UI when nothing has actually changed.
 
