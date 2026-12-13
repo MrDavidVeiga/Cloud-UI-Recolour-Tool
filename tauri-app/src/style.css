@@ -1403,3 +1403,86 @@ button:focus-visible,
   .theme-menu button[aria-checked="true"]::before { background: Highlight; }
   .preset-gallery button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+
+/* Scrollbar thumb and arrows follow the accent button states:
+   regular accent, hover accent lightened toward white, pressed
+   accent darkened toward black. The track stays transparent, and
+   the global rules cover the Credits body as well. */
+* { scrollbar-color: var(--accent) transparent; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border-color: transparent;
+  background: var(--accent);
+  background-clip: padding-box;
+  transition: background-color 85ms ease;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--winui-accent-hover);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--winui-accent-pressed);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  transition: border-color 85ms ease;
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 6px solid var(--accent);
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement:hover {
+  border-bottom-color: var(--winui-accent-hover);
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement:active {
+  border-bottom-color: var(--winui-accent-pressed);
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid var(--accent);
+}
+::-webkit-scrollbar-button:single-button:vertical:increment:hover {
+  border-top-color: var(--winui-accent-hover);
+}
+::-webkit-scrollbar-button:single-button:vertical:increment:active {
+  border-top-color: var(--winui-accent-pressed);
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-right: 6px solid var(--accent);
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement:hover {
+  border-right-color: var(--winui-accent-hover);
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement:active {
+  border-right-color: var(--winui-accent-pressed);
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 6px solid var(--accent);
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment:hover {
+  border-left-color: var(--winui-accent-hover);
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment:active {
+  border-left-color: var(--winui-accent-pressed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb,
+  ::-webkit-scrollbar-button:single-button { transition: none; }
+}

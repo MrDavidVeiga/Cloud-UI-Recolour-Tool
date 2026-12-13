@@ -98,7 +98,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Section titles sit fully inside their boxes, with a continuous outline.
 - Narrower sidebar, so colour rows no longer have a large empty gap between label and field.
 - Responsive layout: two columns on wide windows, one column on narrow windows, and equal spacing at the start, middle and end when maximized. The preview always shows the whole image, without scrolling or cropping, while the controls column scrolls internally.
-- Scrollbars have no track background, only the bar and arrows, in the theme accent colour. A dashed divider in the scrollbar colour separates the controls from the preview. The Credits popup scrollbar follows the same design.
+- Scrollbars have no track background, only the bar and arrows. The bar and arrows follow the same colour states as the accent buttons: theme accent normally, lightened on hover and darkened when pressed. A dashed divider in the scrollbar colour separates the controls from the preview. The Credits popup scrollbar follows the same design.
 - Custom colour picker replacing the native one: saturation/value area, hue slider, hex field and current colour preview. It opens below the row for the top colours, above for the bottom colours and beside the sidebar for the middle ones, always inside the window.
 - Opacity has both a slider and a typed numeric input, kept in sync.
 - The preview uses the real `UI_Preview.svg`, loads automatically and updates live on every colour change. The "Show Preview" button and the emojis were removed.
