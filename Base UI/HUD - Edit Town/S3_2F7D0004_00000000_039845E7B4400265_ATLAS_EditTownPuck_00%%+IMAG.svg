@@ -642,14 +642,14 @@
        y="510"
        ry="3.7454929"
        inkscape:label="Return to game button selected" /><rect
-       style="display:inline;opacity:0.5;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.04163"
+       style="display:inline;opacity:0.5;fill:#111111;fill-rule:evenodd;stroke-width:1.04163"
        id="rect7-6-6"
        width="19.932291"
        height="29.704544"
        x="385.87146"
        y="588.89459"
        ry="3.7454929" /><rect
-       style="display:inline;opacity:0.5;fill:#5c5c5c;fill-rule:evenodd;stroke:#171717;stroke-width:1.04163"
+       style="display:inline;opacity:0.5;fill:#111111;fill-rule:evenodd;stroke:#171717;stroke-width:1.04163"
        id="rect7-6-6-5"
        width="19.932291"
        height="29.704544"
@@ -681,7 +681,7 @@
          style="fill:#ffffff;fill-rule:evenodd;fill-opacity:1"
          d="m 249.89062,1119.248 v 15.5743 c 0,0.9022 0.72664,1.6289 1.62891,1.6289 h 3.56641 c 0.90227,0 1.6289,-0.7267 1.6289,-1.6289 v -15.5743 z" /><path
          sodipodi:type="star"
-         style="opacity:1;fill:#ffffff;stroke:#5c5c5c;stroke-width:2.31874;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:stroke fill markers;fill-opacity:1"
+         style="opacity:1;fill:#ffffff;stroke:#111111;stroke-width:2.31874;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;paint-order:stroke fill markers;fill-opacity:1"
          id="path16"
          inkscape:flatsided="false"
          sodipodi:sides="3"
@@ -705,7 +705,7 @@
        cx="441.20126"
        cy="416.90756"
        r="18.303583" /><circle
-       style="display:inline;opacity:1;fill:#5c5c5c;stroke:none;stroke-width:5.56604;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers"
+       style="display:inline;opacity:1;fill:#111111;stroke:none;stroke-width:5.56604;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers"
        id="path3-1-2-2-9-8"
        cx="240.76802"
        cy="556.91626"
