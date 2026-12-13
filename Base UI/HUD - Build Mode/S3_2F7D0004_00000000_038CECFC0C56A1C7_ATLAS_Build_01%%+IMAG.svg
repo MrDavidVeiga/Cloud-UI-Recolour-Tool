@@ -2645,7 +2645,7 @@
      x="402.44302"
      y="997.32904"
      ry="4.8916569" /><rect
-     style="opacity:0.5;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.03635"
+     style="opacity:0.5;fill:#111111;fill-rule:evenodd;stroke-width:1.03635"
      id="rect1-7-6"
      width="29.175663"
      height="23.472149"
@@ -3015,7 +3015,7 @@
      x="226.33263"
      y="2.2778957"
      ry="5.7492166" /><rect
-     style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.582706"
+     style="display:inline;fill:#111111;fill-rule:evenodd;stroke-width:0.582706"
      id="rect2-1-7-1-1"
      width="19.94195"
      height="29.224209"
@@ -3248,7 +3248,7 @@
        d="m -64.276866,232.9916 4.716367,0.10969 -0.05484,12.1748 -4.387317,2.08398 z"
        id="path2-4-2"
        transform="translate(87.255443,-52.727677)" /><rect
-       style="fill:#5c5c5c;fill-rule:evenodd;stroke-width:0.896729"
+       style="fill:#111111;fill-rule:evenodd;stroke-width:0.896729"
        id="rect3-2-8"
        width="1.4542042"
        height="6.049489"
@@ -3256,7 +3256,7 @@
        y="182.91949"
        ry="0.58468002"
        rx="0.58468002" /><rect
-       style="fill:#5c5c5c;fill-rule:evenodd"
+       style="fill:#111111;fill-rule:evenodd"
        id="rect4-7-6"
        width="3.9748247"
        height="1.4348148"
