@@ -194,8 +194,13 @@ function updateShades(hexCode, preset) {
   if (!/^#[0-9a-fA-F]{6}$/.test(hexCode)) return;
   const shades = generateShades(hexCode);
   const labels = ["Light Accent", "Main Accent", "Dark Accent", "Darkest Accent"];
+  // The Loading Bar only follows the Main Accent while it still
+  // equals the previous Main Accent; a custom Loading Bar colour
+  // chosen by the user is preserved across accent edits.
+  const loadingFollowsAccent =
+    state.colours["Loading Bar"] === state.colours["Main Accent"];
   labels.forEach((label, i) => setColour(label, shades[i], false));
-  setColour("Loading Bar", shades[1], false);
+  if (loadingFollowsAccent) setColour("Loading Bar", shades[1], false);
 
   // Light and Colourful map exactly like Dark, role by role (the
   // PrismUI Green Dark roles); only the Main Font differs, and each
@@ -219,12 +224,16 @@ function previewReplacements() {
     state.preset === "Dark" ? invertHex(c["Main Font"]) : c["Main Font"];
   return [
     ["#435c17", c["Darkest Accent"]],
+    ["#ff5599", c["Darkest Accent"]],
     ["#618422", c["Dark Accent"]],
     ["#ff80b2", c["Dark Accent"]],
     ["rgb(255,128,178)", hexToRgbString(c["Dark Accent"])],
     ["#7fad2d", c["Main Accent"]],
     ["rgb(127,173,45)", hexToRgbString(c["Main Accent"])],
+    ["#ffaacc", c["Main Accent"]],
+    ["rgb(255,170,204)", hexToRgbString(c["Main Accent"])],
     ["#9acd3f", c["Light Accent"]],
+    ["#ffd5e5", c["Light Accent"]],
     ["rgb(154,205,63)", hexToRgbString(c["Light Accent"])],
     ["#353535", c["Background Light"]],
     ["#333333", c["Background Dark"]],
@@ -240,6 +249,17 @@ function previewReplacements() {
     ["rgb(25,25,25)", hexToRgbString(c["HUD Accent Light"])],
     ["#444444", c["HUD Accent Dark"]],
     ["rgb(68,68,68)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#404040", c["HUD Accent Dark"]],
+    ["rgb(64,64,64)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#cac9c9", c["HUD Accent Dark"]],
+    ["#666666", c["Main Font"]],
+    ["rgb(102,102,102)", hexToRgbString(c["Main Font"])],
+    ["#fffdfd", c["HUD Accent Light"]],
+    ["#fffcff", c["HUD Accent Light"]],
+    ["#faffff", c["HUD Accent Light"]],
+    ["#e5ffff", c["Main Accent"]],
+    ["#d2eaff", c["Main Accent"]],
+    ["#d8e9fc", c["Main Font"]],
     // Former MISC sources follow HUD Background 1, the colour the
     // restored elements share in the Base UI.
     ["#5c5c5c", c["HUD Background 1"]],
@@ -709,7 +729,10 @@ function applyPreset(preset) {
   });
   for (const key of COLOUR_KEYS) setColour(key, DEFAULT_COLOURS[key][preset], false);
   setOpacity(DEFAULT_COLOURS["Opacity"][preset], false);
-  updateShades($("main-accent-hex").value, preset);
+  // Exact preset defaults: regenerating shades here would overwrite
+  // the preset's own Light/Dark/Darkest Accent (and Dark would stop
+  // being the Green Dark palette itself). Shades regenerate only
+  // when the user edits the Main Accent manually.
   schedulePreview();
 }
 
@@ -933,7 +956,7 @@ let lastPreviewSignature = null;
 async function renderPreview() {
   if (!(await ensurePreviewLoaded())) return;
   // Skip the recolour and DOM replacement when nothing changed.
-  const signature = JSON.stringify([state.colours, state.opacity]);
+  const signature = JSON.stringify([state.preset, state.colours, state.opacity]);
   if (signature === lastPreviewSignature) return;
   lastPreviewSignature = signature;
   $("preview").innerHTML = applyReplacements(

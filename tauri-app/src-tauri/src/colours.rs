@@ -122,6 +122,22 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("rgb(25,25,25)", &hex_to_rgb_string(&get("HUD Accent Light"))),
         rep("#444444", &get("HUD Accent Dark")), // static buttons
         rep("rgb(68,68,68)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        // Near-colours of the Green Dark roles found in the full
+        // SVG/LAYO audit: they carry the same role as the exact
+        // source colour beside them, so they follow the same control
+        // instead of staying Green Dark grey/near-white in Light and
+        // Colourful.
+        rep("#404040", &get("HUD Accent Dark")),
+        rep("rgb(64,64,64)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("#cac9c9", &get("HUD Accent Dark")), // disabled-state grey
+        rep("#666666", &get("Main Font")), // secondary text grey
+        rep("rgb(102,102,102)", &hex_to_rgb_string(&get("Main Font"))),
+        rep("#fffdfd", &get("HUD Accent Light")),
+        rep("#fffcff", &get("HUD Accent Light")),
+        rep("#faffff", &get("HUD Accent Light")),
+        rep("#e5ffff", &get("Main Accent")), // hover tint near-white
+        rep("#d2eaff", &get("Main Accent")), // hover tint near-white
+        rep("#d8e9fc", &get("Main Font")), // hover caption near-white
         rep("#5c5c5c", &get("HUD Background 1")), // former MISC source
         rep("#cccccc", &get("HUD Background 1")), // residual former MISC
         rep("rgb(204,204,204)", &hex_to_rgb_string(&get("HUD Background 1"))),
@@ -207,6 +223,15 @@ pub fn replacements_layout(
         rep("0x??5c5c5c", &layout_value("HUD Background 1")), // former MISC source
         rep("0x??545355", &pie),
         rep("0x??141414", &pie),
+        rep("0x??404040", &layout_value("HUD Accent Dark")),
+        rep("0x??cac9c9", &layout_value("HUD Accent Dark")),
+        rep("0x??666666", &layout_value("Main Font")),
+        rep("0x??fffdfd", &layout_value("HUD Accent Light")),
+        rep("0x??fffcff", &layout_value("HUD Accent Light")),
+        rep("0x??faffff", &layout_value("HUD Accent Light")),
+        rep("0x??e5ffff", &layout_value("Main Accent")),
+        rep("0x??d2eaff", &layout_value("Main Accent")),
+        rep("0x??d8e9fc", &layout_value("Main Font")),
         // Loading progress bars (AppLoading, launcher, Game/NewGame/
         // Travel) were recoded to this placeholder in the Base UI
         // layouts so they can be coloured independently of Main Accent.
@@ -377,10 +402,29 @@ fn recolour_embedded_pngs<'a>(text: &'a str, replacements: &[Replacement]) -> Co
     let mut rest = text;
     while let Some(idx) = rest.find("data:image/png;base64,") {
         let start = idx + "data:image/png;base64,".len();
-        let end_rel = rest[start..]
-            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '+' || c == '/' || c == '=' || c.is_whitespace()))
-            .unwrap_or(rest.len() - start);
-        let encoded = &rest[start..start + end_rel];
+        // Inkscape writes line breaks inside embedded base64 as XML
+        // entities (&#10; / &#xA;); they are part of the encoded
+        // payload, not its end, and must be stripped before decoding
+        // or those rasters would never recolour.
+        let tail = &rest[start..];
+        let mut end_rel = 0usize;
+        while end_rel < tail.len() {
+            let c = tail[end_rel..].chars().next().unwrap();
+            if c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=') || c.is_whitespace() {
+                end_rel += c.len_utf8();
+            } else if tail[end_rel..].starts_with("&#10;") {
+                end_rel += 5;
+            } else if tail[end_rel..].starts_with("&#xA;") || tail[end_rel..].starts_with("&#xa;") {
+                end_rel += 5;
+            } else {
+                break;
+            }
+        }
+        let encoded_owned = tail[..end_rel]
+            .replace("&#10;", "")
+            .replace("&#xA;", "")
+            .replace("&#xa;", "");
+        let encoded = encoded_owned.as_str();
         let recoloured = base64_decode(encoded)
             .and_then(|png_bytes| recolour_png_bytes(&png_bytes, &map))
             .map(|bytes| base64_encode(&bytes));
@@ -588,70 +632,269 @@ fn protect_mood_meter_base(text: &str) -> String {
 /// cloud-ui-original-patch marker present, David's green absent)
 /// are those light sources recoloured too,
 /// to the same chosen colours as #171717 / #222222 / #444444.
-const LAYOUT_HOVER_STATE: &str = "\u{E002}layout-hover-state\u{E003}";
-const LAYOUT_HOVER_CAPTION: &str = "\u{E004}layout-hover-caption\u{E005}";
+const LAYOUT_ROLE_MAIN_ACCENT: &str = "\u{E002}layout-role-main-accent\u{E003}";
+const LAYOUT_ROLE_LIGHT_ACCENT: &str = "\u{E004}layout-role-light-accent\u{E005}";
+const LAYOUT_ROLE_PIE: &str = "\u{E006}layout-role-pie\u{E007}";
+const LAYOUT_ROLE_MAIN_FONT: &str = "\u{E008}layout-role-main-font\u{E009}";
+const LAYOUT_ROLE_HUD_DARK: &str = "\u{E00A}layout-role-hud-dark\u{E00B}";
+const LAYOUT_ROLE_HUD_LIGHT: &str = "\u{E00C}layout-role-hud-light\u{E00D}";
+const LAYOUT_ROLE_HUD_BG2: &str = "\u{E00E}layout-role-hud-bg2\u{E00F}";
+const LAYOUT_ROLE_HUD_BG1: &str = "\u{E010}layout-role-hud-bg1\u{E011}";
 
-/// White in a layout is normally "no tint" over the drawable (or
-/// intentional art), so it has no generic colour role. The one
-/// exception is the hover position of the state arrays (index 2 =
-/// hover, 6 = selected hover): there the Dark reference uses Main
-/// Accent for the drawable tint and the pie/Main Font colour for
-/// the caption, while a minority of layouts carry literal white,
-/// which stayed white in Light/Colourful instead of following the
-/// role. Rewrite only those positions to sentinels (restored after
-/// the generic pass, so the chosen colours are not recoloured
-/// again); every other white is left untouched.
-fn protect_layout_hover_white(text: &str) -> String {
-    if !text.contains("StateColors") && !text.contains("CaptionColors") {
+/// White in a layout is often "no tint" over an already-coloured
+/// drawable (ShadeColor, and the normal/pressed/selected positions
+/// of StateColors), so it has no generic colour role and is left
+/// alone there. But white and the other light Green Dark colours
+/// also carry explicit state roles, and those must map role-for-role
+/// in Light and Colourful exactly as in Dark (sole exceptions: Main
+/// Text Color and each preset's opacity):
+///
+/// - StateColors (IconDrawable tint per state: 0 normal, 1 disabled,
+///   2 hover, 3 pressed, 4 selected, 5 selected-disabled,
+///   6 selected-hover, 7 selected-pressed): hover/selected-hover
+///   light tints follow Main Accent, pressed/selected light tints
+///   follow Light Accent, disabled greys follow HUD Accent Dark.
+///   White in normal/pressed/selected stays no-tint because the
+///   drawable itself carries the role colour.
+/// - CaptionColors (same state order, text): hover/selected-hover
+///   and pressed light colours follow the pie/Main Font rule,
+///   disabled greys follow HUD Accent Dark, white in the remaining
+///   positions follows Main Font. Black is the caption shadow and
+///   is preserved.
+/// - Colors / Text Colors (ComboBox, Grid and TextEdit state
+///   arrays): hover/selected text follows the pie/Main Font rule,
+///   white backgrounds follow the accent roles.
+/// - Scalar hover/selection properties (GlowColor, HighlightColor,
+///   SelectionColor, OutlineColor, ColumnGridColor, Color2) and
+///   white FillColor/TextColor/TitleTextColor/MainColor/
+///   SecondaryColor/BackgroundColor follow their Dark roles instead
+///   of staying #ffffff in Light and Colourful.
+///
+/// Matching values are rewritten to sentinels (alpha byte kept) and
+/// restored after the generic pass, so a chosen colour that equals
+/// another source colour is not recoloured again.
+fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static str> {
+    let rgb = rgb.to_ascii_lowercase();
+    let rgb = rgb.as_str();
+    match prop {
+        "StateColors" => match index {
+            1 | 5 if matches!(
+                rgb,
+                "ffffff" | "cac9c9" | "545354" | "808fa9" | "6b798f" | "7a89a2"
+                    | "bfdaff" | "808080" | "718aad"
+            ) =>
+            {
+                Some(LAYOUT_ROLE_HUD_DARK)
+            }
+            2 | 6 if matches!(
+                rgb,
+                "ffffff" | "ebebeb" | "545354" | "e5ffff" | "d2eaff" | "cee5ff"
+                    | "ffd5e5" | "ff80b2" | "ffaacc" | "141414" | "444444"
+                    | "cac9c9" | "e6e6e6"
+            ) =>
+            {
+                Some(LAYOUT_ROLE_MAIN_ACCENT)
+            }
+            3 | 4 | 7 if matches!(
+                rgb,
+                "ebebeb" | "141414" | "545354" | "ff80b2" | "ffaacc" | "ffd5e5"
+            ) =>
+            {
+                Some(LAYOUT_ROLE_LIGHT_ACCENT)
+            }
+            _ => None,
+        },
+        "CaptionColors" => match index {
+            1 | 5 if matches!(rgb, "ffffff" | "545354" | "808fa9" | "4c69c4") => {
+                Some(LAYOUT_ROLE_HUD_DARK)
+            }
+            2 | 6 if matches!(
+                rgb,
+                "ffffff" | "ebebeb" | "545354" | "d8e9fc" | "7fad2d" | "9acd3f"
+                    | "ff80b2" | "ffaacc"
+            ) =>
+            {
+                Some(LAYOUT_ROLE_PIE)
+            }
+            3 if matches!(rgb, "ffffff" | "ebebeb" | "545354") => Some(LAYOUT_ROLE_PIE),
+            0 | 4 | 7 if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_FONT),
+            _ => None,
+        },
+        "Colors" => match index {
+            2 | 4 if matches!(rgb, "ffffff" | "141414" | "ebebeb" | "545354") => {
+                Some(LAYOUT_ROLE_PIE)
+            }
+            1 if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_LIGHT),
+            3 if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+            5 | 7 if rgb == "ffffff" => Some(LAYOUT_ROLE_LIGHT_ACCENT),
+            _ => None,
+        },
+        "Text Colors" => match index {
+            0 if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_FONT),
+            1 | 3 if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_DARK),
+            4 if matches!(rgb, "ffffff" | "141414" | "545354") => Some(LAYOUT_ROLE_PIE),
+            _ => None,
+        },
+        "GlowColor" => match rgb {
+            "ffffff" | "fffdfd" | "faffff" | "f7fcff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+            "404040" | "585858" | "7a7a7a" => Some(LAYOUT_ROLE_HUD_DARK),
+            _ => None,
+        },
+        "HighlightColor" if matches!(
+            rgb,
+            "ffffff" | "c0f8ff" | "f3fcff" | "ffd5e5" | "ffaacc" | "703900"
+        ) =>
+        {
+            Some(LAYOUT_ROLE_MAIN_ACCENT)
+        }
+        "SelectionColor" if matches!(
+            rgb,
+            "ffffff" | "d2f0f4" | "ffaacc" | "ff80b2" | "ebebeb" | "545354"
+                | "fcffe2" | "ffffd9"
+        ) =>
+        {
+            Some(LAYOUT_ROLE_LIGHT_ACCENT)
+        }
+        "DisabledColor" if matches!(rgb, "cac9c9" | "ffffff" | "718aad") => {
+            Some(LAYOUT_ROLE_HUD_DARK)
+        }
+        "OutlineColor" | "ColumnGridColor" if rgb == "ffffff" => {
+            Some(LAYOUT_ROLE_MAIN_ACCENT)
+        }
+        "FillColor" | "BackgroundColor" if rgb == "ffffff" => {
+            Some(LAYOUT_ROLE_HUD_LIGHT)
+        }
+        "TextColor" if matches!(rgb, "ffffff" | "666666") => {
+            Some(LAYOUT_ROLE_MAIN_FONT)
+        }
+        "TitleTextColor" if matches!(rgb, "ffffff" | "151515" | "324744") => {
+            Some(LAYOUT_ROLE_MAIN_FONT)
+        }
+        "MainColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+        "SecondaryColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG2),
+        "Color2" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+        "AlternateRowColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG1),
+        _ => None,
+    }
+}
+
+const LAYOUT_ARRAY_PROPS: [&str; 4] =
+    ["StateColors", "CaptionColors", "Colors", "Text Colors"];
+const LAYOUT_SCALAR_PROPS: [&str; 14] = [
+    "GlowColor",
+    "HighlightColor",
+    "SelectionColor",
+    "DisabledColor",
+    "OutlineColor",
+    "ColumnGridColor",
+    "FillColor",
+    "TextColor",
+    "TitleTextColor",
+    "MainColor",
+    "SecondaryColor",
+    "Color2",
+    "BackgroundColor",
+    "AlternateRowColor",
+];
+
+fn protect_layout_roles(text: &str) -> String {
+    if !text.contains("Colors") && !text.contains("GlowColor") {
         return text.to_string();
     }
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     loop {
-        let next = ["name=\"StateColors\"", "name=\"CaptionColors\""]
-            .iter()
-            .filter_map(|needle| rest.find(needle).map(|i| (i, *needle)))
-            .min_by_key(|(i, _)| *i);
-        let Some((idx, needle)) = next else {
-            out.push_str(rest);
-            break;
-        };
-        let sentinel = if needle.contains("StateColors") {
-            LAYOUT_HOVER_STATE
-        } else {
-            LAYOUT_HOVER_CAPTION
-        };
-        let Some(end_rel) = rest[idx..].find("</prop>") else {
-            out.push_str(rest);
-            break;
-        };
-        let block_end = idx + end_rel;
-        out.push_str(&rest[..idx]);
-        let mut block = &rest[idx..block_end];
-        let mut index = 0usize;
-        while let Some(vstart) = block.find("<value>") {
-            let value_start = vstart + "<value>".len();
-            let Some(vend_rel) = block[value_start..].find("</value>") else {
+        // Scan prop names once; formatting a needle per property per
+        // iteration would be quadratic on multi-megabyte layouts.
+        let mut found: Option<(usize, &'static str, bool)> = None;
+        let mut search = rest;
+        let mut offset = 0usize;
+        while let Some(i) = search.find("name=\"") {
+            let name_start = i + "name=\"".len();
+            let Some(name_end) = search[name_start..].find('"') else {
                 break;
             };
-            let value = &block[value_start..value_start + vend_rel];
-            out.push_str(&block[..value_start]);
-            if (index == 2 || index == 6)
-                && value.len() == 10
-                && value[..2].eq_ignore_ascii_case("0x")
-                && value[4..].eq_ignore_ascii_case("ffffff")
-            {
-                // Keep the alpha byte, swap the white for the sentinel.
-                out.push_str(&value[..4]);
-                out.push_str(sentinel);
-            } else {
-                out.push_str(value);
+            let name = &search[name_start..name_start + name_end];
+            if let Some(array) = LAYOUT_ARRAY_PROPS.iter().find(|n| **n == name) {
+                found = Some((offset + i, array, true));
+                break;
             }
-            block = &block[value_start + vend_rel..];
-            index += 1;
+            if let Some(scalar) = LAYOUT_SCALAR_PROPS.iter().find(|n| **n == name) {
+                found = Some((offset + i, scalar, false));
+                break;
+            }
+            offset += name_start + name_end;
+            search = &search[name_start + name_end..];
         }
-        out.push_str(block);
-        rest = &rest[block_end..];
+        let Some((idx, name, is_array)) = found else {
+            out.push_str(rest);
+            break;
+        };
+        if is_array {
+            let Some(end_rel) = rest[idx..].find("</prop>") else {
+                out.push_str(rest);
+                break;
+            };
+            let block_end = idx + end_rel;
+            out.push_str(&rest[..idx]);
+            let mut block = &rest[idx..block_end];
+            let mut index = 0usize;
+            while let Some(vstart) = block.find("<value>") {
+                let value_start = vstart + "<value>".len();
+                let Some(vend_rel) = block[value_start..].find("</value>") else {
+                    break;
+                };
+                let value = &block[value_start..value_start + vend_rel];
+                out.push_str(&block[..value_start]);
+                let sentinel = if value.len() == 10
+                    && value[..2].eq_ignore_ascii_case("0x")
+                {
+                    layout_role_sentinel(name, index, &value[4..])
+                } else {
+                    None
+                };
+                match sentinel {
+                    Some(sentinel) => {
+                        out.push_str(&value[..4]);
+                        out.push_str(sentinel);
+                    }
+                    None => out.push_str(value),
+                }
+                block = &block[value_start + vend_rel..];
+                index += 1;
+            }
+            out.push_str(block);
+            rest = &rest[block_end..];
+        } else {
+            // Scalar: value="0xAARRGGBB" inside this prop tag.
+            let tag_end = rest[idx..].find('>').map(|i| idx + i).unwrap_or(rest.len());
+            let tag = &rest[idx..tag_end];
+            let replaced = tag.find("value=\"0x").and_then(|v| {
+                let start = v + "value=\"".len();
+                let value = tag.get(start..start + 10)?;
+                if !value[..2].eq_ignore_ascii_case("0x")
+                    || !value[2..].chars().all(|c| c.is_ascii_hexdigit())
+                {
+                    return None;
+                }
+                let sentinel = layout_role_sentinel(name, 0, &value[4..])?;
+                Some(format!(
+                    "{}{}{}{}",
+                    &tag[..start],
+                    &value[..4],
+                    sentinel,
+                    &tag[start + 10..]
+                ))
+            });
+            match replaced {
+                Some(new_tag) => {
+                    out.push_str(&rest[..idx]);
+                    out.push_str(&new_tag);
+                }
+                None => out.push_str(&rest[..tag_end]),
+            }
+            rest = &rest[tag_end..];
+        }
     }
     out
 }
@@ -664,7 +907,7 @@ pub fn apply_replacements_original_aware(
     // Case-insensitive marker search without lowercasing a copy of
     // the whole (often multi-megabyte) file.
     let protected = if is_layout {
-        protect_layout_hover_white(text)
+        protect_layout_roles(text)
     } else {
         protect_mood_meter_base(text)
     };
@@ -680,8 +923,14 @@ pub fn apply_replacements_original_aware(
     };
     let restore = |out: String| {
         out.replace(MOOD_METER_BASE_WHITE, "#ffffff")
-            .replace(LAYOUT_HOVER_STATE, &chosen_rgb("0x??7fad2d"))
-            .replace(LAYOUT_HOVER_CAPTION, &chosen_rgb("0x??141414"))
+            .replace(LAYOUT_ROLE_MAIN_ACCENT, &chosen_rgb("0x??7fad2d"))
+            .replace(LAYOUT_ROLE_LIGHT_ACCENT, &chosen_rgb("0x??9acd3f"))
+            .replace(LAYOUT_ROLE_PIE, &chosen_rgb("0x??141414"))
+            .replace(LAYOUT_ROLE_MAIN_FONT, &chosen_rgb("0x??ebebeb"))
+            .replace(LAYOUT_ROLE_HUD_DARK, &chosen_rgb("0x??444444"))
+            .replace(LAYOUT_ROLE_HUD_LIGHT, &chosen_rgb("0x??171717"))
+            .replace(LAYOUT_ROLE_HUD_BG2, &chosen_rgb("0x??222222"))
+            .replace(LAYOUT_ROLE_HUD_BG1, &chosen_rgb("0x??111111"))
     };
     let contains_ci = |needle: &[u8]| {
         text.as_bytes()
@@ -900,6 +1149,88 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn layout_all_state_roles_light_colourful_and_rose() {
+        // Every Green Dark state role maps in Light and Colourful
+        // exactly as in Dark; only Main Text Color (and opacity,
+        // which layouts do not carry) differs. No hover, pressed,
+        // disabled or selected property may stay #ffffff.
+        let layout = concat!(
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xffcac9c9</value>",
+            "<value>0xffebebeb</value><value>0xffebebeb</value>",
+            "<value>0xff141414</value><value>0xffffffff</value>",
+            "<value>0xffe5ffff</value><value>0xff545354</value></prop>",
+            "<prop name=\"CaptionColors\" count=\"8\">",
+            "<value>0xffffffff</value><value>0xff545354</value>",
+            "<value>0xffd8e9fc</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xff7fad2d</value><value>0xffffffff</value></prop>",
+            "<prop name=\"Colors\" count=\"6\">",
+            "<value>0xffebebeb</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xff141414</value><value>0xffffffff</value></prop>",
+            "<prop name=\"Text Colors\" count=\"8\">",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffebebeb</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xff7fad2d</value>",
+            "<value>0xff00ff00</value><value>0xff000000</value></prop>",
+            "<prop name=\"GlowColor\" value=\"0x32ffffff\" />",
+            "<prop name=\"HighlightColor\" value=\"0xffffffff\" />",
+            "<prop name=\"SelectionColor\" value=\"0xffffffff\" />",
+            "<prop name=\"DisabledColor\" value=\"0xffcac9c9\" />",
+            "<prop name=\"FillColor\" value=\"0xffffffff\" />",
+            "<prop name=\"TextColor\" value=\"0xffffffff\" />",
+            "<prop name=\"MainColor\" value=\"0xffffffff\" />",
+            "<prop name=\"SecondaryColor\" value=\"0xffffffff\" />",
+            "<prop name=\"ShadeColor\" value=\"0xffffffff\" />"
+        );
+        for preset in ["Light", "Colourful"] {
+            let colours = colours_for(preset);
+            let replacements = replacements_layout(preset, &colours);
+            let out = apply_replacements_original_aware(layout, &replacements, true);
+            // Remaining white is only ShadeColor no-tint, plus in
+            // Light the HUD Accent Light role itself, whose Light
+            // preset value is #ffffff by palette design (Colors
+            // background and FillColor, neither is a hover colour).
+            let expected_white = if preset == "Light" { 3 } else { 1 };
+            assert_eq!(
+                out.matches("0xffffffff").count(),
+                expected_white,
+                "{preset}: {out}"
+            );
+            let main = colours["Main Accent"].replace('#', "0xff");
+            let light = colours["Light Accent"].replace('#', "0xff");
+            assert!(out.contains(&main), "{preset}: {out}");
+            assert!(out.contains(&light), "{preset}: {out}");
+            assert!(out.contains("0xff545354"), "{preset}: {out}");
+            assert!(out.contains("0x32"), "{preset}: {out}");
+        }
+        // Rose on the Colourful base: hover follows Rose Main Accent
+        // #f28bab, pressed/selected Rose Light Accent #ffc2d4, and
+        // hover text Rose Main Font #5a3542.
+        let mut rose = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#5a3542"),
+            ("Main Accent", "#f28bab"),
+            ("Light Accent", "#ffc2d4"),
+            ("HUD Accent Dark", "#ffa7c3"),
+            ("HUD Accent Light", "#ffffff"),
+            ("HUD Background 2", "#ffe0e9"),
+        ] {
+            rose.insert(key.to_string(), value.to_string());
+        }
+        let replacements = replacements_layout("Colourful", &rose);
+        let out = apply_replacements_original_aware(layout, &replacements, true);
+        assert!(out.contains("0xfff28bab"), "{out}");
+        assert!(out.contains("0xffffc2d4"), "{out}");
+        assert!(out.contains("0xff5a3542"), "{out}");
+        // ShadeColor no-tint plus Rose HUD Accent Light #ffffff
+        // (Colors background and FillColor).
+        assert_eq!(out.matches("0xffffffff").count(), 3, "{out}");
+    }
+
     #[test]
     fn single_pass_no_cascade() {
         // Main Accent chosen as #ebebeb must not be reconverted to Main Font.
@@ -1068,15 +1399,16 @@ mod tests {
         );
         let out = apply_replacements_original_aware(layout, &replacements, true);
         assert_eq!(out.matches("0xffd4b6ff").count(), 2, "{out}");
-        assert_eq!(out.matches("0xff545354").count(), 2, "{out}");
-        // Remaining whites: StateColors 0/3/4/7, CaptionColors 3,
-        // and the generic ShadeColor no-tint.
-        assert_eq!(out.matches("0xffffffff").count(), 6, "{out}");
+        assert_eq!(out.matches("0xff545354").count(), 3, "{out}");
+        // Remaining whites: StateColors 0/3/4/7 (no-tint over the
+        // drawable) and the generic ShadeColor no-tint. Caption
+        // disabled/pressed white now follows its state role too.
+        assert_eq!(out.matches("0xffffffff").count(), 5, "{out}");
         // Dark: caption hover white becomes the pie inverse, and the
         // 15%-alpha caption state follows Main Font at full alpha.
         let replacements = replacements_layout("Dark", &colours_for("Dark"));
         let out = apply_replacements_original_aware(layout, &replacements, true);
-        assert_eq!(out.matches("0xff141414").count(), 2, "{out}");
+        assert_eq!(out.matches("0xff141414").count(), 3, "{out}");
         assert_eq!(
             apply_replacements("0x26444444 0x260a244d 0xb3444444", &replacements),
             "0xffebebeb 0xffebebeb 0xb3444444"
