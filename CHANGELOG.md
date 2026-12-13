@@ -2,7 +2,7 @@
 
 ## v2.0.0
 
-Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was removed.
+Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was removed, except the MISC colour control, which was removed at the end of the v2.0.0 work once its Base UI elements were restored to their original colour (see below).
 
 ### Application
 
@@ -18,14 +18,17 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Unused PNG files were removed from the Base UI.
 - Opacity values in the corrected SVGs were normalized to the values the tool recognizes (0.75, 0.8 and 0.801), so the Opacity control works on them.
 - The main background panels of the HUDSimDisplay, Blueprint and Buy atlases now carry the recognized `opacity:0.75` value, so the Opacity control affects them like the other HUD panels. At the Dark preset opacity of `1` they look exactly as before.
-- Background Light and Background Dark are now distinguishable in the Base UI (`#353535` and `#333333`), and MISC has its own exclusive source colour (`#5c5c5c`), so each control changes only its own elements.
+- Background Light and Background Dark are now distinguishable in the Base UI (`#353535` and `#333333`), so each control changes only its own elements. MISC was initially given its own exclusive source colour (`#5c5c5c`) for the same reason, but that differentiation was later undone (see below).
 - The preview (`UI_Preview.svg`) was updated to match the corrected Base UI.
-- The HUDSimDisplay, Buy and Build atlases now use the cowplantcartel versions with the repositioned puck icons (with normalized opacity values), and the loading screen files (Startup and In-Game) now use the original cowplantcartel versions. `ATLAS_GameEntryMainMenu_00` keeps the corrected version.
+- The HUDSimDisplay, Buy and Build atlases now use the cowplantcartel versions with the repositioned puck icons (with normalized opacity values).
+- Only the loading-bar files (AppLoading, Game, New Game and Travel loading screens) use the original cowplantcartel versions; the other loading screen files keep the corrected versions, including `ATLAS_GameEntryMainMenu_00`. The loading-bar layouts were recoded to the Loading Bar placeholder, so the Loading Bar colour control drives those bars again.
 - Borders that used the MISC source colour (`#5c5c5c`) around a `#171717` interior were standardized to `#171717` in 58 SVGs, so those borders now match their interior instead of following the MISC control. Other MISC elements are unchanged.
 - In the Create A Sim SVGs, the remaining MISC-coloured (`#5c5c5c`) borders now match their element's fill colour (`#111111` or `#ebebeb`); borders with no fill were set to `#111111`. Borders around a `#5c5c5c` fill already matched and are unchanged.
 - In the HUD - Buy Mode SVGs, MISC-coloured (`#5c5c5c`) borders now match their element's fill colour, borders with no fill were set to `#111111`, and standalone MISC fills were set to `#111111`.
+- MISC borders (`#5c5c5c`) around `#111111` interiors elsewhere in the Base UI also match their fill (`#111111`).
 - All remaining MISC source colour (`#5c5c5c`) elements in the Base UI were restored to `#111111`, their original colour in David_Mtv/VeigaSims' SVGs. This undoes the MISC differentiation: those elements now share the HUD Background 1 source colour and no longer follow the MISC control.
 - Borders in the Main Accent source colour (`#7fad2d`) around a Light Accent (`#9acd3f`) fill now match their fill (`#9acd3f`) in 40 SVGs, so those borders follow the Light Accent control instead of the Main Accent one. Check box elements were left unchanged.
+- The Blueprint atlas (`ATLAS_Blueprint_00`) was updated to David_Mtv/VeigaSims' latest version.
 
 ### Colours and palette
 
@@ -36,6 +39,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Layout colours with an alpha byte other than `ff` are now recoloured too, preserving the original alpha.
 - Residual original colours are still recognized where original or Patches files remain (for example `#fafafa`/`#fde7f0` as Background Light and `#e6e6e6` as HUD Background 1).
 - Intentional colours are left alone, such as the mood meter green `#00aa00` and the chroma key `#00ff00`.
+- The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
 
 ### Loading Bar
 
@@ -52,7 +56,6 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Export now records the preset (`Preset: Light`, `Colourful` or `Dark`).
 - When the file has no valid `Preset:` line, the preset is detected from the colours themselves. David_Mtv/VeigaSims' palette is detected as Dark.
 - Unknown keys are ignored, missing fields keep their current values, and invalid values are skipped and reported. Imported colours are never overwritten by the detected preset.
-- The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
 
 ### Package generation
 
@@ -62,18 +65,20 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
   - Layout colours from the corrected Base UI (greens and greys) are now recognized; before, only the original pink layout sources were in the map, so layouts kept their green.
   - Constant-colour `feColorMatrix` filters, which store the colour as decimal numbers over the fill, are now rewritten to the chosen colour.
   - Exact palette pixels inside embedded raster images are now recoloured. Anti-aliased edge pixels, which are near but not exact palette colours, remain, the same as with vector art.
-- Fixed white/light-grey leftovers in Dark generation from the few Base UI files that are still the original Cowplant versions (for example `ATLAS_CASCompositor_00` and `ATLAS_GameEntryMainMenu_00`): in those original files only, the light HUD sources `#ffffff`, `#f9f9f9`, `#b3b3b3` and `#ececec` now recolour to the chosen HUD colours. Intentional white in the corrected Base UI files is untouched.
+- Fixed white/light-grey leftovers in Dark generation from Base UI files that are still original Cowplant versions (mainly in Patches): in those original-detected files only, the light HUD sources `#ffffff`, `#f9f9f9`, `#b3b3b3` and `#ececec` now recolour to the chosen HUD colours. Intentional white in the corrected Base UI files is untouched.
 - Fixed an opacity bug where `opacity:0.801` could be turned into a value above 1.
 - Fixed language logos only generating for 10 languages. The 260 English replacement `.png` files removed from the Base UI were the filename/size list for the other 14 languages; that list now ships as `English Replacements.txt` and is read instead, so all 24 language logo packages generate again (410 logos). The uppercase SP4 logo filenames (for example `logo_large_sp4_CS_CZ`) are now also included in their language package.
 
 - The exported UI package now includes the VeigaSims Runtime Palette script, so trait text, lifetime wishes and weekday initials follow the chosen palette in game. It detects the UI colours at runtime, so it works with any preset or custom colours.
+- Generation is faster: recolouring, Inkscape PNG exports (now including the compatibility patches, which exported one file at a time), resource reading and RefPack compression run in parallel with the largest files first, and the colour replacement pass no longer copies every file several times. PNG exports of unchanged recoloured SVGs are reused from a `.cloud-ui-export-cache` folder beside the tool, so regenerating with the same colours skips Inkscape for those files; deleting that folder only makes the next generation export everything again.
 - Creating a UI whose name already exists in Creations now asks whether to replace the existing files before generating. Cancelling keeps the existing UI untouched.
+- Generation reports progress per step, retries missing PNG exports, writes a `console_log.txt`, and opens the Creations folder when finished. The Inkscape path is detected automatically and can be browsed for manually.
 
 ### Interface
 
 - New interface with maximum WinUI 3 fidelity, matching the other Veiga's S3CC tools: Segoe UI Variable typography, Fluent control sizes, corner radii, strokes, hover/pressed/disabled states, focus underline on text boxes, custom checkboxes, sliders, segmented preset control, flyouts and content dialogs.
 - Custom title bar in the exact theme accent colour in both light and dark mode, with the plumbob icon, the tool name and version, and minimize, maximize/restore and close buttons. It is never white or black.
-- Eight Cowplant Cartel themes: Cloud UI Pink, Blue, Green and Purple, each in Light and Dark, grouped in the theme flyout under Light and Dark headings. The accents are flat, with no gradient, and identical in both modes: pink `#ffaacc`, blue `#aaccff`, green `#afe9af`, purple `#d4b6ff`.
+- Eight Cowplant Cartel themes: Cloud UI Pink, Blue, Green and Purple, each in Light and Dark, grouped in the theme flyout under Light and Dark headings. The accents are flat, with no gradient, and identical in both modes: pink `#ffaacc`, blue `#aaccff`, green `#afe9af`, purple `#d4b6ff`. The chosen theme is remembered between runs; by default the tool follows the system light/dark setting with Cloud UI Pink.
 - Light themes use background `#f2f2f2` and boxes `#f9f9f9`; dark themes use background `#1a1a1a` and boxes `#2b2b2b`. The theme and Credits buttons use the box colour.
 - The theme button is a palette icon instead of the word "Theme", aligned flush with the right edge of the preview image, next to Credits.
 - Section titles sit fully inside their boxes, with a continuous outline.
@@ -82,10 +87,10 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Scrollbars have no track background, only the bar and arrows, in the theme accent colour. A dashed divider in the scrollbar colour separates the controls from the preview. The Credits popup scrollbar follows the same design.
 - Custom colour picker replacing the native one: saturation/value area, hue slider, hex field and current colour preview. It opens below the row for the top colours, above for the bottom colours and beside the sidebar for the middle ones, always inside the window.
 - Opacity has both a slider and a typed numeric input, kept in sync.
-- The preview loads automatically and updates live on every colour change. The "Show Preview" button and the emojis were removed.
+- The preview uses the real `UI_Preview.svg`, loads automatically and updates live on every colour change. The "Show Preview" button and the emojis were removed.
 - Exporting a package now shows a progress popup with the progress bar and status; it shows the final message or the error and can be closed when finished.
 - New Credits button and popup, formatted by contribution: tool and UI, package generation, loading screen, patches, testing and special thanks. The popup opens scrolled to the top.
-- Credits updates: David_Mtv/VeigaSims credited for the colour and template corrections, interface and engineering improvements, and for the Runtime Palette script, which changes at runtime the colours `.layout` files cannot (trait text, lifetime wishes and weekday initials). Eli (Pode me Chamar de Eli) credited for suggesting the palette import feature.
+- Credits updates: David_Mtv/VeigaSims credited for the colour and template corrections, interface and engineering improvements, and for the Runtime Palette script, which changes at runtime the colours `.layout` files cannot (trait text, lifetime wishes and weekday initials). Eli (Pode me Chamar de Eli) credited for suggesting the palette import feature. p182 is credited for the package-generation script, and s3pe / s3pi for the RefPack compression algorithm used by the built-in compressor.
 
 ### File updates
 
@@ -94,10 +99,6 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
 - The update check ignores Windows (CRLF) versus Unix (LF) line-ending differences in text files, so a fresh install no longer offers to download the whole Base UI when nothing has actually changed.
 
-- The loading-bar layouts taken from cowplantcartel were recoded to the Loading Bar placeholder, so the Loading Bar colour control drives the AppLoading, launcher, Game, New Game and Travel bars again.
-- The puck atlases (HUDSimDisplay, Buy and Build) and the loading-bar files (AppLoading, Game, New Game and Travel loading screens) now use the cowplantcartel versions. The corrected `ATLAS_GameEntryMainMenu_00` was kept.
-
-- MISC borders (`#5c5c5c`) around `#111111` interiors now match their fill (`#111111`), like the standardized dark-interior borders.
 
 ### Known notes
 
