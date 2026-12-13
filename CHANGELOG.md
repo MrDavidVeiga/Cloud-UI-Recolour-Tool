@@ -24,6 +24,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Borders that used the MISC source colour (`#5c5c5c`) around a `#171717` interior were standardized to `#171717` in 58 SVGs, so those borders now match their interior instead of following the MISC control. Other MISC elements are unchanged.
 - In the Create A Sim SVGs, the remaining MISC-coloured (`#5c5c5c`) borders now match their element's fill colour (`#111111` or `#ebebeb`); borders with no fill were set to `#111111`. Borders around a `#5c5c5c` fill already matched and are unchanged.
 - In the HUD - Buy Mode SVGs, MISC-coloured (`#5c5c5c`) borders now match their element's fill colour, borders with no fill were set to `#111111`, and standalone MISC fills were set to `#111111`.
+- All remaining MISC source colour (`#5c5c5c`) elements in the Base UI were restored to `#111111`, their original colour in David_Mtv/VeigaSims' SVGs. This undoes the MISC differentiation: those elements now share the HUD Background 1 source colour and no longer follow the MISC control.
 
 ### Colours and palette
 
