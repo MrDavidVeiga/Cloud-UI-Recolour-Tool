@@ -63,17 +63,17 @@ const GALLERY_PRESETS = [
     "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
     "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
     "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
-    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#d98aa3", "Loading Bar": "#f28bab" } },
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab" } },
   { name: "Sunset", base: "Colourful", opacity: "0.80", colours: {
     "Main Font": "#5c3320", "Darkest Accent": "#b34a12", "Dark Accent": "#e06a1f",
     "Main Accent": "#f59a3c", "Light Accent": "#ffc46b", "Background Light": "#ffe3ba",
     "Background Dark": "#ffd29a", "HUD Background 1": "#ffb877", "HUD Background 2": "#ffcf9e",
-    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#e08a4c", "Loading Bar": "#f59a3c" } },
+    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#ff8f4d", "Loading Bar": "#f59a3c" } },
   { name: "Forest", base: "Colourful", opacity: "1", colours: {
     "Main Font": "#e8f5e9", "Darkest Accent": "#123d2a", "Dark Accent": "#1d5c3d",
     "Main Accent": "#2e8b57", "Light Accent": "#66c48a", "Background Light": "#1c3328",
     "Background Dark": "#15291f", "HUD Background 1": "#0d1f16", "HUD Background 2": "#1e3a2c",
-    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#4a7a5f", "Loading Bar": "#2e8b57" } },
+    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#57a773", "Loading Bar": "#2e8b57" } },
   { name: "Lavender", base: "Colourful", opacity: "0.75", colours: {
     "Main Font": "#463a5e", "Darkest Accent": "#6d4fa1", "Dark Accent": "#8f6fc4",
     "Main Accent": "#b79ce0", "Light Accent": "#d9c8f5", "Background Light": "#ece4fa",

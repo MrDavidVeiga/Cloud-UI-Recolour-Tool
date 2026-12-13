@@ -52,6 +52,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
 
 - Ready-made palette gallery under the presets: Ocean, Rose, Sunset, Forest, Lavender and Mono, each with colour swatches. Ocean, Rose, Sunset, Forest and Lavender sit on the Colourful base and Mono on the Dark base, so the preset logic and the exported `Colour_Selections.txt` keep working as before; all colours remain editable afterwards.
+- Gallery hover highlight colours (HUD Accent Dark) made brighter and more vivid so the hover stands out: Rose `#d98aa3` → `#ffa7c3`, Sunset `#e08a4c` → `#ff8f4d` and Forest `#4a7a5f` → `#57a773`. Lavender keeps `#a68fc9`, which already contrasts well against its light backgrounds.
 
 ### Loading Bar
 
