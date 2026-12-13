@@ -196,6 +196,12 @@ pub fn replacements_layout(
         rep("0x??171717", &layout_value("HUD Accent Light")),
         rep("0x??181818", &layout_value("HUD Accent Light")),
         rep("0x??191919", &layout_value("HUD Accent Light")),
+        // Button caption state colour at 15% alpha (Options/Set Hours
+        // radio labels, e.g. Set Lunar Phase): preserving the alpha
+        // made the hover label nearly invisible on light palettes
+        // such as Rose, so this state follows Main Font at full alpha.
+        rep("0x26444444", &font_main.replace('#', "0xff")),
+        rep("0x260a244d", &font_main.replace('#', "0xff")),
         rep("0x??444444", &layout_value("HUD Accent Dark")),
         rep("0x??cccccc", &layout_value("HUD Background 1")), // table alternate row
         rep("0x??5c5c5c", &layout_value("HUD Background 1")), // former MISC source
@@ -854,6 +860,19 @@ mod tests {
         assert_eq!(apply_replacements("#141414 #00e5ff", &svg), "#141414 #7fad2d");
         let svg = replacements_svg("Light", &colours);
         assert_eq!(apply_replacements("#141414", &svg), "#545354");
+    }
+    #[test]
+    fn layout_caption_state_colour_full_alpha() {
+        // 15%-alpha caption state (Set Lunar Phase radio label) must
+        // not stay faint on light palettes: Main Font at full alpha,
+        // while other 444444 alphas keep theirs.
+        let mut colours = colours_for("Light");
+        colours.insert("Main Font".to_string(), "#5a3542".to_string());
+        let replacements = replacements_layout("Light", &colours);
+        assert_eq!(
+            apply_replacements("0x26444444 0x260a244d 0xb3444444", &replacements),
+            "0xff5a3542 0xff5a3542 0xb3b3b3b3"
+        );
     }
     #[test]
     fn misc_control_removed() {

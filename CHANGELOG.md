@@ -42,6 +42,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - `#ebebeb` in SVGs is recognized as the Main Font source, so it becomes `#545354` in the Light and Colourful presets and follows a custom Main Font.
 - The pie-menu highlighted colour `#141414` follows the same logic everywhere (atlases, layouts and preview): it is the inverse of the Main Font (`#ebebeb`) in the Dark preset, and the Main Font itself in Light and Colourful.
 - Layout colours with an alpha byte other than `ff` are now recoloured too, preserving the original alpha.
+- The button caption state colour at 15% alpha in the Options and Set Hours dialogs (for example the Set Lunar Phase radio label) now follows Main Font at full alpha instead of keeping its faint alpha, which made the hover label nearly invisible on light palettes such as Rose.
 - Residual original colours are still recognized where original or Patches files remain (for example `#fafafa`/`#fde7f0` as Background Light and `#e6e6e6` as HUD Background 1).
 - Intentional colours are left alone, such as the mood meter green `#00aa00` and the chroma key `#00ff00`.
 - The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
