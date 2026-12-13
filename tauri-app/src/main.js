@@ -189,13 +189,6 @@ function generateShades(inputHex) {
   return [toHex(...light), inputHex, toHex(...dark), toHex(...darkest)];
 }
 
-function lightenHex50(hex) {
-  const [r, g, b] = parseHex(hex);
-  let [h, l, s] = rgbToHls(r, g, b);
-  l = Math.min(l + (1 - l) * 0.5, 1);
-  return toHex(...hlsToRgb(h, l, s));
-}
-
 // Update detailed shades from the main accent (ported from gui.py update_shades)
 function updateShades(hexCode, preset) {
   if (!/^#[0-9a-fA-F]{6}$/.test(hexCode)) return;
@@ -204,16 +197,13 @@ function updateShades(hexCode, preset) {
   labels.forEach((label, i) => setColour(label, shades[i], false));
   setColour("Loading Bar", shades[1], false);
 
-  if (preset !== "Dark") {
-    setColour("Background Dark", shades[1], false);
-    setColour("Background Light", shades[0], false);
-  }
-  if (preset === "Colourful") {
-    setColour("HUD Background 1", shades[0], false);
-    setColour("HUD Background 2", shades[0], false);
-    setColour("HUD Accent Light", lightenHex50(shades[0]), false);
-    setColour("HUD Accent Dark", shades[2], false);
-  }
+  // Light and Colourful map exactly like Dark, role by role (the
+  // PrismUI Green Dark roles); only the Main Font differs, and each
+  // preset keeps its own opacity. Changing the Main Accent therefore
+  // only regenerates the accent shades and the Loading Bar in every
+  // preset: Background and HUD roles keep the values chosen for the
+  // preset or palette instead of being overwritten per preset.
+  void preset;
   schedulePreview();
 }
 

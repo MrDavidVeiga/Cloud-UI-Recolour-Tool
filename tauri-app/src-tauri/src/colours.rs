@@ -773,6 +773,37 @@ mod tests {
     }
 
     #[test]
+    fn presets_map_like_dark_except_main_font() {
+        // Same chosen colours in every preset: role sources recolour
+        // identically; only Main Font (#ebebeb source) and the pie
+        // highlight (#141414) differ, and preset opacities are kept.
+        let defaults = default_colours();
+        assert_eq!(defaults["Opacity"]["Light"], "0.75");
+        assert_eq!(defaults["Opacity"]["Colourful"], "0.80");
+        assert_eq!(defaults["Opacity"]["Dark"], "1");
+        assert_eq!(defaults["Main Font"]["Light"], "#545354");
+        assert_eq!(defaults["Main Font"]["Colourful"], "#545354");
+        assert_eq!(defaults["Main Font"]["Dark"], "#ebebeb");
+        let colours = colours_for("Dark");
+        let sample = "#435c17 #618422 #7fad2d #9acd3f #353535 #333333 #111111 #222222 #171717 #444444";
+        let dark = apply_replacements(sample, &replacements_svg("Dark", &colours));
+        for preset in ["Light", "Colourful"] {
+            assert_eq!(
+                apply_replacements(sample, &replacements_svg(preset, &colours)),
+                dark
+            );
+            assert_eq!(
+                apply_replacements("#ebebeb #141414", &replacements_svg(preset, &colours)),
+                "#ebebeb #ebebeb"
+            );
+        }
+        assert_eq!(
+            apply_replacements("#ebebeb #141414", &replacements_svg("Dark", &colours)),
+            "#ebebeb #141414"
+        );
+    }
+
+    #[test]
     fn opacity_0801_boundary() {
         let mut colours = colours_for("Light");
         colours.insert("Opacity".to_string(), "0.85".to_string());
