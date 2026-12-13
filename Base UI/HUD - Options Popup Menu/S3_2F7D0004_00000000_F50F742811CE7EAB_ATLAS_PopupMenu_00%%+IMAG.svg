@@ -67,7 +67,7 @@
      style="display:inline">
     <path
        id="rect1"
-       style="opacity:0.8;fill:#111111;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:1.01632;fill-opacity:1;stroke-opacity:1"
+       style="opacity:0.8;fill:#111111;fill-rule:evenodd;stroke:#111111;stroke-width:1.01632;fill-opacity:1;stroke-opacity:1"
        d="M 5.406113,0.5 C 2.6925738,0.49983228 0.49956821,2.6808466 0.5,5.38 L 0.508159,56.382137 H 29.099991 V 42.513328 c 0,-3.899887 2.674092,-7.109328 6.568009,-7.109328 h 96.767 a 5,5 135 0 0 5,-5 V 5.5081607 a 5.0003091,5.0003091 45.001771 0 0 -5,-5.00030903 z"
        sodipodi:nodetypes="ssccssccs"
        inkscape:path-effect="#path-effect1"

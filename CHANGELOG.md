@@ -92,6 +92,8 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - The loading-bar layouts taken from cowplantcartel were recoded to the Loading Bar placeholder, so the Loading Bar colour control drives the AppLoading, launcher, Game, New Game and Travel bars again.
 - The puck atlases (HUDSimDisplay, Buy and Build) and the loading-bar files (AppLoading, Game, New Game and Travel loading screens) now use the cowplantcartel versions. The corrected `ATLAS_GameEntryMainMenu_00` was kept.
 
+- MISC borders (`#5c5c5c`) around `#111111` interiors now match their fill (`#111111`), like the standardized dark-interior borders.
+
 ### Known notes
 
 - The two large SVGs (`ATLAS_GameEntryMainMenu_00` and `ATLAS_CASCompositor_00`) are now David_Mtv/VeigaSims' corrected versions in the Base UI, like the rest of the set.
