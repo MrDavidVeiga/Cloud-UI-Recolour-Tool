@@ -244,6 +244,10 @@ function previewReplacements() {
     ["rgb(34,34,34)", hexToRgbString(c["HUD Background 2"])],
     ["#171717", c["HUD Accent Light"]],
     ["rgb(23,23,23)", hexToRgbString(c["HUD Accent Light"])],
+    ["#181818", c["HUD Accent Light"]],
+    ["rgb(24,24,24)", hexToRgbString(c["HUD Accent Light"])],
+    ["#191919", c["HUD Accent Light"]],
+    ["rgb(25,25,25)", hexToRgbString(c["HUD Accent Light"])],
     ["#444444", c["HUD Accent Dark"]],
     ["rgb(68,68,68)", hexToRgbString(c["HUD Accent Dark"])],
     // Former MISC sources follow HUD Background 1, the colour the

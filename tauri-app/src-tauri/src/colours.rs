@@ -114,6 +114,12 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("rgb(34,34,34)", &hex_to_rgb_string(&get("HUD Background 2"))),
         rep("#171717", &get("HUD Accent Light")),
         rep("rgb(23,23,23)", &hex_to_rgb_string(&get("HUD Accent Light"))),
+        // Near-identical variants in a few atlases (e.g. the dotted
+        // grip in HUDRelationshipsPanel) follow the same control.
+        rep("#181818", &get("HUD Accent Light")),
+        rep("rgb(24,24,24)", &hex_to_rgb_string(&get("HUD Accent Light"))),
+        rep("#191919", &get("HUD Accent Light")),
+        rep("rgb(25,25,25)", &hex_to_rgb_string(&get("HUD Accent Light"))),
         rep("#444444", &get("HUD Accent Dark")), // static buttons
         rep("rgb(68,68,68)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("#5c5c5c", &get("HUD Background 1")), // former MISC source
@@ -188,6 +194,8 @@ pub fn replacements_layout(
         rep("0x??111111", &layout_value("HUD Background 1")),
         rep("0x??222222", &layout_value("HUD Background 2")),
         rep("0x??171717", &layout_value("HUD Accent Light")),
+        rep("0x??181818", &layout_value("HUD Accent Light")),
+        rep("0x??191919", &layout_value("HUD Accent Light")),
         rep("0x??444444", &layout_value("HUD Accent Dark")),
         rep("0x??cccccc", &layout_value("HUD Background 1")), // table alternate row
         rep("0x??5c5c5c", &layout_value("HUD Background 1")), // former MISC source

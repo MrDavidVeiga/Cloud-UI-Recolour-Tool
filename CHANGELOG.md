@@ -32,6 +32,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - All remaining MISC source colour (`#5c5c5c`) elements in the Base UI were restored to `#111111`, their original colour in David_Mtv/VeigaSims' SVGs. This undoes the MISC differentiation: those elements now share the HUD Background 1 source colour and no longer follow the MISC control.
 - Borders in the Main Accent source colour (`#7fad2d`) around a Light Accent (`#9acd3f`) fill now match their fill (`#9acd3f`) in 40 SVGs, so those borders follow the Light Accent control instead of the Main Accent one. Check box elements were left unchanged.
 - The Blueprint atlas (`ATLAS_Blueprint_00`) was updated to David_Mtv/VeigaSims' latest version.
+- The dotted grip circles in `ATLAS_HUDRelationshipsPanel_00` that used near-identical `#181818`/`#191919` instead of the HUD Accent Light source `#171717` were normalized to `#171717`, and the colour map (SVG, layout and preview) now also recognizes `#181818`/`#191919` as HUD Accent Light, so all the dots recolour together instead of a few staying dark in the Light and Colourful presets.
 
 ### Colours and palette
 
