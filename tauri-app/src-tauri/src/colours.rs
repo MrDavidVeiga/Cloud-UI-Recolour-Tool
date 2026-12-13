@@ -196,12 +196,6 @@ pub fn replacements_layout(
         rep("0x??171717", &layout_value("HUD Accent Light")),
         rep("0x??181818", &layout_value("HUD Accent Light")),
         rep("0x??191919", &layout_value("HUD Accent Light")),
-        // Button caption state colour at 15% alpha (Options/Set Hours
-        // radio labels, e.g. Set Lunar Phase): preserving the alpha
-        // made the hover label nearly invisible on light palettes
-        // such as Rose, so this state follows Main Font at full alpha.
-        rep("0x26444444", &font_main.replace('#', "0xff")),
-        rep("0x260a244d", &font_main.replace('#', "0xff")),
         rep("0x??444444", &layout_value("HUD Accent Dark")),
         rep("0x??cccccc", &layout_value("HUD Background 1")), // table alternate row
         rep("0x??5c5c5c", &layout_value("HUD Background 1")), // former MISC source
@@ -533,6 +527,50 @@ pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+
+const MOOD_METER_BASE_WHITE: &str = "\u{E000}mood-meter-base-white\u{E001}";
+
+/// The Mood Meter Base (`rect2` / `rect2-8`) must stay white and
+/// never recolour, in David's Base UI and in the original copies
+/// inside Patches alike. Protect its group from the replacement
+/// pass (its former sources were #ebebeb in David's file and
+/// #ffaacc in the patches, and #ffffff itself recolours in
+/// original-detected files), then restore it as #ffffff.
+fn protect_mood_meter_base(text: &str) -> String {
+    let Some(label) = text.find("inkscape:label=\"Mood Meter Base\"") else {
+        return text.to_string();
+    };
+    let Some(start) = text[..label].rfind("<g") else {
+        return text.to_string();
+    };
+    let Some(end) = text[label..].find("</g>").map(|i| label + i + 4) else {
+        return text.to_string();
+    };
+    let mut segment = text[start..end].to_string();
+    for source in [
+        "#ffaacc",
+        "#ebebeb",
+        "#ffffff",
+        "rgb(255,170,204)",
+        "rgb(235,235,235)",
+        "rgb(255,255,255)",
+    ] {
+        // Case-insensitive literal replacement within the group.
+        let lower = segment.to_ascii_lowercase();
+        let mut out = String::with_capacity(segment.len());
+        let mut from = 0;
+        while let Some(i) = lower[from..].find(source) {
+            let i = from + i;
+            out.push_str(&segment[from..i]);
+            out.push_str(MOOD_METER_BASE_WHITE);
+            from = i + source.len();
+        }
+        out.push_str(&segment[from..]);
+        segment = out;
+    }
+    format!("{}{}{}", &text[..start], segment, &text[end..])
+}
+
 /// A few Base UI files are still the original Cowplant versions
 /// (pink accent, light greys) instead of David's recoloured ones:
 /// the two large atlases that could not be pushed yet
@@ -540,8 +578,9 @@ pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
 /// original copies inside Patches. Their HUD colours are the light
 /// sources #ffffff / #f9f9f9 / #b3b3b3, which the main map leaves
 /// alone because white and light grey are intentional art colours
-/// in David's files. Only in an original file (pink accent present,
-/// David's green absent) are those light sources recoloured too,
+/// in David's files. Only in an original file (pink accent or the
+/// cloud-ui-original-patch marker present, David's green absent)
+/// are those light sources recoloured too,
 /// to the same chosen colours as #171717 / #222222 / #444444.
 pub fn apply_replacements_original_aware(
     text: &str,
@@ -550,15 +589,25 @@ pub fn apply_replacements_original_aware(
 ) -> String {
     // Case-insensitive marker search without lowercasing a copy of
     // the whole (often multi-megabyte) file.
+    let protected;
+    let text = if is_layout {
+        text
+    } else {
+        protected = protect_mood_meter_base(text);
+        &protected
+    };
     let contains_ci = |needle: &[u8]| {
         text.as_bytes()
             .windows(needle.len())
             .any(|window| window.eq_ignore_ascii_case(needle))
     };
-    let original = (contains_ci(b"ffaacc") || contains_ci(b"ff80b2"))
+    let original = (contains_ci(b"ffaacc")
+        || contains_ci(b"ff80b2")
+        || contains_ci(b"cloud-ui-original-patch"))
         && !contains_ci(b"7fad2d");
     if !original {
-        return apply_replacements(text, replacements);
+        return apply_replacements(text, replacements)
+            .replace(MOOD_METER_BASE_WHITE, "#ffffff");
     }
     let chosen = |source: &str| {
         replacements
@@ -584,7 +633,7 @@ pub fn apply_replacements_original_aware(
         extended.push(rep("#808080", &chosen("#444444")));
         extended.push(rep("#ececec", &chosen("#444444")));
     }
-    apply_replacements(text, &extended)
+    apply_replacements(text, &extended).replace(MOOD_METER_BASE_WHITE, "#ffffff")
 }
 
 /// Read Colour_Selections.txt choices back. Lines are "Key: value";
@@ -848,6 +897,26 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn mood_meter_base_stays_white_everywhere() {
+        let replacements = replacements_svg("Dark", &colours_for("Dark"));
+        // Patch copy: marker keeps original detection (other whites
+        // recolour) while the Mood Meter Base stays #ffffff.
+        let patch = "<!-- cloud-ui-original-patch --><g inkscape:label=\"Mood Meter Base\" style=\"fill:#ffffff\"><rect id=\"rect2\" style=\"fill:#ffffff\"/><rect id=\"rect2-8\" style=\"fill:#ffffff\"/></g><rect style=\"fill:#ffffff\"/>";
+        let out = apply_replacements_original_aware(patch, &replacements, false);
+        assert_eq!(out.matches("#ffffff").count(), 3, "{out}");
+        assert!(out.contains("fill:#171717"), "{out}");
+        // Former pink source in the group also ends white, not accent.
+        let pink = patch.replace("#ffffff", "#ffaacc");
+        let out = apply_replacements_original_aware(&pink, &replacements, false);
+        assert_eq!(out.matches("#ffffff").count(), 3, "{out}");
+        // David's file: white base untouched, green still recolours.
+        let davids = "<g inkscape:label=\"Mood Meter Base\" style=\"fill:#ffffff\"><rect id=\"rect2\" style=\"fill:#ffffff\"/></g><rect style=\"fill:#7fad2d\"/>";
+        let out = apply_replacements_original_aware(davids, &replacements, false);
+        assert_eq!(out.matches("#ffffff").count(), 2, "{out}");
+    }
+
     #[test]
     fn layout_alpha_preserved_and_svg_pie() {
         let colours = colours_for("Light");
@@ -860,19 +929,6 @@ mod tests {
         assert_eq!(apply_replacements("#141414 #00e5ff", &svg), "#141414 #7fad2d");
         let svg = replacements_svg("Light", &colours);
         assert_eq!(apply_replacements("#141414", &svg), "#545354");
-    }
-    #[test]
-    fn layout_caption_state_colour_full_alpha() {
-        // 15%-alpha caption state (Set Lunar Phase radio label) must
-        // not stay faint on light palettes: Main Font at full alpha,
-        // while other 444444 alphas keep theirs.
-        let mut colours = colours_for("Light");
-        colours.insert("Main Font".to_string(), "#5a3542".to_string());
-        let replacements = replacements_layout("Light", &colours);
-        assert_eq!(
-            apply_replacements("0x26444444 0x260a244d 0xb3444444", &replacements),
-            "0xff5a3542 0xff5a3542 0xb3b3b3b3"
-        );
     }
     #[test]
     fn misc_control_removed() {
