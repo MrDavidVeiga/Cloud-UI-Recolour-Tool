@@ -1096,3 +1096,310 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 @media (max-width: 900px) {
   .preview-panel::before { display: none; }
 }
+
+/* ---------- WinUI 3 refinement pass ----------
+   Final layer over the Manager standard above. The Cowplant theme
+   colours stay exact and flat: acrylic is simulated only on flyouts,
+   dialogs and the colour picker by making the existing surface
+   translucent over a backdrop blur, never by tinting the window or
+   the accent title bar. Layout geometry (460px sidebar, equal
+   start/middle/end spacing, square no-scroll preview) is unchanged. */
+:root {
+  --winui-acrylic: color-mix(in srgb, var(--surface) 88%, transparent);
+  --winui-acrylic-stroke: color-mix(in srgb, var(--border) 72%, transparent);
+  --winui-card-highlight: rgba(255, 255, 255, 0.55);
+  --winui-card-shadow: rgba(0, 0, 0, 0.05);
+  --winui-text-disabled: color-mix(in srgb, var(--text) 38%, transparent);
+  --winui-hyperlink: color-mix(in srgb, var(--accent) 42%, var(--text));
+  --winui-hyperlink-hover: color-mix(in srgb, var(--accent) 62%, var(--text));
+  --winui-ease-out: cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+:root[data-theme$="-dark"] {
+  --winui-acrylic: color-mix(in srgb, var(--surface) 86%, transparent);
+  --winui-card-highlight: rgba(255, 255, 255, 0.05);
+  --winui-card-shadow: rgba(0, 0, 0, 0.22);
+}
+
+/* Layered cards/preview: same flat surface, WinUI-style edge light. */
+.card,
+.preview {
+  box-shadow:
+    inset 0 1px 0 var(--winui-card-highlight),
+    0 1px 2px var(--winui-card-shadow);
+}
+
+/* Buttons: stronger lower edge, pressed/disabled text states. */
+button {
+  box-shadow: inset 0 -1px 0 var(--winui-control-stroke-strong);
+}
+button:active:not(:disabled) {
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+}
+button.primary {
+  box-shadow: inset 0 -1px 0 var(--winui-accent-pressed);
+}
+button.primary:active:not(:disabled) { color: var(--accent-text); }
+button:disabled {
+  background: var(--winui-control-fill-pressed);
+  border-color: var(--winui-control-stroke);
+  color: var(--winui-text-disabled);
+  opacity: 1;
+}
+button.primary:disabled {
+  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  color: var(--winui-text-disabled);
+}
+
+/* TextBox focus underline without the 1px layout shift a thicker
+   border caused; selection follows the theme accent. */
+input[type="text"] {
+  box-shadow: inset 0 -1px 0 var(--winui-control-stroke-strong);
+}
+input[type="text"]:focus {
+  border-bottom: 1px solid var(--winui-control-stroke-strong);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+input[type="text"]:disabled {
+  background: var(--winui-control-fill-pressed);
+  color: var(--winui-text-disabled);
+  opacity: 1;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+  color: var(--accent-text);
+}
+
+/* HyperlinkButton-style links, readable on the pastel accents. */
+a {
+  color: var(--winui-hyperlink);
+  text-decoration: none;
+}
+a:hover { color: var(--winui-hyperlink-hover); text-decoration: underline; }
+a:active { color: var(--winui-hyperlink); text-decoration: underline; }
+
+/* Segmented preset control and palette gallery selection states. */
+.segmented {
+  box-shadow: inset 0 -1px 0 var(--winui-control-stroke-strong);
+}
+.segmented button[aria-checked="true"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 var(--winui-accent-pressed);
+}
+.preset-gallery button {
+  min-height: 54px;
+  justify-content: center;
+}
+.preset-gallery button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 0 0 0 1px var(--accent);
+}
+.preset-swatches span { border-radius: var(--winui-control-radius); }
+
+/* Colour swatches behave like WinUI toggle/icon buttons. */
+.swatch:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.swatch:active:not(:disabled) { transform: scale(0.97); }
+
+/* Expander header for the detailed controls: label left, Fluent
+   chevron right, rotating with the expanded state. */
+#toggle-detailed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+#toggle-detailed::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 167ms var(--winui-ease-out);
+}
+#toggle-detailed[aria-expanded="true"]::after { transform: rotate(45deg); }
+
+/* CheckBox pressed/disabled states. */
+.check input[type="checkbox"]:not(:checked):not(:disabled):active {
+  background: var(--winui-control-fill-pressed);
+  border-color: var(--muted);
+}
+.check:has(input[type="checkbox"]:disabled) {
+  color: var(--winui-text-disabled);
+  cursor: default;
+}
+
+/* Slider: filled portion in the accent (driven by --opacity-percent
+   from the synced opacity value) and a WinUI ring thumb whose inner
+   accent dot grows on hover and shrinks on press. */
+.opacity-row input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--accent) 0 var(--opacity-percent, 75%),
+    var(--winui-control-stroke-strong) var(--opacity-percent, 75%) 100%
+  );
+}
+.opacity-row input[type="range"]::-webkit-slider-thumb {
+  background: radial-gradient(circle, var(--accent) 0 5px, var(--surface) 6px);
+  border: 1px solid var(--winui-control-stroke-strong);
+  box-shadow: 0 1px 3px var(--winui-shadow);
+}
+.opacity-row input[type="range"]:hover::-webkit-slider-thumb {
+  background: radial-gradient(circle, var(--winui-accent-hover) 0 6px, var(--surface) 7px);
+}
+.opacity-row input[type="range"]:active::-webkit-slider-thumb {
+  background: radial-gradient(circle, var(--winui-accent-pressed) 0 4px, var(--surface) 5px);
+}
+.opacity-row input[type="range"]::-moz-range-thumb {
+  background: radial-gradient(circle, var(--accent) 0 4px, var(--surface) 5px);
+  border: 1px solid var(--winui-control-stroke-strong);
+  box-shadow: 0 1px 3px var(--winui-shadow);
+}
+.opacity-row input[type="range"]:focus-visible {
+  outline: none;
+}
+.opacity-row input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--winui-focus-outer);
+}
+
+/* ProgressBar edge definition, Manager height kept. */
+.progress-track {
+  box-shadow: inset 0 0 0 1px var(--winui-control-stroke);
+}
+#progress-bar, #update-progress-bar {
+  transition: width 167ms var(--winui-ease-out);
+}
+
+/* Acrylic flyouts: theme menu and colour picker. */
+@keyframes winui-flyout-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.theme-menu,
+.cp-flyout {
+  background: var(--winui-acrylic);
+  border-color: var(--winui-acrylic-stroke);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 var(--winui-card-highlight),
+    0 12px 30px var(--winui-shadow);
+  animation: winui-flyout-in 167ms var(--winui-ease-out);
+}
+.theme-menu { transform-origin: top right; }
+.theme-menu button { position: relative; }
+.theme-menu button[aria-checked="true"]::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  transform: translateY(-50%);
+}
+.theme-menu button:focus-visible {
+  outline-offset: -2px;
+}
+.cp-sv {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.cp-preview {
+  box-shadow: inset 0 0 0 1px var(--winui-control-stroke-strong);
+}
+.cp-hue::-webkit-slider-thumb {
+  box-shadow: 0 1px 3px var(--winui-shadow);
+}
+
+/* ContentDialog: acrylic surface over a blurred smoke layer,
+   equal-width command buttons, credits body scrolls on its own so
+   the title and Close stay put. */
+@keyframes winui-dialog-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+#modal-backdrop, #progress-backdrop, #credits-backdrop,
+#update-backdrop, #replace-backdrop {
+  -webkit-backdrop-filter: blur(3px) saturate(120%);
+  backdrop-filter: blur(3px) saturate(120%);
+}
+.modal {
+  background: var(--winui-acrylic);
+  border-color: var(--winui-acrylic-stroke);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 var(--winui-card-highlight),
+    0 22px 56px var(--winui-shadow);
+  max-height: calc(100dvh - 48px);
+  animation: winui-dialog-in 200ms var(--winui-ease-out);
+}
+.modal > button { min-width: 120px; margin-top: 16px; }
+.update-buttons { margin-top: 20px; }
+.update-buttons button { flex: 1 1 0; min-width: 0; }
+.credits-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.credits-body {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 8px;
+}
+.credits-modal > button {
+  align-self: flex-end;
+  float: none;
+  flex: none;
+}
+
+/* Caption buttons: Fluent state timing and inset keyboard focus. */
+.winui-caption-buttons button {
+  transition: background-color 85ms ease, color 85ms ease;
+}
+.winui-caption-buttons button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Dual-ring keyboard focus, as in WinUI. */
+:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--surface);
+}
+button:focus-visible,
+.segmented button:focus-visible,
+.theme-menu button:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--surface);
+}
+
+@media (max-width: 560px) {
+  .modal { padding: 20px; width: calc(100% - 24px); }
+  .update-buttons { flex-wrap: wrap; }
+  .update-buttons button { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-menu, .cp-flyout, .modal { animation: none; }
+  #toggle-detailed::after,
+  #progress-bar, #update-progress-bar { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .theme-menu, .cp-flyout, .modal {
+    background: Canvas;
+    border-color: ButtonText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .card, .preview, button, input[type="text"] { box-shadow: none; }
+  .theme-menu button[aria-checked="true"]::before { background: Highlight; }
+  .preset-gallery button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

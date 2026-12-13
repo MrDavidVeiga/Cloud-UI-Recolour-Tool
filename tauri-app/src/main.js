@@ -444,7 +444,7 @@ $("credits-btn").addEventListener("click", () => {
   $("credits-backdrop").hidden = false;
   // Always open at the top: focusing the Close button at the bottom would
   // otherwise scroll the credits modal straight to the end.
-  document.querySelector(".credits-modal").scrollTop = 0;
+  document.querySelector(".credits-body").scrollTop = 0;
   $("credits-close").focus({ preventScroll: true });
 });
 $("credits-close").addEventListener("click", closeCredits);
@@ -798,10 +798,17 @@ function wireMainAccent() {
 
 // ---------- Opacity (slider + typed input, synced both ways) ----------
 
+function syncOpacitySliderFill(value) {
+  const num = parseFloat(value);
+  const clamped = Number.isNaN(num) ? 0 : Math.min(1, Math.max(0, num));
+  $("opacity-slider").style.setProperty("--opacity-percent", `${clamped * 100}%`);
+}
+
 function setOpacity(value, updatePreview = true) {
   state.opacity = String(value);
   const num = parseFloat(value);
   if (!Number.isNaN(num)) $("opacity-slider").value = String(Math.min(1, Math.max(0, num)));
+  syncOpacitySliderFill(value);
   $("opacity-number").value = String(value);
   if (updatePreview) schedulePreview();
 }
@@ -811,11 +818,13 @@ function wireOpacity() {
   const number = $("opacity-number");
   slider.value = state.opacity;
   number.value = state.opacity;
+  syncOpacitySliderFill(state.opacity);
 
   slider.addEventListener("input", () => {
     const val = parseFloat(slider.value).toFixed(2);
     state.opacity = val;
     number.value = val;
+    syncOpacitySliderFill(val);
     schedulePreview();
   });
 
@@ -826,6 +835,7 @@ function wireOpacity() {
     if (!Number.isNaN(num) && num >= 0 && num <= 1 && /^-?\d*\.?\d*$/.test(val)) {
       state.opacity = val;
       slider.value = String(num);
+      syncOpacitySliderFill(val);
       schedulePreview();
     }
   });
@@ -847,7 +857,7 @@ $("toggle-detailed").addEventListener("click", () => {
   const detailed = $("detailed");
   const show = detailed.hidden;
   detailed.hidden = !show;
-  $("toggle-detailed").textContent = show ? "Hide Detailed Controls ▼" : "Show Detailed Controls ▶";
+  $("toggle-detailed").textContent = show ? "Hide Detailed Controls" : "Show Detailed Controls";
   $("toggle-detailed").setAttribute("aria-expanded", show ? "true" : "false");
 });
 
