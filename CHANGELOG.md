@@ -49,7 +49,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Intentional colours are left alone, such as the mood meter green `#00aa00` and the chroma key `#00ff00`.
 - The MISC colour control was removed from the detailed controls, since the Base UI elements it recoloured were restored to their original `#111111` and now follow HUD Background 1. Residual former-MISC sources in original or Patches files follow HUD Background 1 as well. `Colour_Selections.txt` no longer exports a `MISC` key, and older files that still have one import normally with that key ignored.
 
-- Ready-made palette gallery under the presets: Ocean, Rose, Sunset, Forest, Lavender and Mono, each with colour swatches. Each palette sits on a Light, Colourful or Dark base, so the preset logic and the exported `Colour_Selections.txt` keep working as before; all colours remain editable afterwards.
+- Ready-made palette gallery under the presets: Ocean, Rose, Sunset, Forest, Lavender and Mono, each with colour swatches. Ocean, Rose, Sunset, Forest and Lavender sit on the Colourful base and Mono on the Dark base, so the preset logic and the exported `Colour_Selections.txt` keep working as before; all colours remain editable afterwards.
 
 ### Loading Bar
 
