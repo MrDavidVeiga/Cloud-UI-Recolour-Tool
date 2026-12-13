@@ -23,6 +23,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - The HUDSimDisplay, Buy and Build atlases now use the cowplantcartel versions with the repositioned puck icons (with normalized opacity values), and the loading screen files (Startup and In-Game) now use the original cowplantcartel versions. `ATLAS_GameEntryMainMenu_00` keeps the corrected version.
 - Borders that used the MISC source colour (`#5c5c5c`) around a `#171717` interior were standardized to `#171717` in 58 SVGs, so those borders now match their interior instead of following the MISC control. Other MISC elements are unchanged.
 - In the Create A Sim SVGs, the remaining MISC-coloured (`#5c5c5c`) borders now match their element's fill colour (`#111111` or `#ebebeb`); borders with no fill were set to `#111111`. Borders around a `#5c5c5c` fill already matched and are unchanged.
+- In the HUD - Buy Mode SVGs, MISC-coloured (`#5c5c5c`) borders now match their element's fill colour, borders with no fill were set to `#111111`, and standalone MISC fills were set to `#111111`.
 
 ### Colours and palette
 

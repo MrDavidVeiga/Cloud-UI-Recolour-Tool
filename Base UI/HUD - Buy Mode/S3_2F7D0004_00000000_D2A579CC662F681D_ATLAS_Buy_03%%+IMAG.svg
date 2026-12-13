@@ -378,7 +378,7 @@
    ry="3.8390989"
    inkscape:label="Item description" />
     <rect
-   style="display:none;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.01068"
+   style="display:none;fill:#111111;fill-rule:evenodd;stroke-width:1.01068"
    id="rect2-4-0"
    width="28.675512"
    height="22.668068"
@@ -387,7 +387,7 @@
    ry="3.0372114"
    inkscape:label="Item icons - Available" />
     <rect
-   style="display:none;opacity:0.5;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.01068"
+   style="display:none;opacity:0.5;fill:#111111;fill-rule:evenodd;stroke-width:1.01068"
    id="rect2-4-0-1"
    width="28.675512"
    height="22.668068"
@@ -528,7 +528,7 @@
    transform="translate(164.25922,-123.74758)"
    style="display:inline">
       <rect
-   style="fill-rule:evenodd;stroke:#5c5c5c;stroke-width:2;stroke-dasharray:none"
+   style="fill-rule:evenodd;stroke:#444444;stroke-width:2;stroke-dasharray:none"
    id="rect3-7-4"
    width="20.326349"
    height="20.25"
@@ -538,7 +538,7 @@
    fill="#444444"
    rx="1.3840755" />
       <rect
-   style="fill:none;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:2;stroke-dasharray:none"
+   style="fill:none;fill-rule:evenodd;stroke:#111111;stroke-width:2;stroke-dasharray:none"
    id="rect4-1-8"
    width="7.3130426"
    height="20.250002"
@@ -546,7 +546,7 @@
    y="212.1425"
    ry="0" />
       <rect
-   style="fill:none;fill-rule:evenodd;stroke:#5c5c5c;stroke-width:2;stroke-dasharray:none"
+   style="fill:none;fill-rule:evenodd;stroke:#111111;stroke-width:2;stroke-dasharray:none"
    id="rect4-5-0-4"
    width="7.3125"
    height="20.25"
@@ -783,12 +783,12 @@
     <g
    id="g4-4-7"
    inkscape:label="Up - Pink"
-   style="display:inline;fill:#5c5c5c"
+   style="display:inline;fill:#111111"
    transform="translate(-336.05358,43.66694)" />
     <g
    id="g10-3"
    inkscape:label="Cutaway"
-   style="display:inline;fill:#5c5c5c"
+   style="display:inline;fill:#111111"
    transform="translate(-404.48701,100.15967)" />
     <g
    id="g4-4"
