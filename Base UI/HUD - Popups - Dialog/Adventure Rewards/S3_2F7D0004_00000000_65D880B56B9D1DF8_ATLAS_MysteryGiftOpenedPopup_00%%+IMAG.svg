@@ -165,7 +165,7 @@
          sodipodi:nodetypes="cccccccc" /></g><g
        id="layer1"
        inkscape:label="Image 1"><path
-         style="opacity:1;fill:#9acd3f;stroke:#7fad2d;stroke-width:15;stroke-linecap:round;stroke-dasharray:none;paint-order:markers stroke fill"
+         style="opacity:1;fill:#9acd3f;stroke:#9acd3f;stroke-width:15;stroke-linecap:round;stroke-dasharray:none;paint-order:markers stroke fill"
          d="m 190.01601,428.26313 34.9009,-67.62049 66.8934,34.41616 -3.63552,-70.28653 67.86287,-16.72335 -49.20058,-52.59372 48.47347,-53.80555 -69.07469,-10.66417 5.57445,-75.37625 -66.16629,32.7196 -35.38564,-65.196824 -33.20433,63.984984 -68.589962,-32.23486 6.059184,70.77127 -67.862862,15.99625 48.958207,49.44294 -49.685309,57.44106 71.256005,11.1489 -7.998123,75.37625 59.86474,-29.08408 z"
          id="path1" /><path
          style="opacity:1;fill:#171717;stroke:#7fad2d;stroke-width:3;stroke-linecap:round;stroke-dasharray:none;paint-order:markers stroke fill"
@@ -190,12 +190,12 @@
          style="opacity:1;fill:#7fad2d;stroke:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:none;paint-order:markers stroke fill"
          d="m 237.37109,475.22461 -23.07617,8.3418 0.0781,69.92578 16.69922,-9.27735 z m -97.74218,0.33398 6.26757,69.07032 19.35157,9.88281 -2.34766,-71.32422 z"
          inkscape:label="Solid Pink Outer" /><path
-         style="opacity:1;fill:#9acd3f;stroke:#7fad2d;stroke-width:3;stroke-linecap:round;stroke-dasharray:none;paint-order:stroke fill markers"
+         style="opacity:1;fill:#9acd3f;stroke:#9acd3f;stroke-width:3;stroke-linecap:round;stroke-dasharray:none;paint-order:stroke fill markers"
          d="m 188.97229,453.11751 1.43045,39.08472 64.62726,-23.36215 z"
          id="path11"
          inkscape:label="Box inner"
          sodipodi:nodetypes="cccc" /><path
-         style="opacity:1;fill:#9acd3f;stroke:#7fad2d;stroke-width:3;stroke-linecap:round;stroke-dasharray:none;paint-order:stroke fill markers"
+         style="opacity:1;fill:#9acd3f;stroke:#9acd3f;stroke-width:3;stroke-linecap:round;stroke-dasharray:none;paint-order:stroke fill markers"
          d="m 187.85553,491.36728 -1.35384,-38.74623 -64.28001,17.23204 z"
          id="path12"
          inkscape:label="Box Inner"
