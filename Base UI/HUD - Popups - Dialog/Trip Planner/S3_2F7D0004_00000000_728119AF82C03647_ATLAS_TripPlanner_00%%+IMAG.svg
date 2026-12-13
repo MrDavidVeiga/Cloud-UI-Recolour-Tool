@@ -1313,7 +1313,7 @@
        ry="2.6563418"
        inkscape:label="Slider background" />
     <rect
-       style="display:inline;fill:#5c5c5c;fill-rule:evenodd;stroke-width:1.213;filter:url(#filter12)"
+       style="display:inline;fill:#111111;fill-rule:evenodd;stroke-width:1.213;filter:url(#filter12)"
        id="rect2-6"
        width="271.32513"
        height="6.5461068"
@@ -1385,7 +1385,7 @@
          d="m 415.62411,398.10112 -6.97163,14.49569 3.5521,0.006 z"
          id="path53-4-4-1" />
       <path
-         style="opacity:0.77;fill:#5c5c5c;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         style="opacity:0.77;fill:#111111;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
          d="m 419.07812,412.60159 3.56181,-0.0324 -7.01582,-14.46807 z"
          id="path54-0-2-2" />
       <path
