@@ -1,3 +1,4 @@
+mod app_update;
 mod colours;
 mod dbpf;
 mod refpack;
@@ -422,8 +423,50 @@ fn apply_updates(app: AppHandle) {
     });
 }
 
+/// Check GitHub Releases for a newer executable. Network failures
+/// are ignored by the frontend, exactly like the file check.
+#[tauri::command]
+async fn check_app_update() -> Result<app_update::AppUpdateCheck, String> {
+    tauri::async_runtime::spawn_blocking(app_update::check)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Download and stage the pending executable update, then exit so
+/// the helper copy can replace this executable and relaunch it.
+#[tauri::command]
+fn apply_app_update(app: AppHandle) {
+    std::thread::spawn(move || {
+        let app_progress = app.clone();
+        let mut progress = |percent: u32, message: &str| {
+            let _ = app_progress.emit(
+                "update-progress",
+                ProgressPayload {
+                    percent,
+                    message: message.to_string(),
+                },
+            );
+        };
+        match app_update::download_and_stage(&mut progress) {
+            Ok(()) => {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                app.exit(0);
+            }
+            Err(error) => {
+                let _ = app.emit("update-error", MessagePayload { message: error });
+            }
+        }
+    });
+}
+
+/// Replacement-helper entry point used by main.rs before the UI opens.
+pub fn run_app_update_helper_if_requested() -> bool {
+    app_update::run_helper_if_requested()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    app_update::cleanup_leftovers();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -435,7 +478,9 @@ pub fn run() {
             generate_ui,
             check_existing_ui,
             check_updates,
-            apply_updates
+            apply_updates,
+            check_app_update,
+            apply_app_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cloud UI Recolour Tool");

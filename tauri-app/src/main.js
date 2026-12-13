@@ -1150,13 +1150,15 @@ async function wireGenerateEvents() {
   });
 }
 
-// ---------- File updates from GitHub ----------
-// On startup the Base UI files are compared with the GitHub
-// repository. If files changed, a popup asks whether to update.
-// Without internet the check fails silently and the tool opens as
-// usual.
+// ---------- Updates from GitHub ----------
+// On startup a newer executable is checked first in GitHub Releases.
+// If it is declined (or none exists), the Base UI files are compared
+// with the GitHub repository as before. Without internet both checks
+// fail silently and the tool opens as usual.
 
 let updating = false;
+let updateMode = "files";
+let updateListenersReady = false;
 
 function formatBytes(bytes) {
   if (!bytes) return "";
@@ -1172,7 +1174,14 @@ function setUpdateProgress(percent, message) {
 }
 
 function closeUpdatePopup() {
-  if (!updating) $("update-backdrop").hidden = true;
+  if (updating) return;
+  $("update-backdrop").hidden = true;
+  // Declining or closing the executable prompt still allows the
+  // Base UI file check to run.
+  if (updateMode === "app") {
+    updateMode = "files";
+    checkForFileUpdates().catch(() => {});
+  }
 }
 
 function finishUpdatePopup(title, message, percent) {
@@ -1201,10 +1210,14 @@ $("update-now").addEventListener("click", () => {
   $("update-later").disabled = true;
   $("update-progress-wrap").hidden = false;
   setUpdateProgress(0, "Starting...");
-  invoke("apply_updates").catch((e) => finishUpdatePopup("Update failed", String(e), 0));
+  invoke(updateMode === "app" ? "apply_app_update" : "apply_updates").catch((e) =>
+    finishUpdatePopup("Update failed", String(e), 0)
+  );
 });
 
-async function checkForUpdates() {
+async function wireUpdateEvents() {
+  if (updateListenersReady) return;
+  updateListenersReady = true;
   await listen("update-progress", (event) => {
     setUpdateProgress(event.payload.percent, event.payload.message);
   });
@@ -1214,26 +1227,21 @@ async function checkForUpdates() {
     renderPreview();
   });
   await listen("update-error", (event) => {
+    const detail =
+      updateMode === "app"
+        ? "The current executable was not replaced. You can keep using the tool and try again next time it opens."
+        : "No files were replaced. You can keep using the tool and try again next time it opens.";
     finishUpdatePopup(
       "Update failed",
-      `${event.payload.message}\n\nNo files were replaced. You can keep using the tool and try again next time it opens.`,
+      `${event.payload.message}\n\n${detail}`,
       $("update-progress-track").getAttribute("aria-valuenow")
     );
   });
+}
 
-  let result;
-  try {
-    result = await invoke("check_updates");
-  } catch (e) {
-    return; // No internet or GitHub unreachable: open silently.
-  }
-  if (!result || !result.count) return;
-  const size = formatBytes(result.total_bytes);
-  $("update-title").textContent = "Update available";
-  $("update-body").textContent =
-    result.count === 1
-      ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the update-backup folder.`
-      : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the update-backup folder.`;
+function showUpdatePopup(title, body) {
+  $("update-title").textContent = title;
+  $("update-body").textContent = body;
   $("update-progress-wrap").hidden = true;
   $("update-now").hidden = false;
   $("update-now").disabled = false;
@@ -1242,6 +1250,47 @@ async function checkForUpdates() {
   $("update-close").hidden = true;
   $("update-backdrop").hidden = false;
   $("update-now").focus({ preventScroll: true });
+}
+
+async function checkForFileUpdates() {
+  let result;
+  try {
+    result = await invoke("check_updates");
+  } catch (e) {
+    return; // No internet or GitHub unreachable: open silently.
+  }
+  if (!result || !result.count) return;
+  updateMode = "files";
+  const size = formatBytes(result.total_bytes);
+  showUpdatePopup(
+    "Update available",
+    result.count === 1
+      ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the update-backup folder.`
+      : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the update-backup folder.`
+  );
+}
+
+async function checkForUpdates() {
+  await wireUpdateEvents();
+
+  let appResult = null;
+  try {
+    appResult = await invoke("check_app_update");
+  } catch (e) {
+    appResult = null; // No release yet or GitHub unreachable.
+  }
+  if (appResult && appResult.available) {
+    updateMode = "app";
+    const size = formatBytes(appResult.total_bytes);
+    const build = appResult.build_id ? ` (build ${String(appResult.build_id).slice(0, 7)})` : "";
+    showUpdatePopup(
+      "Tool update available",
+      `A newer Cloud UI Recolour Tool executable is available on GitHub: version ${appResult.version}${build}${size ? ` (${size})` : ""}. Download it now? The download is verified, the current executable is backed up to the update-backup folder, and the tool restarts with the new executable. Base UI files are checked separately after the restart.`
+    );
+    return;
+  }
+
+  await checkForFileUpdates();
 }
 
 // ---------- Init ----------

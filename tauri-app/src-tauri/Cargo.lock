@@ -343,9 +343,12 @@ dependencies = [
 name = "cloud-ui-recolour-tool"
 version = "2.0.0"
 dependencies = [
+ "crc32fast",
+ "flate2",
  "png 0.17.16",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

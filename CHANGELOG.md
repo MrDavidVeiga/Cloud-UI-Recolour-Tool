@@ -107,6 +107,11 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - New Credits button and popup, formatted by contribution: tool and UI, package generation, loading screen, patches, testing and special thanks. The popup opens scrolled to the top.
 - Credits updates: David_Mtv/VeigaSims credited for the colour and template corrections, interface and engineering improvements, and for the Runtime Palette script, which changes at runtime the colours `.layout` files cannot (trait text, lifetime wishes and weekday initials). Eli (Pode me Chamar de Eli) credited for suggesting the palette import feature. p182 is credited for the package-generation script, and s3pe / s3pi for the RefPack compression algorithm used by the built-in compressor.
 
+### Tool updates
+
+- The tool now also checks GitHub Releases for a newer executable when it opens, before the Base UI file check. Accepting the prompt downloads the package for the current platform, verifies it against its SHA-256 digest, extracts only the executable, backs up the current executable to `update-backup/executable/`, replaces it and restarts the tool. Declining it still runs the Base UI file check, and Base UI files keep updating separately after a restart.
+- Executable updates are published as GitHub Releases containing the Windows, Linux and macOS packages plus `update-manifest.json` (version, build commit and package digests). Copies from before this feature need one manual download to gain it.
+
 ### File updates
 
 - The tool now checks for Base UI file updates on GitHub when it opens. It compares each local file (the whole `Base UI` folder and `UI_Preview.svg`) with the repository and, when files have changed, shows a popup with the number of updated files and their total size, asking whether to update now or later.

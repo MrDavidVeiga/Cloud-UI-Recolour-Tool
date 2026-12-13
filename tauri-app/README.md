@@ -40,3 +40,28 @@ npx tauri build --no-bundle
 The GitHub Actions workflow `.github/workflows/build-tauri.yml`
 builds Windows x64, Linux x64 and macOS Apple Silicon packages with
 the Base UI and preview beside the binary.
+
+## Executable updates
+
+On startup the tool checks the latest stable GitHub Release for a
+newer executable before checking Base UI files. Accepting the prompt
+downloads the platform zip from that release, verifies its SHA-256
+digest, extracts only the executable, backs up the current executable
+to `update-backup/executable/`, replaces it and relaunches the tool.
+Base UI files keep updating separately through the file updater.
+
+To publish an executable update, create a GitHub Release tagged
+`v<version>+<full commit sha>` and upload the three Build Tauri zips
+plus `update-manifest.json`. Generate the manifest from the downloaded
+zips with:
+
+```sh
+python3 tauri-app/scripts/make-update-manifest.py 2.0.0 <full commit sha> \
+  Cloud-UI-Recolour-Tool-tauri-windows-x64.zip \
+  Cloud-UI-Recolour-Tool-tauri-linux-x64.zip \
+  Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip
+```
+
+Copies of the tool from before this feature cannot update their own
+executable and need one manual download; copies with the feature can
+update from later releases.
