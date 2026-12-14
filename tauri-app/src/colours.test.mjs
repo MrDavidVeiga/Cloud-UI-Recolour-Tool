@@ -195,10 +195,13 @@ test("gallery palettes keep their exact curated colours and base modes", () => {
     assert.deepEqual(Object.keys(gallery.colours).sort(), [...COLOUR_KEYS].sort(), gallery.name);
   }
   const rose = GALLERY_PRESETS.find((g) => g.name === "Rose").colours;
-  assert.equal(rose["Main Font"], "#5a3542");
-  assert.equal(rose["Main Accent"], "#f28bab");
-  assert.equal(rose["HUD Accent Dark"], "#d98aa3");
-  // Original first-made HUD Accent Dark values.
+  assert.deepEqual(rose, {
+    "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
+    "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
+    "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab",
+  });
+  // Original first-made HUD Accent Dark values for the other palettes.
   const byName = Object.fromEntries(GALLERY_PRESETS.map((g) => [g.name, g.colours]));
   assert.equal(byName.Sunset["HUD Accent Dark"], "#e08a4c");
   assert.equal(byName.Forest["HUD Accent Dark"], "#4a7a5f");

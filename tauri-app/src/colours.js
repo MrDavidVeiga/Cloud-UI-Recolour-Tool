@@ -105,8 +105,9 @@ export function basePaletteForMode(mode) {
   return { ...(BASE_PALETTES_BY_MODE[mode] || PRISM_GREEN_DARK) };
 }
 
-// Ready-made palettes, in their original first-made colours. Each
-// one sits on its defined base mode (Colourful for Ocean, Rose,
+// Ready-made palettes, in their original first-made colours
+// (except Rose HUD Accent Dark). Each one sits on its defined
+// base mode (Colourful for Ocean, Rose,
 // Sunset, Forest and Lavender; Dark only for Mono), which keeps the
 // pie-menu text logic and the exported Preset line working as
 // before; the exact colours travel in Colour_Selections.txt.
@@ -122,7 +123,7 @@ export const GALLERY_PRESETS = [
     "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
     "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
     "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
-    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#d98aa3", "Loading Bar": "#f28bab" } },
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab" } },
   { name: "Sunset", base: "Colourful", opacity: "0.80", colours: {
     "Main Font": "#5c3320", "Darkest Accent": "#b34a12", "Dark Accent": "#e06a1f",
     "Main Accent": "#f59a3c", "Light Accent": "#ffc46b", "Background Light": "#ffe3ba",

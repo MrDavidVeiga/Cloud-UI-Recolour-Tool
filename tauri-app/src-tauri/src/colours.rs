@@ -1938,7 +1938,7 @@ mod tests {
             ("HUD Background 1", "#fff5f7"),
             ("HUD Background 2", "#ffe0e9"),
             ("HUD Accent Light", "#ffffff"),
-            ("HUD Accent Dark", "#d98aa3"),
+            ("HUD Accent Dark", "#ffa7c3"),
         ] {
             rose.insert(key.to_string(), value.to_string());
         }
@@ -1948,15 +1948,15 @@ mod tests {
                 "#fcfcfc #b3b3b3 #f9f9f9 #7fae2d #121212 #151515 #919191ff #585858 rgb(151,151,151)",
                 &svg
             ),
-            "#5a3542 #d98aa3 #ffe0e9 #f28bab #fff5f7 #ffffff #d98aa3ff #f28bab rgb(217,138,163)"
+            "#5a3542 #ffa7c3 #ffe0e9 #f28bab #fff5f7 #ffffff #ffa7c3ff #f28bab rgb(255,167,195)"
         );
         let matrix = "values=\"0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 1 0\" feColorMatrix";
         let out = apply_replacements(matrix, &svg);
-        assert!(out.contains("0.850980392"), "{out}");
+        assert!(out.contains("0.654901961"), "{out}");
         let layout = replacements_layout("Colourful", &rose);
         assert_eq!(
             apply_replacements("0xff7f7f7f 0xff909090 0xfffcfcfc", &layout),
-            "0xffd98aa3 0xffd98aa3 0xff5a3542"
+            "0xffffa7c3 0xffffa7c3 0xff5a3542"
         );
     }
     #[test]
@@ -1971,7 +1971,7 @@ mod tests {
             ("Dark Accent", "#d95d82"),
             ("HUD Background 1", "#fff5f7"),
             ("HUD Accent Light", "#ffffff"),
-            ("HUD Accent Dark", "#d98aa3"),
+            ("HUD Accent Dark", "#ffa7c3"),
         ] {
             rose.insert(key.to_string(), value.to_string());
         }
@@ -1981,12 +1981,12 @@ mod tests {
                 "#666666 #4d4d4d #575757 #3d3d3d #414141 #9b9b9b #e8e8e8 rgb(89,87,87) rgb(163,163,163)",
                 &svg
             ),
-            "#d98aa3 #d98aa3 #d98aa3 #d98aa3 #d98aa3 #d98aa3 #5a3542 rgb(217,138,163) rgb(217,138,163)"
+            "#ffa7c3 #ffa7c3 #ffa7c3 #ffa7c3 #ffa7c3 #ffa7c3 #5a3542 rgb(255,167,195) rgb(255,167,195)"
         );
         let layout = replacements_layout("Colourful", &rose);
         assert_eq!(
             apply_replacements("0x947999d3 0x66fffefe 0xffbdbdbd 0xff2f2b2b", &layout),
-            "0x94d95d82 0x66ffffff 0xffd98aa3 0xfffff5f7"
+            "0x94d95d82 0x66ffffff 0xffffa7c3 0xfffff5f7"
         );
         // Ocean sits on Colourful with a near-white Main Font: glyph
         // states follow Dark logic (hover white, pressed inverse),
