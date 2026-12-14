@@ -1603,27 +1603,29 @@ button:focus-visible,
 }
 #inkscape-details { margin-top: 8px; }
 #inkscape-details[hidden] { display: none; }
+/* The contrast warning overlays the preview panel instead of
+   taking layout space, so the preview keeps exactly the same size
+   whether the warning is shown or not, in every mode/preset. */
 .contrast-warning {
-  width: var(--preview-size);
-  flex: none;
-  margin-top: 8px;
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: calc(var(--preview-size) - 16px);
+  max-width: calc(100% - 16px);
+  z-index: 5;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, #e8a33d 65%, var(--border));
   border-radius: var(--winui-control-radius);
   background: color-mix(in srgb, #e8a33d 14%, var(--surface));
+  box-shadow: 0 4px 16px var(--winui-shadow);
   color: var(--text);
   font-size: 12px;
   line-height: 16px;
 }
 .contrast-warning[hidden] { display: none; }
-.preview-panel.has-contrast-warning {
-  --preview-size: min(100%, calc(100dvh - 142px));
-}
 @media (max-width: 900px) {
   .controls { overflow: hidden; }
-  .preview-panel.has-contrast-warning {
-    --preview-size: min(100%, calc(55dvh - 86px));
-  }
 }
 @media (max-width: 560px) {
   .import-export-row { grid-template-columns: 1fr; }
