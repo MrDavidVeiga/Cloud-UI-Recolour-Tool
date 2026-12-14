@@ -1,4 +1,5 @@
 mod app_update;
+mod layout;
 mod colours;
 mod dbpf;
 mod presets;
@@ -21,9 +22,9 @@ use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter};
 
 /// Folder the app lives in: Base UI, UI_Preview.svg, Creations and
-/// inkscape_path.txt sit beside the executable, as in the Python
-/// package. On macOS the .app bundle is checked too, so the files can
-/// sit beside the .app.
+/// Presets sit beside the executable; documents live in Docs/ and
+/// generated state under .cloud-ui/ (see layout.rs). On macOS the
+/// .app bundle is checked too, so the files can sit beside the .app.
 fn exe_dir() -> PathBuf {
     std::env::current_exe()
         .ok()
@@ -98,7 +99,7 @@ fn common_inkscape_paths() -> Vec<String> {
 
 /// Return a valid Inkscape path if found, otherwise "" (main.py valid_inkscape).
 fn valid_inkscape(base: &Path) -> String {
-    let saved_path_file = base.join("inkscape_path.txt");
+    let saved_path_file = layout::settings_file(base);
     if saved_path_file.is_file() {
         if let Ok(saved) = fs::read_to_string(&saved_path_file) {
             let saved = saved.trim();
@@ -109,7 +110,7 @@ fn valid_inkscape(base: &Path) -> String {
     }
     for path in common_inkscape_paths() {
         if is_valid_inkscape(&path) {
-            let _ = fs::write(&saved_path_file, &path);
+            let _ = fs::write(layout::settings_file_for_write(base), &path);
             return path;
         }
     }
@@ -137,7 +138,7 @@ fn app_status() -> AppStatus {
 fn set_inkscape_path(path: String) -> Result<String, String> {
     let path = path.trim().to_string();
     if is_valid_inkscape(&path) {
-        let settings_path = base_path().join("inkscape_path.txt");
+        let settings_path = layout::settings_file_for_write(&base_path());
         let _ = fs::write(&settings_path, &path);
         Ok(path)
     } else {
@@ -314,8 +315,8 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
             delete_processing: request.delete_processing,
         };
 
-        // console_log.txt beside the app, as in the Python tool
-        let log_path = base.join("console_log.txt");
+        // Generation log under .cloud-ui/logs/ (layout.rs).
+        let log_path = layout::log_file(&base);
         let log_file = fs::File::create(&log_path).ok();
         let log_cell = std::cell::RefCell::new(log_file);
         let mut log = |message: &str| {
@@ -477,11 +478,11 @@ fn apply_updates(app: AppHandle) {
         match update::apply(&base, &mut progress) {
             Ok(count) => {
                 let message = if count == 1 {
-                    "1 file was updated. The replaced file was backed up to the update-backup folder."
+                    "1 file was updated. The replaced file was backed up to the .cloud-ui/update/backups folder."
                         .to_string()
                 } else {
                     format!(
-                        "{count} files were updated. Replaced files were backed up to the update-backup folder."
+                        "{count} files were updated. Replaced files were backed up to the .cloud-ui/update/backups folder."
                     )
                 };
                 let _ = app.emit("update-done", MessagePayload { message });
@@ -537,6 +538,9 @@ pub fn run_app_update_helper_if_requested() -> bool {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     app_update::cleanup_leftovers();
+    // Clean-folder migration for existing installations; a no-op
+    // on the new layout and on read-only folders (layout.rs).
+    layout::migrate(&base_path());
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![

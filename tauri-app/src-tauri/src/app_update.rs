@@ -592,7 +592,7 @@ pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), Str
         let _ = fs::set_permissions(&staged, fs::Permissions::from_mode(0o755));
     }
 
-    let backup_folder = folder.join("update-backup").join("executable");
+    let backup_folder = crate::layout::executable_backups_dir(&folder);
     fs::create_dir_all(&backup_folder).map_err(|e| e.to_string())?;
     let backup = backup_folder.join(
         target
@@ -653,7 +653,13 @@ fn valid_helper_paths(staged: &Path, target: &Path, backup: &Path) -> bool {
         && target
             .file_name()
             .is_some_and(|name| name.to_string_lossy().starts_with("Cloud UI Recolour Tool"))
-        && backup.parent() == Some(folder.join("update-backup").join("executable").as_path())
+        && backup
+            .parent()
+            .is_some_and(|parent| {
+                crate::layout::executable_backup_parents(folder)
+                    .iter()
+                    .any(|accepted| accepted.as_path() == parent)
+            })
         && backup.file_name() == target.file_name()
 }
 

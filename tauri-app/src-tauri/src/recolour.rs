@@ -772,7 +772,7 @@ pub fn run_recolour(
     let patches_output = ui_folder.join("Patches");
     // PNG exports of unchanged recoloured SVGs are reused across
     // generations; keyed by content hash plus exporter identity.
-    let export_cache = base_path.join(".cloud-ui-export-cache");
+    let export_cache = crate::layout::cache_dir(base_path);
 
     if ui_folder.is_dir() {
         fs::remove_dir_all(&ui_folder)
@@ -918,7 +918,7 @@ pub fn run_recolour(
         if !export_failures.is_empty() {
             warning.push_str(&format!("\n\nFirst Inkscape error: {}", export_failures[0]));
         }
-        warning.push_str("\n\nSee console_log.txt for the error of each file.");
+        warning.push_str("\n\nSee .cloud-ui/logs/console_log.txt for the error of each file.");
         warnings.push(warning);
     } else {
         log("- No missing output files identified");

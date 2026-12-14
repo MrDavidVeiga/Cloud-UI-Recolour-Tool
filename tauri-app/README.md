@@ -10,15 +10,20 @@ Inkscape detection.
 
 ## Layout
 
-The built app expects these beside the executable, exactly like the
-Python package:
+The built app expects these beside the executable:
 
 - `Base UI/` folder
 - `UI_Preview.svg`
-- `PinkPlumbob.ico`, `README.md`, `LICENSE`, `Credits - For Sharing.txt`
+- `README.md`
+- `Docs/` with `CHANGELOG.md`, `LICENSE` and
+  `Credits - For Sharing.txt`
 
-Generated UIs are written to `Creations/<UI name>/` beside the app,
-and the Inkscape path is remembered in `inkscape_path.txt`.
+Generated UIs are written to `Creations/<UI name>/` and saved
+presets to `Presets/`, both beside the app. Everything the tool
+itself generates (settings, log, export cache, update state and
+backups) lives under `.cloud-ui/`; existing installations are
+migrated there conservatively on startup, and the old root
+locations are still read when a folder cannot be reorganized.
 Inkscape must be installed: https://inkscape.org/release/
 
 ## Development
@@ -47,7 +52,7 @@ On startup the tool checks the latest stable GitHub Release for a
 newer executable before checking Base UI files. Accepting the prompt
 downloads the platform zip from that release, verifies its SHA-256
 digest, extracts only the executable, backs up the current executable
-to `update-backup/executable/`, replaces it and relaunches the tool.
+to `.cloud-ui/update/backups/executable/`, replaces it and relaunches the tool.
 Base UI files keep updating separately through the file updater.
 
 To publish an executable update, create a GitHub Release tagged

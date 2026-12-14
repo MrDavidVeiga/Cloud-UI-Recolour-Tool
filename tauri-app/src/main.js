@@ -1961,8 +1961,8 @@ async function checkForFileUpdates() {
   showUpdatePopup(
     "Update available",
     result.count === 1
-      ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the update-backup folder.`
-      : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the update-backup folder.`
+      ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the .cloud-ui/update/backups folder.`
+      : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the .cloud-ui/update/backups folder.`
   );
   await acknowledgeFileCheck(true);
   return true;
@@ -1995,7 +1995,7 @@ async function checkForUpdates() {
     const build = appResult.build_id ? ` (build ${String(appResult.build_id).slice(0, 7)})` : "";
     showUpdatePopup(
       "Tool update available",
-      `A newer Cloud UI Recolour Tool executable is available on GitHub: version ${appResult.version}${build}${size ? ` (${size})` : ""}. Download it now? The download is verified, the current executable is backed up to the update-backup folder, and the tool restarts with the new executable. Base UI files are checked separately after the restart.`
+      `A newer Cloud UI Recolour Tool executable is available on GitHub: version ${appResult.version}${build}${size ? ` (${size})` : ""}. Download it now? The download is verified, the current executable is backed up to the .cloud-ui/update/backups folder, and the tool restarts with the new executable. Base UI files are checked separately after the restart.`
     );
     return;
   }

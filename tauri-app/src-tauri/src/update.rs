@@ -6,14 +6,14 @@
 //! public repository, using the git blob SHA-1 of each file.
 //!
 //! A baseline of the last synced repository version of every tracked
-//! file is kept beside the executable. Editing (or deleting) a local
+//! file is kept under `.cloud-ui/update/` (see layout.rs). Editing (or deleting) a local
 //! file therefore never asks for an update by itself: a prompt only
 //! appears when GitHub carries a version newer than the baseline.
 //! Local edits are preserved until the user accepts such an update.
 //! Accepted updates are downloaded to a temporary folder first and
 //! verified against the expected blob SHA; only then are they moved
-//! into place, with the replaced files copied to an `update-backup`
-//! folder. Any network failure is silent: the tool simply opens as
+//! into place, with the replaced files copied to the
+//! `.cloud-ui/update/backups/files` folder. Any network failure is silent: the tool simply opens as
 //! usual.
 
 use serde::Serialize;
@@ -27,19 +27,20 @@ use std::time::Duration;
 const REPO: &str = "MrDavidVeiga/Cloud-UI-Recolour-Tool";
 const BRANCH: &str = "tauri-ui";
 const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
-const BASELINE_FILE: &str = ".cloud-ui-update-baseline.json";
-const PENDING_FILE_CHECK: &str = ".cloud-ui-pending-file-check.json";
-/// Files packaged beside the executable, besides the Base UI tree.
-/// Anything else in the tool folder (Creations, Presets, logs,
-/// caches, backups, user files at any depth) is never tracked or
-/// touched.
+/// Repository files shipped with the tool, besides the Base UI
+/// tree. Locally, UI_Preview.svg and README.md sit beside the
+/// executable and the documents live in Docs/ (layout.rs); the
+/// repository paths are unchanged. Anything else in the tool folder
+/// (Creations, Presets, .cloud-ui state, logs, caches, backups,
+/// user files at any depth) is never tracked or touched. The loose
+/// PinkPlumbob.ico is no longer shipped or tracked: the icon is
+/// embedded in the executable and the frontend.
 const TRACKED_ROOT_FILES: &[&str] = &[
     "UI_Preview.svg",
     "CHANGELOG.md",
     "README.md",
     "LICENSE",
     "Credits - For Sharing.txt",
-    "PinkPlumbob.ico",
 ];
 
 #[derive(Clone, Debug)]
@@ -241,7 +242,7 @@ fn expand_crlf(content: &[u8]) -> Vec<u8> {
 /// store either LF or CRLF, and a local copy may carry the other
 /// form (or a UTF-8 BOM added by an editor); none of those alone
 /// is a content change worth prompting about.
-fn blob_sha_candidates(path: &Path, content: &[u8]) -> Vec<String> {
+pub(crate) fn blob_sha_candidates(path: &Path, content: &[u8]) -> Vec<String> {
     let mut shas = vec![blob_sha_bytes(content)];
     if is_text_file(path) {
         let stripped = content.strip_prefix(b"\xef\xbb\xbf").unwrap_or(content);
@@ -385,11 +386,27 @@ fn remote_files_at(reference: &str) -> Result<(Vec<RemoteFile>, String), String>
 fn local_files(base: &Path) -> HashMap<String, Vec<String>> {
     let mut files = HashMap::new();
     for name in TRACKED_ROOT_FILES {
-        let file = base.join(name);
-        if file.is_file() {
-            if let Some(sha) = blob_sha_file(&file) {
-                files.insert((*name).to_string(), sha);
+        // Documents live in Docs/; an unmigrated or user-edited copy
+        // may still sit in the root. Either location counts, so the
+        // move itself never looks like a change or an update.
+        let mut candidates: Vec<String> = Vec::new();
+        let mut locations = vec![local_path(base, name)];
+        if crate::layout::doc_path(base, name).is_some() {
+            locations.push(base.join(name));
+        }
+        for file in locations {
+            if file.is_file() {
+                if let Some(shas) = blob_sha_file(&file) {
+                    for sha in shas {
+                        if !candidates.contains(&sha) {
+                            candidates.push(sha);
+                        }
+                    }
+                }
             }
+        }
+        if !candidates.is_empty() {
+            files.insert((*name).to_string(), candidates);
         }
     }
     let base_ui = base.join("Base UI");
@@ -422,7 +439,7 @@ fn local_files(base: &Path) -> HashMap<String, Vec<String>> {
 // ---------- Baseline ----------
 
 fn baseline_path(base: &Path) -> PathBuf {
-    base.join(BASELINE_FILE)
+    crate::layout::baseline_file(base)
 }
 
 struct Baseline {
@@ -462,9 +479,10 @@ fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>, recovery_deci
         "recovery_decided": recovery_decided,
         "files": baseline,
     });
-    let temporary = base.join(format!("{BASELINE_FILE}.tmp"));
+    let target = crate::layout::baseline_file_for_write(base);
+    let temporary = target.with_extension("json.tmp");
     if fs::write(&temporary, json.to_string()).is_ok() {
-        let _ = fs::rename(&temporary, baseline_path(base));
+        let _ = fs::rename(&temporary, &target);
     }
 }
 
@@ -475,11 +493,11 @@ fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>, recovery_deci
 /// files as local edits and never offer the update).
 pub fn write_pending_file_check(base: &Path, from_build: &str, to_build: &str) {
     let json = serde_json::json!({ "from_build": from_build, "to_build": to_build });
-    let _ = fs::write(base.join(PENDING_FILE_CHECK), json.to_string());
+    let _ = fs::write(crate::layout::pending_file_for_write(base), json.to_string());
 }
 
 pub fn pending_file_check(base: &Path) -> Option<(String, String)> {
-    let text = fs::read_to_string(base.join(PENDING_FILE_CHECK)).ok()?;
+    let text = fs::read_to_string(crate::layout::pending_file(base)).ok()?;
     let json: serde_json::Value = serde_json::from_str(&text).ok()?;
     Some((
         json.get("from_build")?.as_str()?.to_string(),
@@ -488,7 +506,7 @@ pub fn pending_file_check(base: &Path) -> Option<(String, String)> {
 }
 
 fn clear_pending_file_check(base: &Path) {
-    let _ = fs::remove_file(base.join(PENDING_FILE_CHECK));
+    crate::layout::clear_pending_file(base);
 }
 
 fn is_commit_id(value: &str) -> bool {
@@ -724,6 +742,11 @@ pub fn acknowledge_check(base: &Path, shown: bool) {
 // ---------- Apply ----------
 
 fn local_path(base: &Path, repo_path: &str) -> PathBuf {
+    // Shipped documents install into Docs/; their repository paths
+    // (and baseline keys) stay at the root.
+    if let Some(doc) = crate::layout::doc_path(base, repo_path) {
+        return doc;
+    }
     let mut path = base.to_path_buf();
     for part in repo_path.split('/') {
         path.push(part);
@@ -748,7 +771,7 @@ pub fn apply(
         return Ok(0);
     }
 
-    let temp_root = base.join(".update-temp");
+    let temp_root = crate::layout::update_temp_dir(base);
     let _ = fs::remove_dir_all(&temp_root);
 
     // Download and verify everything first.
@@ -788,11 +811,17 @@ pub fn apply(
 
     // Back up replaced files, then move the new ones into place.
     progress(95, "Installing updated files...");
-    let backup_root = base.join("update-backup");
+    let backup_root = crate::layout::file_backups_dir(base);
     for file in &files {
         let destination = local_path(base, &file.path);
         if destination.is_file() {
-            let backup = local_path(&backup_root, &file.path);
+            let backup = {
+                let mut path = backup_root.clone();
+                for part in file.path.split('/') {
+                    path.push(part);
+                }
+                path
+            };
             if let Some(parent) = backup.parent() {
                 fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
@@ -801,12 +830,40 @@ pub fn apply(
         if let Some(parent) = destination.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let downloaded = local_path(&temp_root, &file.path);
+        let downloaded = {
+            // Downloads are staged by repository path, without the
+            // Docs/ local mapping.
+            let mut staged = temp_root.clone();
+            for part in file.path.split('/') {
+                staged.push(part);
+            }
+            staged
+        };
         // rename can fail across filesystems; the temp folder sits
         // beside the destination, so this is normally a plain move.
         if fs::rename(&downloaded, &destination).is_err() {
             fs::copy(&downloaded, &destination).map_err(|e| e.to_string())?;
             let _ = fs::remove_file(&downloaded);
+        }
+    }
+    // A document that still had a root copy (unmigrated or edited)
+    // now lives in Docs/; back the root copy up and remove it so
+    // the root stays clean. Nothing is deleted without a backup.
+    for file in &files {
+        if crate::layout::doc_path(base, &file.path).is_some() {
+            let root_copy = base.join(&file.path);
+            if root_copy.is_file() {
+                let mut backup = backup_root.join(&file.path);
+                if backup.exists() {
+                    backup = backup_root.join(format!("{}.root-copy", file.path));
+                }
+                if let Some(parent) = backup.parent() {
+                    let _ = fs::create_dir_all(parent);
+                }
+                if fs::copy(&root_copy, &backup).is_ok() {
+                    let _ = fs::remove_file(&root_copy);
+                }
+            }
         }
     }
     let _ = fs::remove_dir_all(&temp_root);
@@ -1125,6 +1182,9 @@ mod tests {
     fn tracked_paths() {
         assert!(is_tracked("UI_Preview.svg"));
         assert!(is_tracked("CHANGELOG.md"));
+        assert!(!is_tracked("PinkPlumbob.ico"));
+        assert!(!is_tracked("Docs/CHANGELOG.md"));
+        assert!(!is_tracked(".cloud-ui/update/baseline.json"));
         assert!(is_tracked("Base UI/HUD - Build Mode/atlas.svg"));
         assert!(is_tracked("Base UI/Patches/deep/nested/file.svg"));
         assert!(!is_tracked("tauri-app/index.html"));

@@ -22,9 +22,8 @@ Once you’re happy with how it’s looking you can generate:
 The Cloud UI Recolour Tool folder contains:
 
 - **Cloud UI Recolour Tool.exe**: The program itself
-- **PinkPlumbob.ico**: The icon used for the program
 - **UI_Preview.svg**: The tool uses this to generate a preview of the UI using the currently selected colours
-- **Credits - For Sharing**: Containing credits for this tool & the UI, helpful if you're uploading and sharing your custom UI
+- **Docs/Credits - For Sharing**: Containing credits for this tool & the UI, helpful if you're uploading and sharing your custom UI
 
 ## **How to use**
 
