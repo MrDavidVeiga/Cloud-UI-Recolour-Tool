@@ -337,7 +337,7 @@
                     <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="True" />
                     <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                     <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3affffff" />
+                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
                   </object>
                 </prop>
                 <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -455,7 +455,7 @@
                     <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="True" />
                     <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                     <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3affffff" />
+                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
                   </object>
                 </prop>
                 <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -573,7 +573,7 @@
                     <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="True" />
                     <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                     <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3affffff" />
+                    <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a618422" />
                   </object>
                 </prop>
                 <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />

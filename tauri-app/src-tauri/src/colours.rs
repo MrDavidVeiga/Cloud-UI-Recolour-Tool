@@ -678,6 +678,9 @@ const LAYOUT_ROLE_HUD_BG1: &str = "\u{E010}layout-role-hud-bg1\u{E011}";
 const LAYOUT_ROLE_DARK_ACCENT: &str = "\u{E012}layout-role-dark-accent\u{E013}";
 const LAYOUT_ROLE_FONT_BRIGHT: &str = "\u{E014}layout-role-font-bright\u{E015}";
 const LAYOUT_ROLE_FONT_DARK: &str = "\u{E016}layout-role-font-dark\u{E017}";
+const LAYOUT_ROLE_IDENTITY_EB: &str = "\u{E018}layout-role-identity-eb\u{E019}";
+const LAYOUT_ROLE_IDENTITY_WHITE: &str = "\u{E01A}layout-role-identity-white\u{E01B}";
+const LAYOUT_ROLE_IDENTITY_444: &str = "\u{E01C}layout-role-identity-444\u{E01D}";
 
 /// White in a layout is often "no tint" over an already-coloured
 /// drawable (ShadeColor, GlowColor, and all-white StateColors such
@@ -726,7 +729,18 @@ fn layout_role_sentinel(
         .first()
         .map(|v| v.to_ascii_lowercase())
         .unwrap_or_default();
-    let glyph_text = matches!(regular.as_str(), "ebebeb" | "545354");
+    // A monochrome glyph palette carries accent or #141414 states;
+    // a neutral eb/white/grey tuple is coloured artwork with a
+    // dim/brighten/no-tint multiplier and stays exact.
+    let foreground_palette = values.iter().any(|v| {
+        matches!(
+            v.as_str(),
+            "7fad2d" | "9acd3f" | "618422" | "435c17" | "141414" | "ffaacc"
+                | "ff80b2" | "ffd5e5"
+        )
+    });
+    let glyph_text = matches!(regular.as_str(), "ebebeb" | "545354")
+        && (prop == "CaptionColors" || foreground_palette);
     let near_white = matches!(
         rgb,
         "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "d8e9fc" | "fffdfd"
@@ -746,6 +760,16 @@ fn layout_role_sentinel(
             if no_tint && rgb == "ffffff" {
                 return None;
             }
+            if !foreground_palette {
+                return match rgb {
+                    "ebebeb" => Some(LAYOUT_ROLE_IDENTITY_EB),
+                    "ffffff" => Some(LAYOUT_ROLE_IDENTITY_WHITE),
+                    "444444" | "cac9c9" | "808080" if matches!(index, 1 | 5) => {
+                        Some(LAYOUT_ROLE_IDENTITY_444)
+                    }
+                    _ => None,
+                };
+            }
             match index {
                 1 | 5 if matches!(
                     rgb,
@@ -762,7 +786,10 @@ fn layout_role_sentinel(
                     Some(LAYOUT_ROLE_FONT_BRIGHT)
                 }
                 3 | 4 | 7 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
-                3 | 4 | 7 if matches!(rgb, "ebebeb" | "545354") => None,
+                3 | 7 if matches!(rgb, "ebebeb" | "545354") => {
+                    Some(LAYOUT_ROLE_FONT_DARK)
+                }
+                4 if matches!(rgb, "ebebeb" | "545354") => None,
                 2 | 6 if matches!(
                     rgb,
                     "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "ffd5e5"
@@ -786,6 +813,9 @@ fn layout_role_sentinel(
             2 | 6 if glyph_text => None,
             3 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
             3 | 4 | 7 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+            3 | 7 if glyph_text && matches!(rgb, "ebebeb" | "545354") => {
+                Some(LAYOUT_ROLE_FONT_DARK)
+            }
             3 | 4 | 7 if glyph_text => None,
             2 | 6 if matches!(rgb, "ffffff" | "ebebeb" | "545354" | "d8e9fc") => {
                 Some(LAYOUT_ROLE_PIE)
@@ -811,10 +841,19 @@ fn layout_role_sentinel(
             4 if matches!(rgb, "ffffff" | "545354") => Some(LAYOUT_ROLE_PIE),
             _ => None,
         },
-        // White glow is identity modulation over the drawable, not a
-        // hover fill; only the grey glows follow HUD Accent Dark.
+        // White/eb glow and shade are identity modulation over the
+        // drawable, not hover fills; only grey glows follow HUD
+        // Accent Dark and accent shades follow their accent role.
         "GlowColor" => match rgb {
             "404040" | "585858" | "7a7a7a" => Some(LAYOUT_ROLE_HUD_DARK),
+            "ebebeb" => Some(LAYOUT_ROLE_IDENTITY_EB),
+            _ => None,
+        },
+        "ShadeColor" => match rgb {
+            "ebebeb" => Some(LAYOUT_ROLE_IDENTITY_EB),
+            "ffffff" | "fffcff" | "fffdfd" | "faffff" => {
+                Some(LAYOUT_ROLE_IDENTITY_WHITE)
+            }
             _ => None,
         },
         "HighlightColor" if matches!(
@@ -858,7 +897,8 @@ fn layout_role_sentinel(
 
 const LAYOUT_ARRAY_PROPS: [&str; 4] =
     ["StateColors", "CaptionColors", "Colors", "Text Colors"];
-const LAYOUT_SCALAR_PROPS: [&str; 14] = [
+const LAYOUT_SCALAR_PROPS: [&str; 15] = [
+    "ShadeColor",
     "GlowColor",
     "HighlightColor",
     "SelectionColor",
@@ -876,7 +916,7 @@ const LAYOUT_SCALAR_PROPS: [&str; 14] = [
 ];
 
 fn protect_layout_roles(text: &str) -> String {
-    if !text.contains("Colors") && !text.contains("GlowColor") {
+    if !text.contains("Colors") && !text.contains("GlowColor") && !text.contains("ShadeColor") {
         return text.to_string();
     }
     let mut out = String::with_capacity(text.len());
@@ -1031,6 +1071,9 @@ pub fn apply_replacements_original_aware(
             .replace(LAYOUT_ROLE_HUD_BG1, &chosen_rgb("0x??111111"))
             .replace(LAYOUT_ROLE_FONT_BRIGHT, &chosen_rgb("0x??f0f0f1"))
             .replace(LAYOUT_ROLE_FONT_DARK, &chosen_rgb("0x??f0f0f2"))
+            .replace(LAYOUT_ROLE_IDENTITY_EB, "ebebeb")
+            .replace(LAYOUT_ROLE_IDENTITY_WHITE, "ffffff")
+            .replace(LAYOUT_ROLE_IDENTITY_444, "444444")
     };
     let contains_ci = |needle: &[u8]| {
         text.as_bytes()
@@ -1576,7 +1619,7 @@ mod tests {
             &replacements_layout("Colourful", &rose),
             true,
         );
-        assert_eq!(out.matches("0xff442832").count(), 10, "{out}");
+        assert_eq!(out.matches("0xff442832").count(), 11, "{out}");
         assert!(out.contains("0xfff28bab"), "{out}");
         assert!(!out.contains("0xffffc2d4"), "{out}");
         assert_eq!(out.matches("0xffffffff").count(), 2, "{out}");
@@ -1598,6 +1641,30 @@ mod tests {
         let mut rose = colours_for("Colourful");
         rose.insert("Main Accent".to_string(), "#f28bab".to_string());
         rose.insert("Dark Accent".to_string(), "#d95d82".to_string());
+        let out = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Colourful", &rose),
+            true,
+        );
+        assert_eq!(out, layout);
+    }
+
+    #[test]
+    fn neutral_artwork_tuple_stays_exact() {
+        // Neutral eb/white/grey StateColors is a tint over coloured
+        // artwork, not a glyph palette: exact in Rose, and eb
+        // ShadeColor does not become a dark multiply.
+        let layout = concat!(
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value></prop>",
+            "<prop name=\"ShadeColor\" value=\"0xffebebeb\" />"
+        );
+        let mut rose = colours_for("Colourful");
+        rose.insert("Main Font".to_string(), "#5a3542".to_string());
+        rose.insert("Main Accent".to_string(), "#f28bab".to_string());
         let out = apply_replacements_original_aware(
             layout,
             &replacements_layout("Colourful", &rose),

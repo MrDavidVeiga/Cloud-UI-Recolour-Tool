@@ -317,6 +317,20 @@ fn export_png_with_profile(
     }
 }
 
+fn has_external_reference(svg: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(svg);
+    let mut rest = text.as_ref();
+    while let Some(i) = rest.find("href=") {
+        let after = &rest[i + 5..];
+        let value = after.trim_start_matches(['"', '\'']);
+        if !value.starts_with("data:") && !value.starts_with('#') {
+            return true;
+        }
+        rest = after;
+    }
+    false
+}
+
 fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache_dir: &Path) -> Vec<String> {
     if pairs.is_empty() {
         return Vec::new();
@@ -339,6 +353,12 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     // the cached PNG instead of spawning Inkscape again.
     let keys: Vec<Option<String>> = parallel_map(pairs, |(input, _)| {
         let bytes = fs::read(input).ok()?;
+        // An SVG referencing an external file renders differently
+        // depending on that file, which the key cannot see: never
+        // cache or deduplicate it.
+        if has_external_reference(&bytes) {
+            return None;
+        }
         Some(export_cache_key(&exporter, &bytes))
     });
     let mut jobs: Vec<(PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
@@ -403,7 +423,9 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         // is moved into place. A warning is only reported when
         // every fallback has failed.
         let mut result = export_png(inkscape_path, input, output);
+        let mut isolated = false;
         if result.is_err() {
+            isolated = true;
             let profile = cache_dir.join(format!(
                 ".retry-profile-{}-{index}",
                 std::process::id()
@@ -420,8 +442,13 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         }
         match result {
             Ok(()) => {
-                if let Some(cached) = cached {
-                    store_cached_png(output, cached);
+                // An isolated-profile render may differ (fonts,
+                // extensions) from a normal one: do not cache it
+                // under the normal key.
+                if !isolated {
+                    if let Some(cached) = cached {
+                        store_cached_png(output, cached);
+                    }
                 }
             }
             Err(e) => failures.push(e),
