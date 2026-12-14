@@ -420,11 +420,6 @@ button { white-space: normal; }
 
 :focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
 
-* { scrollbar-color: var(--border) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-
 /* ---------- WinUI 3 layer (Manager standard) ----------
    Metrics/states from David's S3CC Manager WinUI standard; the
    Cowplantcartel themes above still drive accent/surface/text. */
@@ -446,9 +441,6 @@ button { white-space: normal; }
   --winui-focus-outer: #000000;
   --winui-accent-hover: color-mix(in srgb, var(--accent) 88%, #ffffff);
   --winui-accent-pressed: color-mix(in srgb, var(--accent) 88%, #000000);
-  --winui-scrollbar-thumb: var(--accent);
-  --winui-scrollbar-thumb-hover: var(--winui-accent-hover);
-  --winui-scrollbar-thumb-pressed: var(--winui-accent-pressed);
 }
 
 :root[data-theme$="-dark"] {
@@ -461,9 +453,6 @@ button { white-space: normal; }
   --winui-popup: var(--surface);
   --winui-shadow: rgba(0, 0, 0, 0.46);
   --winui-focus-outer: #ffffff;
-  --winui-scrollbar-thumb: var(--accent);
-  --winui-scrollbar-thumb-hover: var(--winui-accent-hover);
-  --winui-scrollbar-thumb-pressed: var(--winui-accent-pressed);
 }
 
 body {
@@ -768,31 +757,6 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 input[type="text"]:focus-visible { outline-offset: 1px; }
 
-/* Scrollbars: 12px channel, thumb in the exact theme accent on a
-   flat outline-colour track, thickening on hover/press. */
-* { scrollbar-width: auto; scrollbar-color: var(--accent) var(--outline); overscroll-behavior: contain; }
-::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-track { background: var(--outline); }
-::-webkit-scrollbar-thumb {
-  min-height: 28px;
-  min-width: 28px;
-  border-radius: 99px;
-  border: 4px solid var(--outline);
-  background: var(--winui-scrollbar-thumb);
-  background-clip: padding-box;
-}
-*:hover::-webkit-scrollbar-thumb,
-::-webkit-scrollbar-thumb:hover {
-  border-width: 2px;
-  background: var(--winui-scrollbar-thumb-hover);
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:active {
-  border-width: 1px;
-  background: var(--winui-scrollbar-thumb-pressed);
-  background-clip: padding-box;
-}
-
 @media (prefers-reduced-motion: reduce) {
   button, input, .check input[type="checkbox"] { transition: none; }
 }
@@ -1056,46 +1020,6 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .progress-modal .progress-track { margin-top: 14px; background: var(--border); }
 #progress-text { margin: 12px 0 0; }
 #progress-detail { white-space: pre-wrap; }
-
-/* ---------- Scrollbar: thumb and arrows only, no track ----------
-   Track background removed; only the accent thumb (and arrow
-   buttons where Chromium/WebView2 renders them) remain. A dashed
-   divider in the scrollbar (theme accent) colour sits between
-   the controls scroll area and the preview panel. */
-* { scrollbar-color: var(--accent) transparent; }
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-track-piece,
-::-webkit-scrollbar-corner { background: transparent; }
-::-webkit-scrollbar-thumb { border-color: transparent; }
-::-webkit-scrollbar-button:single-button {
-  display: block;
-  height: 12px;
-  width: 12px;
-  background: transparent;
-}
-::-webkit-scrollbar-button:single-button:vertical:decrement {
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-bottom: 6px solid var(--accent);
-}
-::-webkit-scrollbar-button:single-button:vertical:increment {
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 6px solid var(--accent);
-}
-.preview-panel { position: relative; }
-.preview-panel::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--layout-space, 12px) / -2);
-  border-left: 2px dashed var(--accent);
-  pointer-events: none;
-}
-@media (max-width: 900px) {
-  .preview-panel::before { display: none; }
-}
 
 /* ---------- WinUI 3 refinement pass ----------
    Final layer over the Manager standard above. The Cowplant theme
@@ -1404,17 +1328,33 @@ button:focus-visible,
   .preset-gallery button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
 
-/* Scrollbar thumb and arrows follow the accent button states:
-   regular accent, hover accent lightened toward white, pressed
-   accent darkened toward black. The track stays transparent, and
-   the global rules cover the Credits body as well. */
-* { scrollbar-color: var(--accent) transparent; }
+/* ---------- Scrollbars: thumb and arrows only, no track ----------
+   One consolidated layer. Chromium/WebView2 only honours the
+   ::-webkit-scrollbar pseudo-elements below while scrollbar-color
+   stays auto; any other value switches it to the standard
+   scrollbar and the custom thumb/arrows disappear. The standard
+   colours are therefore isolated in the Firefox fallback, where
+   the WebKit pseudo-elements are not supported. The thumb and
+   arrows follow the accent button states (regular, hover,
+   pressed) in every theme, the track stays transparent, and the
+   global rules cover the Credits body as well. */
+* {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+  overscroll-behavior: contain;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: var(--accent) transparent; }
+}
+::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-track-piece,
 ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  border-width: 4px;
-  border-color: transparent;
+  min-height: 28px;
+  min-width: 28px;
+  border: 4px solid transparent;
+  border-radius: 99px;
   background: var(--accent);
   background-clip: padding-box;
   transition: background-color 85ms ease;
@@ -1436,16 +1376,20 @@ button:focus-visible,
   background: var(--winui-accent-pressed);
   background-clip: padding-box;
 }
+/* Arrow buttons are pure border triangles: a 0x0 box with 6px
+   transparent side borders and a 6px coloured border, filling
+   the 12px channel exactly in every direction. */
 ::-webkit-scrollbar-button:single-button {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 0;
+  height: 0;
   background: transparent;
   transition: border-color 85ms ease;
 }
 ::-webkit-scrollbar-button:single-button:vertical:decrement {
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
+  border-top: 0 solid transparent;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
   border-bottom: 6px solid var(--accent);
 }
 ::-webkit-scrollbar-button:single-button:vertical:decrement:hover {
@@ -1455,8 +1399,9 @@ button:focus-visible,
   border-bottom-color: var(--winui-accent-pressed);
 }
 ::-webkit-scrollbar-button:single-button:vertical:increment {
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
+  border-bottom: 0 solid transparent;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
   border-top: 6px solid var(--accent);
 }
 ::-webkit-scrollbar-button:single-button:vertical:increment:hover {
@@ -1466,8 +1411,9 @@ button:focus-visible,
   border-top-color: var(--winui-accent-pressed);
 }
 ::-webkit-scrollbar-button:single-button:horizontal:decrement {
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
+  border-left: 0 solid transparent;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
   border-right: 6px solid var(--accent);
 }
 ::-webkit-scrollbar-button:single-button:horizontal:decrement:hover {
@@ -1477,8 +1423,9 @@ button:focus-visible,
   border-right-color: var(--winui-accent-pressed);
 }
 ::-webkit-scrollbar-button:single-button:horizontal:increment {
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
+  border-right: 0 solid transparent;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
   border-left: 6px solid var(--accent);
 }
 ::-webkit-scrollbar-button:single-button:horizontal:increment:hover {
@@ -1487,7 +1434,21 @@ button:focus-visible,
 ::-webkit-scrollbar-button:single-button:horizontal:increment:active {
   border-left-color: var(--winui-accent-pressed);
 }
-
+/* Dashed divider in the scrollbar colour between the controls
+   scroll area and the preview panel. */
+.preview-panel { position: relative; }
+.preview-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--layout-space, 12px) / -2);
+  border-left: 2px dashed var(--accent);
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .preview-panel::before { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   ::-webkit-scrollbar-thumb,
   ::-webkit-scrollbar-button:single-button { transition: none; }
