@@ -14,6 +14,7 @@
    xmlns:xlink="http://www.w3.org/1999/xlink"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg">
+<!-- cloud-ui-original-patch: original light colours; white surfaces follow HUD Accent Light -->
   <defs
      id="defs1" />
   <sodipodi:namedview
