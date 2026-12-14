@@ -388,6 +388,14 @@ async fn check_updates() -> Result<update::UpdateCheck, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Record whether the update prompt was actually shown. A prompt
+/// deferred because the user was already editing records nothing,
+/// so the same offer is made on the next start.
+#[tauri::command]
+fn acknowledge_update_check(shown: bool) {
+    update::acknowledge_check(&base_path(), shown);
+}
+
 /// Download and install the files found by check_updates, reporting
 /// through update-progress / update-done / update-error events.
 #[tauri::command]
@@ -478,6 +486,7 @@ pub fn run() {
             generate_ui,
             check_existing_ui,
             check_updates,
+            acknowledge_update_check,
             apply_updates,
             check_app_update,
             apply_app_update

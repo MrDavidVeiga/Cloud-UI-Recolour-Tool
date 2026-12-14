@@ -62,6 +62,11 @@ pub struct UpdateCheck {
 /// declining simply asks again on the next start.
 struct PendingUpdate {
     files: Vec<RemoteFile>,
+    /// Baseline to store once the prompt has actually been shown
+    /// (or there was nothing to show). Until then nothing is
+    /// recorded, so a prompt deferred because the user was already
+    /// editing does not consume the offer.
+    baseline_before_apply: BTreeMap<String, String>,
     baseline_after_apply: BTreeMap<String, String>,
     recovery_decided: bool,
     /// Branch head the check saw; downloads are pinned to it so a
@@ -218,16 +223,46 @@ fn normalize_crlf(content: &[u8]) -> Vec<u8> {
     normalized
 }
 
-/// Git blob SHA-1 candidates for a file: its raw hash, plus the
-/// CRLF-normalized hash for text files that contain CRLF. The
-/// largest tracked file is under 7 MB, so reading it whole is fine.
+fn expand_crlf(content: &[u8]) -> Vec<u8> {
+    let normalized = normalize_crlf(content);
+    let mut expanded = Vec::with_capacity(normalized.len());
+    for byte in normalized {
+        if byte == b'\n' {
+            expanded.push(b'\r');
+        }
+        expanded.push(byte);
+    }
+    expanded
+}
+
+/// Git blob SHA-1 candidates for file content: its raw hash, plus
+/// line-ending and BOM variants for text files. The repository may
+/// store either LF or CRLF, and a local copy may carry the other
+/// form (or a UTF-8 BOM added by an editor); none of those alone
+/// is a content change worth prompting about.
+fn blob_sha_candidates(path: &Path, content: &[u8]) -> Vec<String> {
+    let mut shas = vec![blob_sha_bytes(content)];
+    if is_text_file(path) {
+        let stripped = content.strip_prefix(b"\xef\xbb\xbf").unwrap_or(content);
+        for variant in [
+            normalize_crlf(stripped),
+            expand_crlf(stripped),
+            stripped.to_vec(),
+        ] {
+            let sha = blob_sha_bytes(&variant);
+            if !shas.contains(&sha) {
+                shas.push(sha);
+            }
+        }
+    }
+    shas
+}
+
+/// The largest tracked file is under 7 MB, so reading it whole is
+/// fine.
 fn blob_sha_file(path: &Path) -> Option<Vec<String>> {
     let content = fs::read(path).ok()?;
-    let mut shas = vec![blob_sha_bytes(&content)];
-    if is_text_file(path) && content.windows(2).any(|w| w == b"\r\n") {
-        shas.push(blob_sha_bytes(&normalize_crlf(&content)));
-    }
-    Some(shas)
+    Some(blob_sha_candidates(path, &content))
 }
 
 // ---------- HTTP ----------
@@ -278,7 +313,21 @@ fn encode_path(path: &str) -> String {
 
 // ---------- Check ----------
 
+/// Files the tool or the user generate beside the executable (or
+/// anywhere in the folder): exported colour selections, logs and
+/// settings. They are never shipped files, so editing or exporting
+/// them must never look like an update, wherever they sit.
+const GENERATED_FILES: &[&str] = &[
+    "Colour_Selections.txt",
+    "console_log.txt",
+    "inkscape_path.txt",
+];
+
 fn is_tracked(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    if GENERATED_FILES.contains(&name) {
+        return false;
+    }
     TRACKED_ROOT_FILES.contains(&path) || path.starts_with("Base UI/")
 }
 
@@ -512,6 +561,50 @@ fn plan_updates(
     (changed, next_baseline)
 }
 
+/// Full check planning: genuine GitHub-newer files plus the
+/// one-time recovery offers. Returns the files to offer, the
+/// baseline to record once the prompt has been shown, and whether
+/// the recovery decision is settled.
+///
+/// Recovery entries advance in that baseline (declining the
+/// one-time offer records the decision and never re-prompts for
+/// local differences alone), but genuinely newer files keep their
+/// old baseline until accepted, so declining those still asks
+/// again on the next start.
+fn plan_check(
+    remote: Vec<RemoteFile>,
+    local: &HashMap<String, Vec<String>>,
+    baseline: &BTreeMap<String, String>,
+    stored_version: u64,
+    recovery_decided: bool,
+    unknown_provenance: bool,
+) -> (Vec<RemoteFile>, BTreeMap<String, String>, bool) {
+    let (mut changed, mut next_baseline) = plan_updates(remote.clone(), local, baseline);
+    let mut recovery_decided = recovery_decided;
+    if unknown_provenance {
+        // No baseline at all: every difference is a one-time
+        // explicit offer, not a known-genuine update. Recording
+        // the decision either way stops local edits from
+        // re-prompting on every start.
+        for file in &changed {
+            next_baseline.insert(file.path.clone(), file.sha.clone());
+        }
+        recovery_decided = true;
+    } else if stored_version < 2 && !recovery_decided {
+        // v1 baseline: it may have been poisoned by an executable
+        // update (see recovery_files). Offer those files once.
+        let already: Vec<String> = changed.iter().map(|f| f.path.clone()).collect();
+        for file in recovery_files(&remote, local, baseline) {
+            next_baseline.insert(file.path.clone(), file.sha.clone());
+            if !already.contains(&file.path) {
+                changed.push(file);
+            }
+        }
+        recovery_decided = true;
+    }
+    (changed, next_baseline, recovery_decided)
+}
+
 /// Compare the baseline with GitHub and remember what is genuinely
 /// newer there. Files only present locally are left alone (nothing
 /// is deleted), and local edits never trigger a prompt by
@@ -522,10 +615,11 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
     let marker = pending_file_check(base);
     let stored = load_baseline(base);
     let stored_version = stored.as_ref().map(|b| b.version).unwrap_or(2);
-    let mut recovery_decided = stored
+    let recovery_decided = stored
         .as_ref()
         .map(|b| b.recovery_decided)
         .unwrap_or(false);
+    let mut unknown_provenance = false;
     let baseline = match stored {
         Some(baseline) => baseline.files,
         None => match &marker {
@@ -541,7 +635,7 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
             // instead of silently assuming the local files are
             // edits. The decision is recorded either way.
             None => {
-                recovery_decided = true;
+                unknown_provenance = true;
                 remote
                     .iter()
                     .map(|file| {
@@ -561,31 +655,19 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
             }
         },
     };
-    let (mut changed, mut next_baseline) =
-        plan_updates(remote.clone(), &local, &baseline);
-    if stored_version < 2 && !recovery_decided {
-        // v1 baseline: it may have been poisoned by an executable
-        // update (see recovery_files). Offer those files once.
-        let already: Vec<String> = changed.iter().map(|f| f.path.clone()).collect();
-        for file in recovery_files(&remote, &local, &baseline) {
-            if !already.contains(&file.path) {
-                changed.push(file);
-            }
-        }
-        recovery_decided = true;
-        // Record the decision now: declining must not re-prompt for
-        // local differences alone on every start.
-        for file in &changed {
-            next_baseline.insert(file.path.clone(), file.sha.clone());
-        }
-    }
-    // Store the pre-apply baseline right away: first runs establish
-    // it, already-synced entries advance, and offered entries keep
-    // their old version so declining asks again next start (except
-    // the one-time recovery above, whose decision is recorded).
-    save_baseline(base, &next_baseline, recovery_decided);
-    clear_pending_file_check(base);
-    let mut baseline_after_apply = next_baseline;
+    let (changed, next_baseline, recovery_decided) = plan_check(
+        remote,
+        &local,
+        &baseline,
+        stored_version,
+        recovery_decided,
+        unknown_provenance,
+    );
+    // Nothing is recorded yet: the frontend acknowledges once the
+    // prompt has actually been shown (or there was nothing to
+    // show). A prompt deferred because the user was already
+    // editing must not consume the offer or the recovery decision.
+    let mut baseline_after_apply = next_baseline.clone();
     for file in &changed {
         baseline_after_apply.insert(file.path.clone(), file.sha.clone());
     }
@@ -596,12 +678,41 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
     if let Ok(mut pending) = PENDING.lock() {
         *pending = Some(PendingUpdate {
             files: changed,
+            baseline_before_apply: next_baseline,
             baseline_after_apply,
             recovery_decided,
             commit,
         });
     }
     Ok(result)
+}
+
+/// Record the outcome of the last check. `shown` means the prompt
+/// was displayed (or there was nothing to display): the pre-apply
+/// baseline is stored and the pending-file-check marker cleared,
+/// so declining a genuine update asks again next start while a
+/// declined one-time recovery does not. `shown == false` means the
+/// prompt was deferred because the user was already editing:
+/// nothing is recorded and the same offer is made next start.
+pub fn acknowledge_check(base: &Path, shown: bool) {
+    if !shown {
+        if let Ok(mut pending) = PENDING.lock() {
+            *pending = None;
+        }
+        return;
+    }
+    let recorded = PENDING.lock().ok().and_then(|pending| {
+        pending.as_ref().map(|pending| {
+            (
+                pending.baseline_before_apply.clone(),
+                pending.recovery_decided,
+            )
+        })
+    });
+    if let Some((baseline, recovery_decided)) = recorded {
+        save_baseline(base, &baseline, recovery_decided);
+        clear_pending_file_check(base);
+    }
 }
 
 // ---------- Apply ----------
@@ -914,6 +1025,97 @@ mod tests {
     }
 
     #[test]
+    fn recovery_decision_does_not_advance_genuine_updates() {
+        // v1 baseline: one poisoned entry (baseline == GitHub,
+        // local old) and one genuinely newer file. Declining must
+        // record only the recovery decision; the genuine update
+        // keeps its old baseline and asks again next start.
+        let baseline: BTreeMap<String, String> = [
+            ("Base UI/poisoned.svg".to_string(), "new".to_string()),
+            ("Base UI/genuine.svg".to_string(), "old".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        let local: HashMap<String, Vec<String>> = [
+            ("Base UI/poisoned.svg".to_string(), vec!["old".to_string()]),
+            ("Base UI/genuine.svg".to_string(), vec!["old".to_string()]),
+        ]
+        .into_iter()
+        .collect();
+        let (changed, next, decided) = plan_check(
+            vec![
+                remote("Base UI/poisoned.svg", "new"),
+                remote("Base UI/genuine.svg", "newer"),
+            ],
+            &local,
+            &baseline,
+            1,
+            false,
+            false,
+        );
+        assert_eq!(changed.len(), 2);
+        assert!(decided);
+        assert_eq!(
+            next.get("Base UI/poisoned.svg").map(String::as_str),
+            Some("new")
+        );
+        assert_eq!(
+            next.get("Base UI/genuine.svg").map(String::as_str),
+            Some("old")
+        );
+    }
+
+    #[test]
+    fn unknown_provenance_offer_is_recorded_once() {
+        // No baseline: differing files are offered once and the
+        // decision is recorded, so local edits do not re-prompt on
+        // every start after declining.
+        let baseline: BTreeMap<String, String> = [
+            ("Base UI/atlas.svg".to_string(), String::new()),
+            ("UI_Preview.svg".to_string(), "same".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        let local: HashMap<String, Vec<String>> = [
+            ("Base UI/atlas.svg".to_string(), vec!["edited".to_string()]),
+            ("UI_Preview.svg".to_string(), vec!["same".to_string()]),
+        ]
+        .into_iter()
+        .collect();
+        let (changed, next, decided) = plan_check(
+            vec![
+                remote("Base UI/atlas.svg", "remote"),
+                remote("UI_Preview.svg", "same"),
+            ],
+            &local,
+            &baseline,
+            2,
+            false,
+            true,
+        );
+        assert_eq!(changed.len(), 1);
+        assert!(decided);
+        assert_eq!(
+            next.get("Base UI/atlas.svg").map(String::as_str),
+            Some("remote")
+        );
+    }
+
+    #[test]
+    fn text_candidates_cover_crlf_and_bom_variants() {
+        let path = Path::new("Base UI/notes.txt");
+        let lf = blob_sha_candidates(path, b"one\ntwo\n");
+        assert!(lf.contains(&blob_sha_bytes(b"one\r\ntwo\r\n")));
+        let crlf = blob_sha_candidates(path, b"one\r\ntwo\r\n");
+        assert!(crlf.contains(&blob_sha_bytes(b"one\ntwo\n")));
+        let bom = blob_sha_candidates(path, b"\xef\xbb\xbfone\ntwo\n");
+        assert!(bom.contains(&blob_sha_bytes(b"one\ntwo\n")));
+        // Binary files hash exactly as they are.
+        let binary = blob_sha_candidates(Path::new("Base UI/strings.stbl"), b"one\ntwo\n");
+        assert_eq!(binary, vec![blob_sha_bytes(b"one\ntwo\n")]);
+    }
+
+    #[test]
     fn tracked_paths() {
         assert!(is_tracked("UI_Preview.svg"));
         assert!(is_tracked("CHANGELOG.md"));
@@ -922,5 +1124,9 @@ mod tests {
         assert!(!is_tracked("tauri-app/index.html"));
         assert!(!is_tracked("Creations/My UI/package.package"));
         assert!(!is_tracked("console_log.txt"));
+        assert!(!is_tracked("Colour_Selections.txt"));
+        assert!(!is_tracked("Base UI/Colour_Selections.txt"));
+        assert!(!is_tracked("Creations/Rose/Colour_Selections.txt"));
+        assert!(!is_tracked("inkscape_path.txt"));
     }
 }

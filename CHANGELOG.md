@@ -121,6 +121,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 - Accepted updates download only the genuinely newer files, verify each download, and only then replace the local files, so a connection drop cannot leave a half-updated Base UI. Replaced files (including any local edits to them) are backed up to an `update-backup` folder beside the tool, and the baseline then advances to the new versions. Files that only exist locally are never deleted, and untracked files anywhere in the tool folder are never touched.
 - Without internet the check is skipped silently and the tool opens as usual. The preview reloads after an update.
 - The update check ignores Windows (CRLF) versus Unix (LF) line-ending differences in text files, so a fresh install no longer offers to download the whole Base UI when nothing has actually changed.
+- Update prompts only appear on open/restart before any editing: the startup check is asynchronous, so if a colour, preset or any other control is touched before it finishes, the prompt is deferred to the next start instead of interrupting work in progress, and the deferred offer is not consumed. Generated files (`Colour_Selections.txt`, `console_log.txt`, `inkscape_path.txt`) are never tracked, text files differing only by CRLF/LF or a UTF-8 BOM do not prompt, declining the one-time recovery offer no longer advances genuinely newer files in the baseline, and a folder without a baseline records its one-time offer decision instead of re-prompting for local edits on every start.
 
 
 ### Known notes

@@ -14,6 +14,24 @@ import {
   invertHex,
   regenerateFromAccent,
 } from "./colours.js";
+import { StartupUpdateGate } from "./update-gate.js";
+
+// The startup update check is asynchronous and can finish after
+// the user has already started editing. The gate defers its prompt
+// to the next start in that case, so it never interrupts work.
+const updateGate = new StartupUpdateGate();
+for (const type of ["pointerdown", "keydown", "input", "change"]) {
+  document.addEventListener(
+    type,
+    (event) => {
+      const fromUpdatePopup = Boolean(
+        event.target?.closest?.("#update-backdrop, .winui-titlebar"),
+      );
+      updateGate.noteInteraction(fromUpdatePopup);
+    },
+    true,
+  );
+}
 
 // ---------- Custom title bar window controls ----------
 try {
@@ -1192,6 +1210,7 @@ async function wireGenerateEvents() {
 let updating = false;
 let updateMode = "files";
 let updateListenersReady = false;
+let updateCheckStarted = false;
 
 function formatBytes(bytes) {
   if (!bytes) return "";
@@ -1213,7 +1232,14 @@ function closeUpdatePopup() {
   // Base UI file check to run.
   if (updateMode === "app") {
     updateMode = "files";
-    checkForFileUpdates().catch(() => {});
+    updateGate.beginFollowUpCheck();
+    checkForFileUpdates()
+      .then((shown) => {
+        if (!shown) updateGate.finishCheck();
+      })
+      .catch(() => updateGate.finishCheck());
+  } else {
+    updateGate.finishCheck();
   }
 }
 
@@ -1277,6 +1303,7 @@ async function wireUpdateEvents() {
 }
 
 function showUpdatePopup(title, body) {
+  updateGate.promptShown();
   $("update-title").textContent = title;
   $("update-body").textContent = body;
   $("update-progress-wrap").hidden = true;
@@ -1289,6 +1316,17 @@ function showUpdatePopup(title, body) {
   $("update-now").focus({ preventScroll: true });
 }
 
+async function acknowledgeFileCheck(shown) {
+  // The backend only records the baseline/recovery decision once
+  // the prompt has actually been shown (or there was nothing to
+  // show). A prompt deferred because the user was already editing
+  // is acknowledged as not shown, so the same offer is made again
+  // on the next start instead of being silently consumed.
+  try {
+    await invoke("acknowledge_update_check", { shown });
+  } catch (e) { /* Older backend: nothing to acknowledge. */ }
+}
+
 async function checkForFileUpdates() {
   let result;
   try {
@@ -1296,7 +1334,15 @@ async function checkForFileUpdates() {
   } catch (e) {
     return false; // No internet or GitHub unreachable: open silently.
   }
-  if (!result || !result.count) return false;
+  if (!result || !result.count) {
+    await acknowledgeFileCheck(true);
+    return false;
+  }
+  if (!updateGate.canShowPrompt()) {
+    await acknowledgeFileCheck(false);
+    updateGate.finishCheck();
+    return false;
+  }
   updateMode = "files";
   const size = formatBytes(result.total_bytes);
   showUpdatePopup(
@@ -1305,10 +1351,13 @@ async function checkForFileUpdates() {
       ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the update-backup folder.`
       : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the update-backup folder.`
   );
+  await acknowledgeFileCheck(true);
   return true;
 }
 
 async function checkForUpdates() {
+  if (updateCheckStarted) return;
+  updateCheckStarted = true;
   await wireUpdateEvents();
 
   let appResult = null;
@@ -1323,6 +1372,11 @@ async function checkForUpdates() {
     if (await checkForFileUpdates()) return;
   }
   if (appResult && appResult.available) {
+    if (!updateGate.canShowPrompt()) {
+      // Already editing: defer to the next start.
+      updateGate.finishCheck();
+      return;
+    }
     updateMode = "app";
     const size = formatBytes(appResult.total_bytes);
     const build = appResult.build_id ? ` (build ${String(appResult.build_id).slice(0, 7)})` : "";
@@ -1333,7 +1387,7 @@ async function checkForUpdates() {
     return;
   }
 
-  await checkForFileUpdates();
+  if (!(await checkForFileUpdates())) updateGate.finishCheck();
 }
 
 // ---------- Init ----------
