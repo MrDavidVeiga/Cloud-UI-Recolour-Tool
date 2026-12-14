@@ -186,16 +186,36 @@ fn is_valid_png(path: &Path) -> bool {
 /// config/cache folders, so broken or duplicated user extensions
 /// and preferences (for example duplicate poly_3d option warnings)
 /// cannot make the export silently produce nothing.
+///
+/// On Windows the shell profile variables (`HOME`, `USERPROFILE`,
+/// `APPDATA` and `LOCALAPPDATA`) must keep their real values.
+/// Fontconfig resolves its local-app-data cache and per-user font
+/// folder through the Windows shell (`SHGetFolderPathA`), whose
+/// registered paths are expanded from `%USERPROFILE%`; pointing
+/// that at the temporary retry profile made the lookup fail
+/// ("SHGetFolderPathA failed", then "Cannot load config file")
+/// and the retry produced no PNG. `INKSCAPE_PROFILE_DIR` alone
+/// moves Inkscape's preferences and user extensions, and the XDG
+/// folders isolate the remaining config/cache lookup.
 fn isolated_profile_env(profile: &Path) -> Vec<(&'static str, PathBuf)> {
-    vec![
-        ("HOME", profile.to_path_buf()),
-        ("USERPROFILE", profile.to_path_buf()),
+    isolated_profile_env_for(profile, cfg!(windows))
+}
+
+fn isolated_profile_env_for(profile: &Path, windows: bool) -> Vec<(&'static str, PathBuf)> {
+    let mut env = vec![
         ("XDG_CONFIG_HOME", profile.join("config")),
         ("XDG_CACHE_HOME", profile.join("cache")),
-        ("APPDATA", profile.join("appdata")),
-        ("LOCALAPPDATA", profile.join("localappdata")),
         ("INKSCAPE_PROFILE_DIR", profile.join("inkscape")),
-    ]
+    ];
+    if !windows {
+        env.extend([
+            ("HOME", profile.to_path_buf()),
+            ("USERPROFILE", profile.to_path_buf()),
+            ("APPDATA", profile.join("appdata")),
+            ("LOCALAPPDATA", profile.join("localappdata")),
+        ]);
+    }
+    env
 }
 
 pub fn export_png(inkscape_path: &str, input: &Path, output: &Path) -> Result<(), String> {
@@ -1081,12 +1101,31 @@ mod tests {
     #[test]
     fn isolated_retry_profile_redirects_config_and_cache() {
         let profile = Path::new("retry-profile");
-        let env = isolated_profile_env(profile);
+        let env = isolated_profile_env_for(profile, false);
         let keys: Vec<&str> = env.iter().map(|(key, _)| *key).collect();
         assert!(keys.contains(&"HOME"));
         assert!(keys.contains(&"USERPROFILE"));
         assert!(keys.contains(&"XDG_CONFIG_HOME"));
+        assert!(keys.contains(&"XDG_CACHE_HOME"));
         assert!(keys.contains(&"APPDATA"));
+        assert!(keys.contains(&"LOCALAPPDATA"));
+        assert!(keys.contains(&"INKSCAPE_PROFILE_DIR"));
+        assert!(env.iter().all(|(_, value)| value.starts_with(profile)));
+    }
+
+    #[test]
+    fn isolated_retry_profile_keeps_windows_shell_profile() {
+        // Regression test: redirecting USERPROFILE/APPDATA/
+        // LOCALAPPDATA/HOME on Windows broke Fontconfig's
+        // SHGetFolderPathA lookup for its cache and per-user
+        // fonts, so the isolated retry produced no PNG.
+        let profile = Path::new("retry-profile");
+        let env = isolated_profile_env_for(profile, true);
+        let keys: Vec<&str> = env.iter().map(|(key, _)| *key).collect();
+        assert_eq!(
+            keys,
+            vec!["XDG_CONFIG_HOME", "XDG_CACHE_HOME", "INKSCAPE_PROFILE_DIR"]
+        );
         assert!(env.iter().all(|(_, value)| value.starts_with(profile)));
     }
 }
