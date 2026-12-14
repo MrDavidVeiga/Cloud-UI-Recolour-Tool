@@ -502,7 +502,7 @@
                     <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                     <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.9" />
                     <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                      <value>0xffffffff</value>
+                      <value>0xff545354</value>
                       <value>0xff3c4355</value>
                       <value>0xffffffff</value>
                       <value>0xffffffff</value>
@@ -3186,7 +3186,7 @@
                     <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                     <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.9" />
                     <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                      <value>0xffffffff</value>
+                      <value>0xff545354</value>
                       <value>0xff3c4355</value>
                       <value>0xffffffff</value>
                       <value>0xffffffff</value>
