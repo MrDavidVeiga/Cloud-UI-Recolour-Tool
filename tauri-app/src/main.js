@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   COLOUR_KEYS,
@@ -13,6 +13,8 @@ import {
   hexToRgbString,
   invertHex,
   regenerateFromAccent,
+  contrastWarnings,
+  PaletteHistory,
 } from "./colours.js";
 import { StartupUpdateGate } from "./update-gate.js";
 
@@ -90,6 +92,102 @@ const $ = (id) => document.getElementById(id);
 const colourInputs = {};
 const colourSwatches = {};
 
+// ---------- Palette undo/redo + footer status + contrast ----------
+
+function paletteSnapshot() {
+  return {
+    preset: state.preset,
+    colours: { ...state.colours },
+    opacity: state.opacity,
+    customColourKeys: [...state.customColourKeys],
+    selectedPreset: state.selectedPreset,
+  };
+}
+
+const paletteHistory = new PaletteHistory(paletteSnapshot());
+
+function recordHistory(coalesceKey = null) {
+  paletteHistory.push(paletteSnapshot(), { coalesceKey });
+  updateFooterStatus();
+}
+
+function replaceHistorySelection() {
+  paletteHistory.replaceCurrent(paletteSnapshot());
+  updateFooterStatus();
+}
+
+function updateFooterStatus() {
+  const status = $("footer-status");
+  if (status) {
+    const name =
+      state.selectedPreset === BASE_PRESET.name
+        ? `Default (${state.preset})`
+        : state.selectedPreset;
+    status.textContent =
+      state.selectedPreset === "Custom"
+        ? `Custom · ${state.preset} mode · Unsaved`
+        : `${name} · ${state.preset} mode`;
+    $("footer-status-dot")?.classList.toggle(
+      "is-custom",
+      state.selectedPreset === "Custom",
+    );
+  }
+  const undoBtn = $("undo-btn");
+  const redoBtn = $("redo-btn");
+  if (undoBtn) undoBtn.disabled = !paletteHistory.canUndo;
+  if (redoBtn) redoBtn.disabled = !paletteHistory.canRedo;
+  updateContrastWarning();
+}
+
+function updateContrastWarning() {
+  const box = $("contrast-warning");
+  if (!box) return;
+  const warnings = contrastWarnings(state.colours, state.preset);
+  const panel = document.querySelector(".preview-panel");
+  if (!warnings.length) {
+    box.hidden = true;
+    box.textContent = "";
+    panel?.classList.remove("has-contrast-warning");
+    return;
+  }
+  const shown = warnings.slice(0, 3);
+  const extra = warnings.length - shown.length;
+  box.textContent =
+    "Contrast warning: " +
+    shown
+      .map((w) => `${w.label} ${w.ratio.toFixed(2)}:1`)
+      .join("; ") +
+    (extra > 0 ? `; and ${extra} more` : "") +
+    ". Text may be hard to read (below 3:1).";
+  box.title = warnings
+    .map((w) => `${w.label}: ${w.foreground} on ${w.background} = ${w.ratio.toFixed(2)}:1`)
+    .join("\n");
+  box.hidden = false;
+  panel?.classList.add("has-contrast-warning");
+}
+
+function applyPaletteSnapshot(snapshot) {
+  state.customColourKeys = new Set(snapshot.customColourKeys);
+  state.selectedPreset = snapshot.selectedPreset;
+  setPresetRadioOnly(snapshot.preset);
+  for (const key of COLOUR_KEYS) setColour(key, snapshot.colours[key], false);
+  setOpacity(snapshot.opacity, false);
+  buildPresetMenu();
+  updatePresetDropdown();
+  updateFooterStatus();
+  schedulePreview();
+}
+
+function undoPalette() {
+  const snapshot = paletteHistory.undo();
+  if (snapshot) applyPaletteSnapshot(snapshot);
+}
+
+function redoPalette() {
+  const snapshot = paletteHistory.redo();
+  if (snapshot) applyPaletteSnapshot(snapshot);
+}
+
 // ---------- Main Accent regeneration ----------
 
 // Editing the basic Main Accent regenerates the accent family and
@@ -110,6 +208,7 @@ function updateShades(hexCode, preset) {
   for (const key of COLOUR_KEYS) {
     if (next[key] !== state.colours[key]) setColour(key, next[key], false);
   }
+  recordHistory("main-accent");
   schedulePreview();
 }
 
@@ -558,69 +657,162 @@ function setColour(key, value, updatePreview = true, custom = false) {
   }
   state.colours[key] = value;
   if (colourInputs[key]) colourInputs[key].value = value;
-  if (colourSwatches[key]) colourSwatches[key].style.background = value;
+  if (colourSwatches[key]) {
+    colourSwatches[key].style.background = value;
+    colourSwatches[key].title = `Edit ${key} (${value})`;
+    colourSwatches[key].setAttribute("aria-label", `Edit ${key} colour, current ${value}`);
+  }
   if (key === "Main Accent") {
     $("main-accent-hex").value = value;
     $("main-accent-swatch").style.background = value;
+    $("main-accent-swatch").title = `Edit Main Accent Colour (${value})`;
+    $("main-accent-swatch").setAttribute(
+      "aria-label",
+      `Edit Main Accent Colour, current ${value}`,
+    );
   }
+  updateFooterStatus();
   if (updatePreview) schedulePreview();
+}
+
+const DETAILED_GROUPS = [
+  ["Accents", ["Darkest Accent", "Dark Accent", "Main Accent", "Light Accent"]],
+  ["Surfaces", ["Background Light", "Background Dark", "HUD Background 1", "HUD Background 2", "HUD Accent Light", "HUD Accent Dark"]],
+  ["Text and Loading", ["Main Font", "Loading Bar"]],
+];
+
+function baselinePalette() {
+  const selected = [...PRESET_PALETTES, ...state.savedPresets].find(
+    (preset) => preset.name === state.selectedPreset,
+  );
+  if (selected) {
+    return { colours: selected.colours, opacity: selected.opacity };
+  }
+  return {
+    colours: basePaletteForMode(state.preset),
+    opacity: MODE_OPACITY[state.preset],
+  };
+}
+
+function resetDetailedGroup(groupName) {
+  const baseline = baselinePalette();
+  if (groupName === "Opacity") {
+    if (state.opacity === baseline.opacity) return;
+    setOpacity(baseline.opacity, false);
+    if (state.selectedPreset !== "Custom") markPresetCustom();
+    recordHistory();
+    schedulePreview();
+    return;
+  }
+  const group = DETAILED_GROUPS.find(([name]) => name === groupName);
+  if (!group) return;
+  let changed = false;
+  for (const key of group[1]) {
+    if (state.colours[key] !== baseline.colours[key]) changed = true;
+    state.customColourKeys.delete(key);
+    setColour(key, baseline.colours[key], false);
+  }
+  if (!changed) return;
+  if (state.selectedPreset !== "Custom") markPresetCustom();
+  recordHistory();
+  schedulePreview();
 }
 
 function buildColourRows() {
   const container = $("colour-rows");
-  for (const key of COLOUR_KEYS) {
-    const row = document.createElement("div");
-    row.className = "colour-row";
-
-    const label = document.createElement("label");
-    label.textContent = key;
-    label.htmlFor = `hex-${key}`;
-
-    const input = document.createElement("input");
-    input.type = "text";
-    input.id = `hex-${key}`;
-    input.className = "hex-input";
-    input.spellcheck = false;
-    input.value = state.colours[key];
-
-    const swatch = document.createElement("button");
-    swatch.type = "button";
-    swatch.className = "swatch";
-    swatch.title = "Edit";
-    swatch.style.background = state.colours[key];
-
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = "Edit";
-
-    const openPicker = (event) => {
-      openColourPicker(event.currentTarget, row, state.colours[key], (hex) => setColour(key, hex, true, true));
-    };
-    swatch.addEventListener("click", openPicker);
-    edit.addEventListener("click", openPicker);
-
-    input.addEventListener("input", () => {
-      let val = input.value;
-      if (val && !val.startsWith("#")) val = "#" + val;
-      if (/^#[0-9a-fA-F]{0,6}$/.test(val) || val === "") {
+  for (const [groupName, keys] of DETAILED_GROUPS) {
+    const group = document.createElement("div");
+    group.className = "detailed-group";
+    const heading = document.createElement("div");
+    heading.className = "detailed-group-heading";
+    const title = document.createElement("h3");
+    title.textContent = groupName;
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "group-reset";
+    reset.textContent = "Reset";
+    reset.title = `Reset ${groupName} to the preset values`;
+    reset.addEventListener("click", () => resetDetailedGroup(groupName));
+    heading.append(title, reset);
+    group.appendChild(heading);
+    for (const key of keys) {
+      const row = document.createElement("div");
+      row.className = "colour-row";
+      const label = document.createElement("label");
+      label.textContent = key;
+      label.htmlFor = `hex-${key}`;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = `hex-${key}`;
+      input.className = "hex-input";
+      input.spellcheck = false;
+      input.value = state.colours[key];
+      const swatch = document.createElement("button");
+      swatch.type = "button";
+      swatch.className = "swatch";
+      swatch.title = `Edit ${key} (${state.colours[key]})`;
+      swatch.setAttribute("aria-label", `Edit ${key} colour, current ${state.colours[key]}`);
+      swatch.style.background = state.colours[key];
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.setAttribute("aria-label", `Edit ${key} colour`);
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "copy-hex-btn";
+      copy.textContent = "Copy";
+      copy.title = `Copy ${key} hex`;
+      copy.setAttribute("aria-label", `Copy ${key} hex ${state.colours[key]}`);
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(state.colours[key]);
+          copy.textContent = "Copied";
+          setTimeout(() => { copy.textContent = "Copy"; }, 1200);
+        } catch {
+          input.focus();
+          input.select();
+        }
+      });
+      const openPicker = (event) => {
+        openColourPicker(event.currentTarget, row, state.colours[key], (hex) => {
+          setColour(key, hex, true, true);
+          recordHistory(`colour:${key}`);
+        });
+      };
+      swatch.addEventListener("click", openPicker);
+      edit.addEventListener("click", openPicker);
+      input.addEventListener("input", () => {
+        let val = input.value;
+        if (val && !val.startsWith("#")) val = "#" + val;
+        if (/^#[0-9a-fA-F]{0,6}$/.test(val) || val === "") {
+          input.value = val;
+          if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            setColour(key, val, true, true);
+            recordHistory(`colour:${key}`);
+          }
+        } else {
+          input.value = state.colours[key];
+        }
+      });
+      input.addEventListener("blur", () => {
+        let val = input.value;
+        if (val && !val.startsWith("#")) val = "#" + val;
         input.value = val;
-        if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val, true, true);
-      } else {
-        input.value = state.colours[key];
-      }
-    });
-    input.addEventListener("blur", () => {
-      let val = input.value;
-      if (val && !val.startsWith("#")) val = "#" + val;
-      input.value = val;
-      if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val, true, true);
-    });
-
-    colourInputs[key] = input;
-    colourSwatches[key] = swatch;
-    row.append(label, input, swatch, edit);
-    container.appendChild(row);
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+          setColour(key, val, true, true);
+          recordHistory(`colour:${key}`);
+        }
+      });
+      colourInputs[key] = input;
+      colourSwatches[key] = swatch;
+      row.append(label, input, swatch, edit, copy);
+      group.appendChild(row);
+    }
+    container.appendChild(group);
   }
+  document.querySelectorAll("[data-reset-group]").forEach((btn) => {
+    btn.addEventListener("click", () => resetDetailedGroup(btn.dataset.resetGroup));
+  });
 }
 
 // ---------- Preset palette dropdown + colour mode ----------
@@ -687,6 +879,7 @@ function updatePresetDropdown() {
       (preset) => preset.name === state.selectedPreset,
     );
   }
+  updateFooterStatus();
 }
 
 function markPresetCustom() {
@@ -714,6 +907,7 @@ function applyBasePreset() {
   for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
   setOpacity(MODE_OPACITY[state.preset], false);
   updatePresetDropdown();
+  recordHistory();
   schedulePreview();
 }
 
@@ -729,6 +923,7 @@ function applyGalleryPreset(gallery) {
   setOpacity(gallery.opacity, false);
   buildPresetMenu();
   updatePresetDropdown();
+  recordHistory();
   schedulePreview();
 }
 
@@ -745,6 +940,7 @@ function applySavedPreset(saved) {
   setOpacity(saved.opacity, false);
   buildPresetMenu();
   updatePresetDropdown();
+  recordHistory();
   schedulePreview();
 }
 
@@ -760,6 +956,8 @@ async function refreshSavedPresets(selectName = null) {
     state.savedPresets.some((preset) => preset.name === selectName)
   ) {
     state.selectedPreset = selectName;
+    buildPresetMenu();
+    replaceHistorySelection();
   }
   updatePresetDropdown();
 }
@@ -946,6 +1144,7 @@ $("save-preset-btn").addEventListener("click", async () => {
       result = await invoke("save_preset", { ...payload, overwrite: true });
     }
     await refreshSavedPresets(result.name);
+    replaceHistorySelection();
     showMessage(
       "Preset saved",
       `"${result.name}" was saved to the Presets folder and is now in the preset dropdown.`,
@@ -968,6 +1167,7 @@ $("delete-preset-btn").addEventListener("click", async () => {
     await invoke("delete_preset", { name });
     state.selectedPreset = "Custom";
     await refreshSavedPresets();
+    replaceHistorySelection();
     showMessage("Preset deleted", `"${name}" was deleted from the Presets folder.`);
   } catch (e) {
     showMessage("Could not delete preset", String(e));
@@ -1000,6 +1200,7 @@ function applyPreset(preset) {
     buildPresetMenu();
   }
   updatePresetDropdown();
+  recordHistory();
   schedulePreview();
 }
 
@@ -1068,6 +1269,7 @@ function setOpacity(value, updatePreview = true) {
   if (!Number.isNaN(num)) $("opacity-slider").value = String(Math.min(1, Math.max(0, num)));
   syncOpacitySliderFill(value);
   $("opacity-number").value = String(value);
+  updateFooterStatus();
   if (updatePreview) schedulePreview();
 }
 
@@ -1084,6 +1286,7 @@ function wireOpacity() {
     number.value = val;
     syncOpacitySliderFill(val);
     markPresetCustom();
+    recordHistory("opacity");
     schedulePreview();
   });
 
@@ -1096,6 +1299,7 @@ function wireOpacity() {
       slider.value = String(num);
       syncOpacitySliderFill(val);
       markPresetCustom();
+      recordHistory("opacity");
       schedulePreview();
     }
   });
@@ -1107,7 +1311,9 @@ function wireOpacity() {
       return;
     }
     const clamped = Math.min(1, Math.max(0, num));
+    if (String(clamped) !== state.opacity) markPresetCustom();
     setOpacity(String(clamped));
+    recordHistory("opacity");
   });
 }
 
@@ -1244,6 +1450,7 @@ $("import-btn").addEventListener("click", async () => {
   if (result.preset) setPresetRadioOnly(result.preset);
   // Imported colours are a new palette until saved as a preset.
   markPresetCustom();
+  recordHistory();
   schedulePreview();
 
   let message = "Your saved colours have been applied.";
@@ -1255,17 +1462,61 @@ $("import-btn").addEventListener("click", async () => {
   showMessage("Import complete", message);
 });
 
+$("export-btn").addEventListener("click", async () => {
+  if (!validateAllInputs()) return;
+  const path = await save({
+    title: "Export Colour Selections",
+    defaultPath: "Colour_Selections.txt",
+    filters: [
+      { name: "Text files", extensions: ["txt"] },
+      { name: "All files", extensions: ["*"] },
+    ],
+  });
+  if (!path) return;
+  try {
+    await invoke("export_colours", {
+      path,
+      preset: state.preset,
+      colours: currentColoursPayload(),
+    });
+    showMessage("Export complete", `Colour selections exported to:\n${path}`);
+  } catch (e) {
+    showMessage("Export failed", String(e));
+  }
+});
+
 // ---------- Inkscape ----------
+
+function setInkscapeDetailsVisible(visible) {
+  const details = $("inkscape-details");
+  if (details) details.hidden = !visible;
+  $("inkscape-change")?.setAttribute("aria-expanded", visible ? "true" : "false");
+}
 
 function updateInkscapeStatus() {
   const status = $("inkscape-status");
+  const check = $("inkscape-check");
   if (state.inkscapePath) {
-    status.textContent = `Inkscape found: ${state.inkscapePath}`;
+    status.textContent = state.inkscapePath;
+    status.title = `Inkscape found: ${state.inkscapePath}`;
+    if (check) check.hidden = false;
     $("inkscape-path").value = state.inkscapePath;
+    $("inkscape-guidance").textContent =
+      "Inkscape is ready. Change the location only if you installed another version.";
+    setInkscapeDetailsVisible(false);
   } else {
-    status.textContent = "Unable to locate Inkscape. You can manually search for it by clicking the 'Browse...' button.";
+    status.textContent = "Not found";
+    status.title = "Unable to locate Inkscape";
+    if (check) check.hidden = true;
+    $("inkscape-guidance").textContent =
+      "Unable to locate Inkscape. You can manually search for it by clicking the 'Browse...' button, then Continue.";
+    setInkscapeDetailsVisible(true);
   }
 }
+
+$("inkscape-change").addEventListener("click", () => {
+  setInkscapeDetailsVisible($("inkscape-details").hidden);
+});
 
 $("inkscape-browse").addEventListener("click", async () => {
   const path = await open({
@@ -1276,7 +1527,10 @@ $("inkscape-browse").addEventListener("click", async () => {
       { name: "All Files", extensions: ["*"] },
     ],
   });
-  if (path) $("inkscape-path").value = path;
+  if (path) {
+    $("inkscape-path").value = path;
+    setInkscapeDetailsVisible(true);
+  }
 });
 
 $("inkscape-continue").addEventListener("click", async () => {
@@ -1631,6 +1885,41 @@ async function checkForUpdates() {
   if (!(await checkForFileUpdates())) updateGate.finishCheck();
 }
 
+// ---------- Keyboard shortcuts ----------
+
+$("undo-btn").addEventListener("click", undoPalette);
+$("redo-btn").addEventListener("click", redoPalette);
+
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  const target = event.target;
+  const inTextField = Boolean(
+    target?.closest?.('input[type="text"], textarea, [contenteditable="true"]'),
+  );
+  const modalOpen = [
+    "modal-backdrop",
+    "progress-backdrop",
+    "update-backdrop",
+    "replace-backdrop",
+    "preset-name-backdrop",
+    "credits-backdrop",
+  ].some((id) => !$(id).hidden);
+  if (key === "s") {
+    event.preventDefault();
+    if (!modalOpen && !$("save-preset-btn").disabled) $("save-preset-btn").click();
+  } else if (key === "enter") {
+    event.preventDefault();
+    if (!modalOpen && !state.generating) $("create-btn").click();
+  } else if (!inTextField && !modalOpen && key === "z" && !event.shiftKey) {
+    event.preventDefault();
+    undoPalette();
+  } else if (!inTextField && !modalOpen && (key === "y" || (key === "z" && event.shiftKey))) {
+    event.preventDefault();
+    redoPalette();
+  }
+});
+
 // ---------- Init ----------
 
 async function init() {
@@ -1640,6 +1929,8 @@ async function init() {
   wireMainAccent();
   wireOpacity();
   setPresetRadioOnly(state.preset);
+  paletteHistory.replaceCurrent(paletteSnapshot());
+  updateFooterStatus();
   await wireGenerateEvents();
 
   try {

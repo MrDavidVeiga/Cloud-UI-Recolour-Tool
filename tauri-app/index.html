@@ -34,15 +34,14 @@
     </header>
     <main class="layout">
       <section class="controls" aria-label="Controls">
+        <div class="controls-scroll">
         <section class="card" aria-labelledby="section-ui-name">
-          <h2 class="section-title" id="section-ui-name">1. UI Name</h2>
-          <p class="hint">Enter a name for your custom UI. This will be used to name your exported packages.</p>
+          <div class="section-heading"><h2 class="section-title" id="section-ui-name">1. UI Name</h2><button type="button" class="help-btn" title="Enter a name for your custom UI. This will be used to name your exported packages." aria-label="Help: Enter a name for your custom UI. This will be used to name your exported packages.">?</button></div>
           <input id="ui-name" type="text" value="My Custom UI" />
         </section>
 
         <section class="card" aria-labelledby="section-customise">
-          <h2 class="section-title" id="section-customise">2. Customise UI</h2>
-          <p class="hint">Choose whether the UI is Light, Colourful or Dark, pick the main colour, or start from a preset below.</p>
+          <div class="section-heading"><h2 class="section-title" id="section-customise">2. Customise UI</h2><button type="button" class="help-btn" title="Choose whether the UI is Light, Colourful or Dark, pick the main colour, import or export colour selections, or start from a preset below. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save preset, Ctrl+Enter create UI." aria-label="Help: Choose whether the UI is Light, Colourful or Dark, pick the main colour, import or export colour selections, or start from a preset below. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save preset, Ctrl+Enter create UI.">?</button></div>
           <div class="preset-row">
             <span id="preset-label">Colour Mode:</span>
             <div class="segmented" role="radiogroup" aria-labelledby="preset-label">
@@ -54,11 +53,13 @@
           <div class="colour-row main-accent-row">
             <label for="main-accent-hex">Main Accent Colour:</label>
             <input id="main-accent-hex" class="hex-input" type="text" spellcheck="false" />
-            <button type="button" id="main-accent-swatch" class="swatch" title="Edit"></button>
+            <button type="button" id="main-accent-swatch" class="swatch" title="Edit Main Accent Colour" aria-label="Edit Main Accent Colour"></button>
             <button type="button" id="main-accent-edit">Edit</button>
           </div>
-          <p class="hint">Already made a UI? Import its Colour_Selections.txt to reapply the same colours.</p>
-          <button type="button" id="import-btn" class="wide">Import Colour Selections (.txt)</button>
+          <div class="import-export-row">
+            <button type="button" id="import-btn" title="Import a Colour_Selections.txt to reapply the same colours">Import (.txt)</button>
+            <button type="button" id="export-btn" title="Export the current colours as Colour_Selections.txt">Export (.txt)</button>
+          </div>
           <div class="preset-row preset-dropdown-row">
             <span id="preset-palette-label">Preset:</span>
             <div class="preset-dropdown-wrap">
@@ -74,45 +75,63 @@
             <button type="button" id="save-preset-btn" disabled title="Edit a colour to save it as a new preset">Save preset</button>
             <button type="button" id="delete-preset-btn" disabled>Delete preset</button>
           </div>
-          <p class="hint">Saved presets live in the Presets folder beside the tool. Generating a UI also saves its colours there automatically, under the UI name.</p>
+          <p class="hint preset-hint">Saved presets live in the Presets folder. <button type="button" class="help-btn" title="Generating a UI also saves its colours there automatically, under the UI name. Save preset only enables for a new (Custom) palette." aria-label="Help: Generating a UI also saves its colours there automatically, under the UI name. Save preset only enables for a new (Custom) palette.">?</button></p>
         </section>
 
         <section class="card" aria-labelledby="section-detailed">
-          <h2 class="section-title" id="section-detailed">3. Detailed Customisation (Optional)</h2>
-          <p class="hint">Fine-tune individual colours and the opacity here or skip to use the mode defaults.</p>
+          <div class="section-heading"><h2 class="section-title" id="section-detailed">3. Detailed Customisation (Optional)</h2><button type="button" class="help-btn" title="Fine-tune individual colours and the opacity here or skip to use the mode defaults. Each group can be reset on its own." aria-label="Help: Fine-tune individual colours and the opacity here or skip to use the mode defaults. Each group can be reset on its own.">?</button></div>
           <button type="button" id="toggle-detailed" class="wide" aria-expanded="false">Show Detailed Controls</button>
           <div id="detailed" hidden>
             <div id="colour-rows"></div>
+            <div class="detailed-group">
+              <div class="detailed-group-heading"><h3>Opacity</h3><button type="button" class="group-reset" data-reset-group="Opacity" title="Reset opacity to the preset value">Reset</button></div>
             <div class="colour-row opacity-row">
               <label for="opacity-number">Opacity</label>
               <input id="opacity-slider" type="range" min="0" max="1" step="0.01" />
               <input id="opacity-number" class="opacity-input" type="text" inputmode="decimal" spellcheck="false" />
             </div>
+            </div>
           </div>
         </section>
 
-        <section class="card" aria-labelledby="section-inkscape">
-          <h2 class="section-title" id="section-inkscape">Inkscape</h2>
-          <p class="hint" id="inkscape-status">Checking for Inkscape…</p>
-          <div class="inkscape-row">
-            <input id="inkscape-path" type="text" spellcheck="false" placeholder="Path to Inkscape" />
-            <button type="button" id="inkscape-browse">Browse...</button>
-            <button type="button" id="inkscape-continue">Continue</button>
+        <section class="card inkscape-card" aria-labelledby="section-inkscape">
+          <div class="inkscape-summary">
+            <h2 class="section-title" id="section-inkscape">Inkscape</h2>
+            <span class="inkscape-check" id="inkscape-check" aria-hidden="true" hidden>✓</span>
+            <span class="inkscape-status-text" id="inkscape-status">Checking for Inkscape…</span>
+            <button type="button" id="inkscape-change" aria-expanded="false" aria-controls="inkscape-details">Change</button>
           </div>
-          <p class="hint">If you have not yet installed Inkscape you can download it from:
-            <a href="#" id="inkscape-link">https://inkscape.org/release/</a>
-          </p>
+          <div id="inkscape-details">
+            <p class="hint" id="inkscape-guidance">If Inkscape is not found automatically, locate its executable below.</p>
+            <div class="inkscape-row">
+              <input id="inkscape-path" type="text" spellcheck="false" placeholder="Path to Inkscape" aria-label="Path to Inkscape" />
+              <button type="button" id="inkscape-browse">Browse...</button>
+              <button type="button" id="inkscape-continue">Continue</button>
+            </div>
+            <p class="hint">If you have not yet installed Inkscape you can download it from:
+              <a href="#" id="inkscape-link">https://inkscape.org/release/</a>
+            </p>
+          </div>
         </section>
 
         <section class="card" aria-labelledby="section-run">
-          <h2 class="section-title" id="section-run">4. Run</h2>
-          <p class="hint">Build the UI mod from your current selections</p>
+          <div class="section-heading"><h2 class="section-title" id="section-run">4. Run</h2><button type="button" class="help-btn" title="Build the UI mod from your current selections. Generating the files can take a while; a progress popup shows while the UI packages are being generated." aria-label="Help: Build the UI mod from your current selections. Generating the files can take a while; a progress popup shows while the UI packages are being generated.">?</button></div>
           <label class="check"><input type="checkbox" id="include-logos" checked /> Generate language logos</label>
           <label class="check"><input type="checkbox" id="include-patches" checked /> Generate patches</label>
           <label class="check"><input type="checkbox" id="delete-processing" checked /> Delete processing files</label>
-          <button type="button" id="create-btn" class="wide primary">Create UI</button>
-          <p class="hint" id="run-note">Note: generating the files can take a while. A progress popup will show while the UI packages are being generated.</p>
         </section>
+        </div>
+        <div class="controls-footer">
+          <div class="footer-status-row">
+            <span class="footer-status-dot" id="footer-status-dot" aria-hidden="true"></span>
+            <span id="footer-status" role="status">Default (Light) · Light mode</span>
+            <span class="footer-history">
+              <button type="button" id="undo-btn" class="icon-btn" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+              <button type="button" id="redo-btn" class="icon-btn" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+            </span>
+          </div>
+          <button type="button" id="create-btn" class="wide primary" title="Create UI (Ctrl+Enter)">Create UI</button>
+        </div>
       </section>
 
       <section class="preview-panel" aria-label="Preview">
@@ -139,6 +158,7 @@
         <div id="preview" class="preview">
           <p class="preview-placeholder">Loading preview...</p>
         </div>
+        <div id="contrast-warning" class="contrast-warning" role="status" hidden></div>
       </section>
     </main>
 

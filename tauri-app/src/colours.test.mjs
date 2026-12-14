@@ -15,6 +15,11 @@ import {
   generateShades,
   generateSurfaceColours,
   regenerateFromAccent,
+  strengthenHex,
+  contrastRatio,
+  contrastChecks,
+  contrastWarnings,
+  PaletteHistory,
 } from "./colours.js";
 
 const GREEN_ACCENTS = ["#435c17", "#618422", "#7fad2d", "#9acd3f"];
@@ -225,4 +230,60 @@ test("preset dropdown lists only the gallery, defaults stay on the tabs", () => 
   assert.deepEqual(basePaletteForMode("Light"), ORIGINAL_LIGHT);
   assert.deepEqual(basePaletteForMode("Colourful"), ORIGINAL_COLOURFUL);
   assert.deepEqual(basePaletteForMode("Dark"), PRISM_GREEN_DARK);
+});
+
+test("contrast checker flags invisible text and passes readable pairs", () => {
+  assert.equal(strengthenHex("#5a3542"), "#442832");
+  assert.equal(strengthenHex("#545354"), "#3f3e3f");
+  assert.ok(Math.abs(contrastRatio("#000000", "#ffffff") - 21) < 0.01);
+  const rose = GALLERY_PRESETS.find((g) => g.name === "Rose").colours;
+  const roseChecks = contrastChecks(rose, "Colourful");
+  const selected = roseChecks.find((c) => c.label.startsWith("Selected tab"));
+  assert.equal(selected.foreground, "#442832");
+  assert.ok(selected.ratio > 8, `Rose selected ratio ${selected.ratio}`);
+  assert.ok(selected.ok);
+  const funds = roseChecks.find((c) => c.label.startsWith("Funds"));
+  assert.equal(funds.background, "#ffffff");
+  assert.ok(funds.ok);
+  // White Main Font on the Light HUD is the invisible-text case.
+  const invisible = { ...ORIGINAL_LIGHT, "Main Font": "#ffffff" };
+  const warnings = contrastWarnings(invisible, "Light");
+  assert.ok(warnings.length >= 3);
+  assert.ok(warnings[0].ratio < 1.2);
+  assert.ok(warnings.some((w) => w.label.includes("HUD Background 1")));
+  // Dark keeps white hover/selected and the #141414 pressed inverse.
+  const darkChecks = contrastChecks(PRISM_GREEN_DARK, "Dark");
+  assert.equal(darkChecks.find((c) => c.label.startsWith("Hover")).foreground, "#ffffff");
+  assert.equal(darkChecks.find((c) => c.label.startsWith("Pressed")).foreground, "#141414");
+});
+
+test("palette history undo/redo, coalescing and redo invalidation", () => {
+  const snap = (accent, selectedPreset = "Custom") => ({
+    preset: "Light",
+    colours: { "Main Accent": accent },
+    opacity: "0.75",
+    customColourKeys: [],
+    selectedPreset,
+  });
+  const history = new PaletteHistory(snap("#111111", "PrismUI Green"));
+  assert.equal(history.canUndo, false);
+  // Picker drag: rapid pushes with one key collapse to one entry.
+  history.push(snap("#222222"), { coalesceKey: "colour:Main Accent", now: 1000 });
+  history.push(snap("#333333"), { coalesceKey: "colour:Main Accent", now: 1200 });
+  history.push(snap("#444444"), { coalesceKey: "colour:Main Accent", now: 1400 });
+  assert.equal(history.entries.length, 2);
+  assert.equal(history.current.colours["Main Accent"], "#444444");
+  assert.equal(history.undo().colours["Main Accent"], "#111111");
+  assert.equal(history.current.selectedPreset, "PrismUI Green");
+  assert.equal(history.redo().colours["Main Accent"], "#444444");
+  history.undo();
+  // A new edit after undo clears redo.
+  history.push(snap("#555555"), { now: 5000 });
+  assert.equal(history.canRedo, false);
+  assert.equal(history.redo(), null);
+  // Identical snapshots and selection renames add no entry.
+  assert.equal(history.push(snap("#555555"), { now: 6000 }), false);
+  history.replaceCurrent(snap("#555555", "My Saved"));
+  assert.equal(history.current.selectedPreset, "My Saved");
+  assert.equal(history.undo().colours["Main Accent"], "#111111");
 });

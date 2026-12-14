@@ -396,6 +396,17 @@ fn save_preset(
     presets::save_preset(&base_path(), &name, &preset, &colours, overwrite)
 }
 
+/// Export the current colours as Colour_Selections.txt to a path
+/// chosen in the save dialog, so they can be imported back later.
+#[tauri::command]
+fn export_colours(
+    path: String,
+    preset: String,
+    colours: BTreeMap<String, String>,
+) -> Result<(), String> {
+    presets::export_colours(Path::new(&path), &preset, &colours)
+}
+
 /// Delete one user-saved preset from the Presets folder. Built-in
 /// palettes cannot be deleted.
 #[tauri::command]
@@ -529,6 +540,7 @@ pub fn run() {
             import_colours,
             list_saved_presets,
             save_preset,
+            export_colours,
             delete_preset,
             generate_ui,
             check_existing_ui,

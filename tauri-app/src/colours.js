@@ -352,3 +352,138 @@ export function regenerateFromAccent(colours, mainAccent, mode, customKeys = new
   }
   return next;
 }
+
+// ---------- Contrast checker ----------
+// Non-blocking readability warnings for the text/background pairs
+// the generated UI actually uses. The strengthened Main Font is
+// the hover/pressed/selected caption shade in Light/Colourful
+// (25% toward black, matching the layout colour map); in Dark the
+// hover/selected caption is white and the pressed caption is the
+// #141414 inverse of #ebebeb.
+
+export function strengthenHex(hex, amount = 0.25) {
+  const [r, g, b] = parseHex(hex);
+  return toHexRounded(r * (1 - amount), g * (1 - amount), b * (1 - amount));
+}
+
+export function relativeLuminance(hex) {
+  const channel = (value) =>
+    value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  const [r, g, b] = parseHex(hex).map(channel);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrastRatio(foreground, background) {
+  const a = relativeLuminance(foreground);
+  const b = relativeLuminance(background);
+  const [lighter, darker] = a >= b ? [a, b] : [b, a];
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function contrastChecks(colours, mode) {
+  const mainFont = colours["Main Font"];
+  const strengthened = strengthenHex(mainFont);
+  const hoverText = mode === "Dark" ? "#ffffff" : strengthened;
+  const selectedText = mode === "Dark" ? "#ffffff" : strengthened;
+  const pressedText = mode === "Dark" ? invertHex(mainFont) : strengthened;
+  const pairs = [
+    ["Main Font on HUD Background 1", mainFont, colours["HUD Background 1"]],
+    ["Main Font on HUD Background 2", mainFont, colours["HUD Background 2"]],
+    ["Main Font on Background Light", mainFont, colours["Background Light"]],
+    ["Main Font on Background Dark", mainFont, colours["Background Dark"]],
+    // The household funds text sits on the Simoleons box, whose
+    // background follows HUD Accent Light.
+    ["Funds text on HUD Accent Light", mainFont, colours["HUD Accent Light"]],
+    ["Hover text on Main Accent", hoverText, colours["Main Accent"]],
+    ["Selected tab text on Light Accent", selectedText, colours["Light Accent"]],
+    ["Pressed text on Light Accent", pressedText, colours["Light Accent"]],
+  ];
+  return pairs.map(([label, foreground, background]) => {
+    const ratio = contrastRatio(foreground, background);
+    // 3:1 is the floor for the large/bold UI captions checked
+    // here; the original Light/Colourful palettes sit above it,
+    // while white-on-light-accent invisible text falls well below.
+    return { label, foreground, background, ratio, ok: ratio >= 3 };
+  });
+}
+
+export function contrastWarnings(colours, mode) {
+  return contrastChecks(colours, mode)
+    .filter((check) => !check.ok)
+    .sort((a, b) => a.ratio - b.ratio);
+}
+
+// ---------- Palette undo/redo history ----------
+// Snapshots are plain JSON state (mode, colours, opacity, custom
+// keys, selected preset). Rapid edits with the same coalesce key
+// (colour-picker drags, hex typing, opacity slider) collapse into
+// one history entry; a new edit after undo clears the redo stack.
+
+const cloneSnapshot = (snapshot) => JSON.parse(JSON.stringify(snapshot));
+
+export class PaletteHistory {
+  constructor(initial, limit = 100) {
+    this.limit = limit;
+    this.entries = [cloneSnapshot(initial)];
+    this.index = 0;
+    this.lastCoalesceKey = null;
+    this.lastPushAt = 0;
+  }
+
+  get current() {
+    return cloneSnapshot(this.entries[this.index]);
+  }
+
+  get canUndo() {
+    return this.index > 0;
+  }
+
+  get canRedo() {
+    return this.index < this.entries.length - 1;
+  }
+
+  push(snapshot, { coalesceKey = null, now = Date.now() } = {}) {
+    const next = cloneSnapshot(snapshot);
+    if (JSON.stringify(next) === JSON.stringify(this.entries[this.index])) {
+      return false;
+    }
+    const coalesce =
+      coalesceKey &&
+      coalesceKey === this.lastCoalesceKey &&
+      now - this.lastPushAt < 1000 &&
+      this.index === this.entries.length - 1;
+    if (coalesce) {
+      this.entries[this.index] = next;
+    } else {
+      this.entries = this.entries.slice(0, this.index + 1);
+      this.entries.push(next);
+      if (this.entries.length > this.limit) this.entries.shift();
+      this.index = this.entries.length - 1;
+    }
+    this.lastCoalesceKey = coalesceKey;
+    this.lastPushAt = now;
+    return true;
+  }
+
+  // Replace the current entry without adding history, for state
+  // changes that are not undoable edits (saving/deleting a preset
+  // only renames the selection; the colours do not change).
+  replaceCurrent(snapshot) {
+    this.entries[this.index] = cloneSnapshot(snapshot);
+    this.lastCoalesceKey = null;
+  }
+
+  undo() {
+    if (!this.canUndo) return null;
+    this.index -= 1;
+    this.lastCoalesceKey = null;
+    return this.current;
+  }
+
+  redo() {
+    if (!this.canRedo) return null;
+    this.index += 1;
+    this.lastCoalesceKey = null;
+    return this.current;
+  }
+}

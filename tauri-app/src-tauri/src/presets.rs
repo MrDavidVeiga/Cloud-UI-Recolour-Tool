@@ -201,6 +201,18 @@ pub fn save_preset(
     })
 }
 
+/// Export the current colours as a Colour_Selections.txt at a
+/// path chosen by the user, in the same layout Import reads back.
+pub fn export_colours(
+    path: &Path,
+    preset: &str,
+    colours: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    validate_colours(preset, colours)?;
+    fs::write(path, preset_file_text(preset, colours))
+        .map_err(|e| format!("Could not export the colour selections: {e}"))
+}
+
 /// Every readable preset in the Presets folder, sorted by name.
 /// Files that do not parse as a complete palette are skipped, so a
 /// stray .txt in the folder never breaks the dropdown.
@@ -391,6 +403,21 @@ mod tests {
             assert!(delete_preset(&base, bad).is_err(), "{bad:?} delete");
         }
         assert!(list_saved_presets(&base).is_empty());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn export_colours_writes_importable_colour_selections() {
+        let base = temp_base("export");
+        let colours = sample_colours();
+        let target = base.join("Colour_Selections.txt");
+        export_colours(&target, "Colourful", &colours).unwrap();
+        let text = fs::read_to_string(&target).unwrap();
+        assert!(text.starts_with("Preset: Colourful\n"));
+        for key in COLOUR_KEYS.iter().chain(std::iter::once(&"Opacity")) {
+            assert!(text.contains(&format!("{key}: {}\n", colours[*key])), "{key}");
+        }
+        assert!(export_colours(&target, "Nope", &colours).is_err());
         let _ = fs::remove_dir_all(&base);
     }
 
