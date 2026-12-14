@@ -716,7 +716,13 @@ const LAYOUT_ROLE_IDENTITY_444: &str = "\u{E01C}layout-role-identity-444\u{E01D}
 ///   Colourful strengthen Main Font instead (see darken_hex), so a
 ///   pressed check stays visible on the Light Accent fill instead
 ///   of becoming Light Accent or white on Light Accent. Pressed/
-///   selected white in this pattern is the same bright state.
+///   selected white in this pattern is the same bright state, in
+///   CaptionColors as in StateColors: the Shop tab captions
+///   (regular #ebebeb, selected #ffffff) strengthen the Main Font
+///   in Light/Colourful instead of staying white on the selected
+///   tab fill, and stay white in Dark. Every #ebebeb/#141414 text
+///   value in Light/Colourful ends as the Main Font (or its
+///   strengthened hover/pressed/selected shade), never as itself.
 ///   Accent values in the array keep their accent roles.
 /// - Accent glyph pattern (hover #7fad2d, pressed/selected
 ///   #9acd3f): unchanged accent mapping.
@@ -831,7 +837,14 @@ fn layout_role_sentinel(
             2 | 6 if glyph_text && near_white => Some(LAYOUT_ROLE_FONT_BRIGHT),
             2 | 6 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
             2 | 6 if glyph_text => None,
-            3 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
+            // Selected (4) white is the same bright glyph state as
+            // pressed (3/7): the Shop tabs carry exactly this
+            // pattern (regular #ebebeb, selected #ffffff), and
+            // leaving it white made the selected tab caption nearly
+            // invisible on the light selected fill in Light,
+            // Colourful and Rose. Dark keeps white, as FONT_BRIGHT
+            // is white there.
+            3 | 4 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
             3 | 4 | 7 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
             3 | 7 if glyph_text && matches!(rgb, "ebebeb" | "545354") => {
                 Some(LAYOUT_ROLE_FONT_DARK_EB)
@@ -1438,6 +1451,48 @@ mod tests {
         // (Colors background and FillColor); the GlowColor no-tint
         // carries 0x32 alpha.
         assert_eq!(out.matches("0xffffffff").count(), 3, "{out}");
+    }
+
+    #[test]
+    fn shop_tab_selected_caption_follows_main_font() {
+        // Exact Shop tab CaptionColors (Shop, Shop by Recipes,
+        // Sell, Saved Shopping List, In Shopping Cart): regular
+        // #ebebeb, hover/selected #ffffff. The selected caption
+        // must not stay white on the light selected tab fill in
+        // Light/Colourful/Rose; Dark keeps Green Dark exactly.
+        let layout = concat!(
+            "<prop name=\"CaptionColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffebebeb</value>",
+            "<value>0xffffffff</value><value>0xffebebeb</value>",
+            "<value>0xffebebeb</value><value>0xffebebeb</value></prop>"
+        );
+        for preset in ["Light", "Colourful"] {
+            let colours = colours_for(preset);
+            let replacements = replacements_layout(preset, &colours);
+            let out = apply_replacements_original_aware(layout, &replacements, true);
+            assert!(!out.contains("ffffff"), "{preset}: {out}");
+            assert!(!out.contains("ebebeb"), "{preset}: {out}");
+            assert!(!out.contains("141414"), "{preset}: {out}");
+            // Regular/disabled/pressed/selected-hover follow the
+            // Main Font; hover and selected strengthen it.
+            assert!(out.contains("0xff545354"), "{preset}: {out}");
+            assert!(out.contains("0xff3f3e3f"), "{preset}: {out}");
+        }
+        // Rose on the Colourful base.
+        let mut rose = colours_for("Colourful");
+        rose.insert("Main Font".to_string(), "#5a3542".to_string());
+        rose.insert("Main Accent".to_string(), "#f28bab".to_string());
+        rose.insert("Light Accent".to_string(), "#ffc2d4".to_string());
+        let replacements = replacements_layout("Colourful", &rose);
+        let out = apply_replacements_original_aware(layout, &replacements, true);
+        assert!(!out.contains("ffffff"), "{out}");
+        assert!(out.contains("0xff5a3542"), "{out}");
+        assert!(out.contains("0xff442832"), "{out}");
+        // Dark is exact Green Dark: selected stays white.
+        let replacements = replacements_layout("Dark", &colours_for("Dark"));
+        let out = apply_replacements_original_aware(layout, &replacements, true);
+        assert_eq!(out, layout);
     }
 
     #[test]
