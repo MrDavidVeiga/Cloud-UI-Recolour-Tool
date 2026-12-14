@@ -23,8 +23,6 @@ jobs:
             label: windows-x64
           - os: ubuntu-22.04
             label: linux-x64
-          - os: macos-latest
-            label: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -74,20 +72,49 @@ jobs:
           cp "UI_Preview.svg" "PinkPlumbob.ico" "README.md" "LICENSE" "Credits - For Sharing.txt" "$out/"
           cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip" "Cloud UI Recolour Tool"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}
+          path: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip
+
+  build-macos:
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        working-directory: tauri-app
+        run: npm install
+
+      - name: Generate icons from PinkPlumbob.ico
+        working-directory: tauri-app
+        run: npx tauri icon ../PinkPlumbob.ico
+
+      - name: Build
+        working-directory: tauri-app
+        run: npx tauri build --no-bundle
+
       - name: Assemble package (macOS)
-        if: matrix.os == 'macos-latest'
         run: |
           out="package/Cloud UI Recolour Tool"
           mkdir -p "$out"
           cp "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool" "$out/Cloud UI Recolour Tool"
           cp -r "Base UI" "$out/Base UI"
           cp "UI_Preview.svg" "PinkPlumbob.ico" "README.md" "LICENSE" "Credits - For Sharing.txt" "$out/"
-          cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip" "Cloud UI Recolour Tool"
+          cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip" "Cloud UI Recolour Tool"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}
-          path: Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip
+          name: Cloud-UI-Recolour-Tool-tauri-macos-arm64
+          path: Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip
 
   release:
     needs: build
@@ -129,6 +156,8 @@ jobs:
       - name: Prepare release assets
         if: steps.head.outputs.current == 'true'
         id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import json
@@ -149,11 +178,22 @@ jobs:
               raise SystemExit(f"Invalid version in tauri.conf.json: {version!r}")
           sha = os.environ["GITHUB_SHA"]
           tag = f"v{version}+{sha}"
+          # Windows/Linux publish first. If a re-run happens after the
+          # macOS asset was added, keep it: download and re-include it so
+          # the manifest never loses the macos-arm64 entry.
+          macos_name = "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip"
+          if not (artifacts / macos_name).exists():
+              subprocess.run(
+                  ["gh", "release", "download", tag, "--pattern", macos_name,
+                   "--dir", str(artifacts), "--clobber"],
+                  check=False, capture_output=True,
+              )
           expected = [
               "Cloud-UI-Recolour-Tool-tauri-windows-x64.zip",
               "Cloud-UI-Recolour-Tool-tauri-linux-x64.zip",
-              "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip",
           ]
+          if (artifacts / macos_name).exists():
+              expected.append(macos_name)
           found = sorted(path.name for path in artifacts.glob("*.zip"))
           if found != sorted(expected):
               raise SystemExit(f"Expected exactly {expected}, found {found}")
@@ -214,9 +254,11 @@ jobs:
           assets=(
             artifacts/Cloud-UI-Recolour-Tool-tauri-windows-x64.zip
             artifacts/Cloud-UI-Recolour-Tool-tauri-linux-x64.zip
-            artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip
             artifacts/update-manifest.json
           )
+          if [ -f artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip ]; then
+            assets+=(artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             target="$(gh release view "$TAG" --json targetCommitish --jq .targetCommitish)"
             if [ "$target" != "$GITHUB_SHA" ]; then
@@ -235,7 +277,11 @@ jobs:
             gh release create "$TAG" "${assets[@]}" --target "$GITHUB_SHA" --title "$title" --notes-file CHANGELOG.md --latest
           fi
           actual="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | sort | join(",")')"
-          expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,update-manifest.json"
+          if [ -f artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip ]; then
+            expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,update-manifest.json"
+          else
+            expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,update-manifest.json"
+          fi
           if [ "$actual" != "$expected" ]; then
             echo "::error::Release $TAG assets are $actual, expected $expected"
             exit 1
@@ -251,3 +297,95 @@ jobs:
             echo "::warning::Latest release is $latest, not $TAG; a newer release may have superseded this one."
           fi
           echo "Published $TAG: $(gh release view "$TAG" --json url --jq .url)"
+
+  release-macos:
+    needs: [build-macos, release]
+    if: >-
+      always() && github.ref == 'refs/heads/tauri-ui' &&
+      needs.build-macos.result == 'success' &&
+      needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download macOS build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Cloud-UI-Recolour-Tool-tauri-macos-arm64
+          path: artifacts
+
+      - name: Add macOS package to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import json; print(json.load(open("tauri-app/src-tauri/tauri.conf.json"))["version"])')"
+          tag="v${version}+${GITHUB_SHA}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "No release $tag (superseded before publishing); skipping macOS asset."
+            exit 0
+          fi
+          target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)"
+          if [ "$target" != "$GITHUB_SHA" ]; then
+            echo "::error::Release $tag targets $target, expected $GITHUB_SHA"
+            exit 1
+          fi
+          # Existing Windows/Linux zips are only read, to regenerate a
+          # manifest that contains all three platforms.
+          gh release download "$tag" \
+            --pattern 'Cloud-UI-Recolour-Tool-tauri-windows-x64.zip' \
+            --pattern 'Cloud-UI-Recolour-Tool-tauri-linux-x64.zip' \
+            --dir artifacts --clobber
+          python3 - <<'PY'
+          import os, shutil, subprocess, sys, zipfile
+          from pathlib import Path
+          root = Path.cwd(); artifacts = root / "artifacts"
+          changelog = (root / "CHANGELOG.md").read_bytes()
+          macos = artifacts / "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip"
+          target = "Cloud UI Recolour Tool/CHANGELOG.md"
+          tmp = artifacts / (macos.name + ".tmp")
+          with zipfile.ZipFile(macos) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+              for info in src.infolist():
+                  if info.filename == target:
+                      continue
+                  copied = zipfile.ZipInfo(info.filename, info.date_time)
+                  copied.compress_type = info.compress_type
+                  copied.external_attr = info.external_attr
+                  copied.internal_attr = info.internal_attr
+                  copied.create_system = info.create_system
+                  copied.extra = info.extra; copied.comment = info.comment
+                  dst.writestr(copied, src.read(info.filename))
+              entry = zipfile.ZipInfo(target)
+              entry.compress_type = zipfile.ZIP_DEFLATED
+              entry.external_attr = 0o644 << 16
+              dst.writestr(entry, changelog)
+          shutil.move(tmp, macos)
+          version = __import__("json").loads((root / "tauri-app/src-tauri/tauri.conf.json").read_text())["version"]
+          names = ["Cloud-UI-Recolour-Tool-tauri-windows-x64.zip",
+                   "Cloud-UI-Recolour-Tool-tauri-linux-x64.zip",
+                   "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip"]
+          subprocess.run([sys.executable, "tauri-app/scripts/make-update-manifest.py",
+                          str(version), os.environ["GITHUB_SHA"],
+                          *[str(artifacts / n) for n in names]], check=True)
+          shutil.move(root / "update-manifest.json", artifacts / "update-manifest.json")
+          PY
+          # Upload only the macOS zip and the regenerated manifest.
+          # Never --latest here: a newer release may already be latest.
+          gh release upload "$tag" \
+            artifacts/Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip \
+            artifacts/update-manifest.json --clobber
+          actual="$(gh release view "$tag" --json assets --jq '[.assets[].name] | sort | join(",")')"
+          expected="Cloud-UI-Recolour-Tool-tauri-linux-x64.zip,Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip,Cloud-UI-Recolour-Tool-tauri-windows-x64.zip,update-manifest.json"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Release $tag assets are $actual, expected $expected"
+            exit 1
+          fi
+          echo "Added macOS package to $tag"
