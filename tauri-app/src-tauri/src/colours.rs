@@ -180,7 +180,8 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         // Full Base UI colour sweep: near-role sources that carried
         // a palette role but were not identified, so they stayed
         // Green Dark grey/near-white in Light, Colourful and Rose.
-        // #fcfcfc is the tick/cross glyph and progress-meter white;
+        // #fcfcfc is the tick/cross glyph white (labelled progress-
+        // meter artwork is protected below and stays near-white);
         // #b3b3b3/#f9f9f9/#999999/#808080/#ececec are the original
         // HUD Accent Dark / HUD Background 2 sources, now mapped in
         // every file instead of only original-detected ones (white
@@ -776,6 +777,68 @@ fn protect_mood_meter_base(text: &str) -> String {
     format!("{}{}{}", &text[..start], segment, &text[end..])
 }
 
+const PROGRESS_METER_PROTECTED: &str = "\u{E020}";
+
+/// Labelled progress-meter elements (`Coloured progress meter` and
+/// `Progress meter background`) are tint artwork: the layout
+/// ShadeColor/MainColor multiplies the near-white meter rect, and
+/// the background rect sits under the fixed #555555 track shade.
+/// Recolouring the artwork itself (the colour sweeps mapped
+/// #fcfcfc/#e8e8e8 to the Main Font and #e6e6e6/#666666 to HUD
+/// roles) darkened the loading fill to a burgundy tip and turned
+/// the track pale mauve in Rose, because the tint then multiplied
+/// an already-coloured rect. Protect every colour inside a
+/// labelled meter element so it stays exactly as authored in every
+/// preset; the bar colour comes from the layout tint alone
+/// (Loading Bar placeholder, relationship green, and so on).
+fn protect_progress_meters(text: &str) -> String {
+    if !text.to_ascii_lowercase().contains("progress meter") {
+        return text.to_string();
+    }
+    let lower = text.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut rest_lower = lower.as_str();
+    loop {
+        let Some(label_rel) = rest_lower.find("inkscape:label=\"") else {
+            out.push_str(rest);
+            break;
+        };
+        let label_start = label_rel + "inkscape:label=\"".len();
+        let Some(label_end_rel) = rest_lower[label_start..].find('"') else {
+            out.push_str(rest);
+            break;
+        };
+        let label = &rest_lower[label_start..label_start + label_end_rel];
+        if !label.contains("progress meter") {
+            let advance = label_start + label_end_rel;
+            out.push_str(&rest[..advance]);
+            rest = &rest[advance..];
+            rest_lower = &rest_lower[advance..];
+            continue;
+        }
+        // The whole element tag carrying the label.
+        let Some(tag_start) = rest[..label_rel].rfind('<') else {
+            out.push_str(rest);
+            break;
+        };
+        let Some(tag_end_rel) = rest[label_rel..].find('>') else {
+            out.push_str(rest);
+            break;
+        };
+        let tag_end = label_rel + tag_end_rel + 1;
+        out.push_str(&rest[..tag_start]);
+        let tag = &rest[tag_start..tag_end];
+        out.push_str(
+            &tag.replace('#', PROGRESS_METER_PROTECTED)
+                .replace("rgb(", &format!("{PROGRESS_METER_PROTECTED}rgb(")),
+        );
+        rest = &rest[tag_end..];
+        rest_lower = &rest_lower[tag_end..];
+    }
+    out
+}
+
 /// A few Base UI files are still the original Cowplant versions
 /// (pink accent, light greys) instead of David's recoloured ones:
 /// the two large atlases that could not be pushed yet
@@ -1181,7 +1244,7 @@ pub fn apply_replacements_original_aware(
     let protected = if is_layout {
         protect_layout_roles(text)
     } else {
-        protect_mood_meter_base(text)
+        protect_progress_meters(&protect_mood_meter_base(text))
     };
     let text = &protected;
     // Hover sentinels restore to the chosen Main Accent (drawable)
@@ -1195,6 +1258,8 @@ pub fn apply_replacements_original_aware(
     };
     let restore = |out: String| {
         out.replace(MOOD_METER_BASE_WHITE, "#ffffff")
+            .replace(&format!("{PROGRESS_METER_PROTECTED}rgb("), "rgb(")
+            .replace(PROGRESS_METER_PROTECTED, "#")
             .replace(LAYOUT_ROLE_MAIN_ACCENT, &chosen_rgb("0x??7fad2d"))
             .replace(LAYOUT_ROLE_DARK_ACCENT, &chosen_rgb("0x??618422"))
             .replace(LAYOUT_ROLE_LIGHT_ACCENT, &chosen_rgb("0x??9acd3f"))
@@ -2017,5 +2082,81 @@ mod tests {
         // Pie highlight in SVG follows the same light-font logic.
         let pie = apply_replacements("#141414", &replacements_svg("Colourful", &ocean));
         assert_eq!(pie, "#150b00");
+    }
+
+    #[test]
+    fn progress_meter_artwork_and_fixed_bar_colours() {
+        // Rose exactly as exported: the labelled meter artwork must
+        // stay near-white/grey so the layout tint alone colours the
+        // bar (Loading Bar #f28bab fill, fixed #555555 track shade),
+        // instead of the sweep mapping it to the Main Font/HUD roles
+        // and darkening the fill to a burgundy tip on a mauve track.
+        let mut rose = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#5a3542"),
+            ("Darkest Accent", "#e72f68"),
+            ("Dark Accent", "#ec5d89"),
+            ("Main Accent", "#f28bab"),
+            ("Light Accent", "#f7b8cc"),
+            ("Background Light", "#ffe5ec"),
+            ("Background Dark", "#ffd0dd"),
+            ("HUD Background 1", "#fff5f7"),
+            ("HUD Background 2", "#ffe0e9"),
+            ("HUD Accent Light", "#ffffff"),
+            ("HUD Accent Dark", "#ffa7c3"),
+            ("Loading Bar", "#f28bab"),
+        ] {
+            rose.insert(key.to_string(), value.to_string());
+        }
+        let atlas = "<rect style=\"fill:#fcfcfc\" inkscape:label=\"Coloured progress meter\" />\
+            <rect style=\"opacity:0.5;fill:#e6e6e6\" inkscape:label=\"Progress meter background\" />\
+            <rect style=\"fill:#e8e8e8\" inkscape:label=\"Coloured progress meter\" />\
+            <path style=\"fill:#fcfcfc\" />";
+        let out = apply_replacements_original_aware(
+            atlas,
+            &replacements_svg("Colourful", &rose),
+            false,
+        );
+        assert!(out.contains("fill:#fcfcfc\" inkscape:label=\"Coloured"), "{out}");
+        assert!(out.contains("fill:#e6e6e6"), "{out}");
+        assert!(out.contains("fill:#e8e8e8"), "{out}");
+        // The unlabelled tick/cross glyph still follows Main Font.
+        assert!(out.contains("<path style=\"fill:#5a3542\" />"), "{out}");
+        // Loading layout: placeholder follows Loading Bar, the track
+        // shade stays fixed #555555, in Rose and every mode default.
+        for (preset, colours, loading) in [
+            ("Colourful", rose.clone(), "0xfff28bab"),
+            ("Light", colours_for("Light"), "0xffdbb6ff"),
+            ("Colourful", colours_for("Colourful"), "0xffd4b6ff"),
+            ("Dark", colours_for("Dark"), "0xff7fad2d"),
+        ] {
+            let layout = "<prop name=\"ShadeColor\" value=\"0xff00e5ff\" />\
+                <prop name=\"MainColor\" value=\"0xff00e5ff\" />\
+                <prop name=\"ShadeColor\" value=\"0xff555555\" />";
+            let out = apply_replacements_original_aware(
+                layout,
+                &replacements_layout(preset, &colours),
+                true,
+            );
+            assert_eq!(out.matches(loading).count(), 2, "{preset}: {out}");
+            assert!(out.contains("0xff555555"), "{preset}: {out}");
+        }
+        // Needs, interaction progress and age bars are recoded in the
+        // Base UI to the relationship bar green #8cff5c, which no
+        // palette role remaps, so it is identical in every preset.
+        for (preset, colours) in [
+            ("Colourful", rose),
+            ("Light", colours_for("Light")),
+            ("Colourful", colours_for("Colourful")),
+            ("Dark", colours_for("Dark")),
+        ] {
+            let out = apply_replacements_original_aware(
+                "<prop name=\"ShadeColor\" value=\"0xff8cff5c\" />\
+                 <prop name=\"MainColor\" value=\"0xff8cff5c\" />",
+                &replacements_layout(preset, &colours),
+                true,
+            );
+            assert_eq!(out.matches("0xff8cff5c").count(), 2, "{preset}: {out}");
+        }
     }
 }
