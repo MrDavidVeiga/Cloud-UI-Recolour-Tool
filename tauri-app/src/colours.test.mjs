@@ -4,7 +4,9 @@ import test from "node:test";
 import {
   COLOUR_KEYS,
   DEFAULT_COLOURS,
+  BASE_PRESET,
   GALLERY_PRESETS,
+  PRESET_PALETTES,
   PRISM_GREEN_DARK,
   coloursForMode,
   generateShades,
@@ -189,4 +191,18 @@ test("gallery palettes keep their exact curated colours and base modes", () => {
   assert.equal(roseLight["Main Font"], "#545354");
   assert.equal(roseLight["Background Light"], "#f1dae1");
   assert.equal(roseLight["HUD Accent Dark"], "#cd98a8");
+});
+
+test("preset dropdown lists PrismUI Green first, then the gallery", () => {
+  assert.deepEqual(
+    PRESET_PALETTES.map((preset) => preset.name),
+    ["PrismUI Green", "Ocean", "Rose", "Sunset", "Forest", "Lavender", "Mono"],
+  );
+  assert.equal(BASE_PRESET.colours, PRISM_GREEN_DARK);
+  assert.equal(BASE_PRESET.base, "Dark");
+  // Selecting the base preset in Light/Colourful transforms the same
+  // palette; in Dark it is exact.
+  assert.equal(coloursForMode(BASE_PRESET.colours, "Light")["Background Light"], "#e9f1da");
+  assert.equal(coloursForMode(BASE_PRESET.colours, "Colourful")["HUD Background 1"], "#c3df90");
+  assert.deepEqual(coloursForMode(BASE_PRESET.colours, "Dark"), PRISM_GREEN_DARK);
 });

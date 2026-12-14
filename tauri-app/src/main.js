@@ -5,7 +5,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   COLOUR_KEYS,
   DEFAULT_COLOURS,
-  GALLERY_PRESETS,
+  BASE_PRESET,
+  PRESET_PALETTES,
+  PRISM_GREEN_DARK,
   MODE_OPACITY,
   coloursForMode,
   hexToRgbString,
@@ -55,6 +57,10 @@ const state = {
   // Accent regeneration preserves them; reapplying a mode or a
   // gallery palette clears the set and regenerates everything.
   customColourKeys: new Set(),
+  // Name shown in the preset dropdown. Editing colours by hand (or
+  // importing) turns the palette into a Custom one; switching the
+  // colour mode keeps the selected preset.
+  selectedPreset: BASE_PRESET.name,
 };
 for (const key of COLOUR_KEYS) state.colours[key] = DEFAULT_COLOURS[key]["Light"];
 
@@ -78,6 +84,7 @@ function updateShades(hexCode, preset) {
     state.customColourKeys,
   );
   state.customColourKeys.delete("Main Accent");
+  markPresetCustom();
   for (const key of COLOUR_KEYS) {
     if (next[key] !== state.colours[key]) setColour(key, next[key], false);
   }
@@ -523,7 +530,10 @@ function closeColourPicker() {
 // ---------- Colour rows ----------
 
 function setColour(key, value, updatePreview = true, custom = false) {
-  if (custom) state.customColourKeys.add(key);
+  if (custom) {
+    state.customColourKeys.add(key);
+    markPresetCustom();
+  }
   state.colours[key] = value;
   if (colourInputs[key]) colourInputs[key].value = value;
   if (colourSwatches[key]) colourSwatches[key].style.background = value;
@@ -591,12 +601,148 @@ function buildColourRows() {
   }
 }
 
-// ---------- Presets ----------
+// ---------- Preset palette dropdown + colour mode ----------
+//
+// Two separate choices: the preset dropdown selects the base
+// palette (PrismUI Green, Ocean, Rose, Sunset, Forest, Lavender,
+// Mono) and the segmented Colour Mode control defines that palette
+// as Light, Colourful or Dark. Light and Colourful share the Main
+// Font #545354 and differ in surfaces and opacity; Dark uses the
+// light Main Font #ebebeb.
+
+function presetSwatches(colours) {
+  const swatches = document.createElement("span");
+  swatches.className = "preset-swatches";
+  for (const key of ["Main Accent", "Light Accent", "HUD Background 1", "Background Dark"]) {
+    const dot = document.createElement("span");
+    dot.style.background = colours[key];
+    swatches.appendChild(dot);
+  }
+  return swatches;
+}
+
+function updatePresetDropdown() {
+  const name = $("preset-dropdown-name");
+  if (!name) return;
+  name.textContent = state.selectedPreset;
+  const selected = PRESET_PALETTES.find((preset) => preset.name === state.selectedPreset);
+  const swatches = $("preset-dropdown-swatches");
+  swatches.replaceChildren(
+    ...(selected ? presetSwatches(selected.colours).childNodes : presetSwatches(state.colours).childNodes),
+  );
+  document.querySelectorAll("#preset-dropdown-menu button").forEach((btn) => {
+    btn.setAttribute("aria-checked", btn.dataset.presetPalette === state.selectedPreset ? "true" : "false");
+  });
+}
+
+function markPresetCustom() {
+  if (state.selectedPreset !== "Custom") {
+    state.selectedPreset = "Custom";
+    updatePresetDropdown();
+  }
+}
+
+function closePresetDropdown() {
+  const menu = $("preset-dropdown-menu");
+  if (menu) menu.hidden = true;
+  $("preset-dropdown-btn")?.setAttribute("aria-expanded", "false");
+}
+
+function applyBasePreset() {
+  // The PrismUI Green base palette in the currently chosen mode:
+  // Dark is the Green Dark palette exactly, Light/Colourful are the
+  // same palette transformed.
+  state.customColourKeys.clear();
+  state.selectedPreset = BASE_PRESET.name;
+  const transformed = coloursForMode(PRISM_GREEN_DARK, state.preset);
+  for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
+  setOpacity(MODE_OPACITY[state.preset], false);
+  updatePresetDropdown();
+  schedulePreview();
+}
+
+function applyGalleryPreset(gallery) {
+  // A gallery palette replaces the whole palette with its exact
+  // curated colours on its base mode; nothing of the previous
+  // palette's hue is left behind. The mode can be changed afterwards
+  // to transform the same palette.
+  state.customColourKeys.clear();
+  state.selectedPreset = gallery.name;
+  setPresetRadioOnly(gallery.base);
+  for (const key of COLOUR_KEYS) setColour(key, gallery.colours[key], false);
+  setOpacity(gallery.opacity, false);
+  updatePresetDropdown();
+  schedulePreview();
+}
+
+function buildPresetDropdown() {
+  const menu = $("preset-dropdown-menu");
+  const button = $("preset-dropdown-btn");
+  if (!menu || !button) return;
+  for (const preset of PRESET_PALETTES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("role", "menuitemradio");
+    btn.dataset.presetPalette = preset.name;
+    btn.setAttribute("aria-checked", preset.name === state.selectedPreset ? "true" : "false");
+    btn.title = preset === BASE_PRESET
+      ? "PrismUI Green base palette"
+      : `${preset.name} (${preset.base})`;
+    const label = document.createElement("span");
+    label.textContent = preset.name;
+    const check = document.createElement("span");
+    check.className = "theme-check";
+    check.setAttribute("aria-hidden", "true");
+    btn.append(presetSwatches(preset.colours), label, check);
+    btn.addEventListener("click", () => {
+      if (preset === BASE_PRESET) applyBasePreset();
+      else applyGalleryPreset(preset);
+      closePresetDropdown();
+      button.focus();
+    });
+    menu.appendChild(btn);
+  }
+  button.addEventListener("click", () => {
+    const show = menu.hidden;
+    menu.hidden = !show;
+    button.setAttribute("aria-expanded", show ? "true" : "false");
+    if (show) {
+      const selected = menu.querySelector('[aria-checked="true"]') || menu.querySelector("button");
+      selected?.focus();
+    }
+  });
+  menu.addEventListener("keydown", (event) => {
+    const options = [...menu.querySelectorAll("button")];
+    const index = options.indexOf(document.activeElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown"
+        ? options[(index + 1) % options.length]
+        : options[(index - 1 + options.length) % options.length];
+      next.focus();
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      (event.key === "Home" ? options[0] : options[options.length - 1]).focus();
+    } else if (event.key === "Tab") {
+      closePresetDropdown();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !event.target.closest(".preset-dropdown-wrap")) {
+      closePresetDropdown();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) {
+      closePresetDropdown();
+      button.focus();
+    }
+  });
+  updatePresetDropdown();
+}
 
 function applyPreset(preset) {
   state.preset = preset;
-  document.querySelectorAll(".preset-gallery button").forEach((btn) =>
-    btn.setAttribute("aria-pressed", "false"));
   document.querySelectorAll(".segmented button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.preset === preset ? "true" : "false");
   });
@@ -606,6 +752,7 @@ function applyPreset(preset) {
   // Main Font, the Background/HUD surfaces and the opacity become
   // the mode's, with surfaces generated from the palette's own Main
   // Accent. Reapplying a mode also clears explicit detailed edits.
+  // The selected preset in the dropdown does not change.
   state.customColourKeys.clear();
   const transformed = coloursForMode(state.colours, preset);
   for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
@@ -623,43 +770,6 @@ function setPresetRadioOnly(preset) {
 document.querySelectorAll(".segmented button").forEach((btn) => {
   btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
 });
-
-function applyGalleryPreset(gallery) {
-  // A gallery palette replaces the whole palette with its exact
-  // curated colours on its base mode; nothing of the previous
-  // palette's hue is left behind.
-  state.customColourKeys.clear();
-  setPresetRadioOnly(gallery.base);
-  for (const key of COLOUR_KEYS) setColour(key, gallery.colours[key], false);
-  setOpacity(gallery.opacity, false);
-  document.querySelectorAll(".preset-gallery button").forEach((btn) =>
-    btn.setAttribute("aria-pressed", btn.dataset.gallery === gallery.name ? "true" : "false"));
-  schedulePreview();
-}
-
-function buildPresetGallery() {
-  const container = $("preset-gallery");
-  if (!container) return;
-  for (const gallery of GALLERY_PRESETS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.gallery = gallery.name;
-    btn.setAttribute("aria-pressed", "false");
-    btn.title = `${gallery.name} (${gallery.base})`;
-    const swatches = document.createElement("span");
-    swatches.className = "preset-swatches";
-    for (const key of ["Main Accent", "Light Accent", "HUD Background 1", "Background Dark"]) {
-      const dot = document.createElement("span");
-      dot.style.background = gallery.colours[key];
-      swatches.appendChild(dot);
-    }
-    const label = document.createElement("span");
-    label.textContent = gallery.name;
-    btn.append(swatches, label);
-    btn.addEventListener("click", () => applyGalleryPreset(gallery));
-    container.appendChild(btn);
-  }
-}
 
 // ---------- Main accent (basic control) ----------
 
@@ -1230,7 +1340,7 @@ async function checkForUpdates() {
 
 async function init() {
   buildColourRows();
-  buildPresetGallery();
+  buildPresetDropdown();
   wireMainAccent();
   wireOpacity();
   setPresetRadioOnly(state.preset);

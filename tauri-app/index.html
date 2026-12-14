@@ -42,7 +42,18 @@
 
         <section class="card" aria-labelledby="section-customise">
           <h2 class="section-title" id="section-customise">2. Customise UI</h2>
-          <p class="hint">Choose the main colour and overall theme of the UI.</p>
+          <p class="hint">Choose a preset palette, then whether it is Light, Colourful or Dark.</p>
+          <div class="preset-row">
+            <span id="preset-palette-label">Preset:</span>
+            <div class="preset-dropdown-wrap">
+              <button type="button" id="preset-dropdown-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="preset-palette-label preset-dropdown-name">
+                <span class="preset-swatches" id="preset-dropdown-swatches" aria-hidden="true"></span>
+                <span id="preset-dropdown-name">PrismUI Green</span>
+                <span class="preset-dropdown-chevron" aria-hidden="true"></span>
+              </button>
+              <div id="preset-dropdown-menu" class="theme-menu preset-dropdown-menu" role="listbox" aria-labelledby="preset-palette-label" hidden></div>
+            </div>
+          </div>
           <div class="preset-row">
             <span id="preset-label">Colour Mode:</span>
             <div class="segmented" role="radiogroup" aria-labelledby="preset-label">
@@ -51,7 +62,6 @@
               <button type="button" data-preset="Dark" role="radio">Dark</button>
             </div>
           </div>
-          <div class="preset-gallery" id="preset-gallery" aria-label="Ready-made palettes"></div>
           <div class="colour-row main-accent-row">
             <label for="main-accent-hex">Main Accent Colour:</label>
             <input id="main-accent-hex" class="hex-input" type="text" spellcheck="false" />
