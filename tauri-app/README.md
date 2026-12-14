@@ -15,8 +15,9 @@ The built app expects these beside the executable:
 - `Base UI/` folder
 - `UI_Preview.svg`
 - `README.md`
-- `Docs/` with `CHANGELOG.md`, `LICENSE` and
-  `Credits - For Sharing.txt`
+- `Credits - For Sharing.txt` (kept in the root, beside the
+  executable, so it is easy to grab when publishing)
+- `Docs/` with `CHANGELOG.md` and `LICENSE`
 
 Generated UIs are written to `Creations/<UI name>/` and saved
 presets to `Presets/`, both beside the app. Everything the tool

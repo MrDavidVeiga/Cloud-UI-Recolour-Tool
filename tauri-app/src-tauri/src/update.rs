@@ -29,7 +29,9 @@ const BRANCH: &str = "tauri-ui";
 const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
 /// Repository files shipped with the tool, besides the Base UI
 /// tree. Locally, UI_Preview.svg and README.md sit beside the
-/// executable and the documents live in Docs/ (layout.rs); the
+/// executable (with Credits - For Sharing.txt, kept in the root
+/// for publishing) and the changelog/licence live in Docs/
+/// (layout.rs); the
 /// repository paths are unchanged. Anything else in the tool folder
 /// (Creations, Presets, .cloud-ui state, logs, caches, backups,
 /// user files at any depth) is never tracked or touched. The loose
@@ -386,13 +388,17 @@ fn remote_files_at(reference: &str) -> Result<(Vec<RemoteFile>, String), String>
 fn local_files(base: &Path) -> HashMap<String, Vec<String>> {
     let mut files = HashMap::new();
     for name in TRACKED_ROOT_FILES {
-        // Documents live in Docs/; an unmigrated or user-edited copy
-        // may still sit in the root. Either location counts, so the
-        // move itself never looks like a change or an update.
+        // The changelog/licence live in Docs/ and the credits file
+        // in the root; a copy from the other layout may still sit
+        // in the opposite place. Either location counts, so a
+        // layout move itself never looks like a change or update.
         let mut candidates: Vec<String> = Vec::new();
         let mut locations = vec![local_path(base, name)];
         if crate::layout::doc_path(base, name).is_some() {
             locations.push(base.join(name));
+        }
+        if *name == crate::layout::CREDITS_FILE {
+            locations.push(base.join("Docs").join(name));
         }
         for file in locations {
             if file.is_file() {
@@ -846,22 +852,30 @@ pub fn apply(
             let _ = fs::remove_file(&downloaded);
         }
     }
-    // A document that still had a root copy (unmigrated or edited)
-    // now lives in Docs/; back the root copy up and remove it so
-    // the root stays clean. Nothing is deleted without a backup.
+    // A changelog/licence that still had a root copy (unmigrated
+    // or edited) now lives in Docs/, and a credits file that still
+    // had a Docs/ copy now lives in the root; back the stray copy
+    // up and remove it so each file has one home. Nothing is
+    // deleted without a backup.
     for file in &files {
-        if crate::layout::doc_path(base, &file.path).is_some() {
-            let root_copy = base.join(&file.path);
-            if root_copy.is_file() {
+        let stray = if crate::layout::doc_path(base, &file.path).is_some() {
+            Some((base.join(&file.path), "root-copy"))
+        } else if file.path == crate::layout::CREDITS_FILE {
+            Some((base.join("Docs").join(&file.path), "docs-copy"))
+        } else {
+            None
+        };
+        if let Some((stray_copy, suffix)) = stray {
+            if stray_copy.is_file() {
                 let mut backup = backup_root.join(&file.path);
                 if backup.exists() {
-                    backup = backup_root.join(format!("{}.root-copy", file.path));
+                    backup = backup_root.join(format!("{}.{suffix}", file.path));
                 }
                 if let Some(parent) = backup.parent() {
                     let _ = fs::create_dir_all(parent);
                 }
-                if fs::copy(&root_copy, &backup).is_ok() {
-                    let _ = fs::remove_file(&root_copy);
+                if fs::copy(&stray_copy, &backup).is_ok() {
+                    let _ = fs::remove_file(&stray_copy);
                 }
             }
         }
@@ -1176,6 +1190,26 @@ mod tests {
         // Binary files hash exactly as they are.
         let binary = blob_sha_candidates(Path::new("Base UI/strings.stbl"), b"one\ntwo\n");
         assert_eq!(binary, vec![blob_sha_bytes(b"one\ntwo\n")]);
+    }
+
+    #[test]
+    fn credits_file_installs_in_root_and_reads_docs_copy() {
+        let base = std::env::temp_dir().join(format!(
+            "cloud-ui-update-credits-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("Docs")).unwrap();
+        fs::write(base.join("Docs/Credits - For Sharing.txt"), "credits").unwrap();
+        assert_eq!(
+            local_path(&base, "Credits - For Sharing.txt"),
+            base.join("Credits - For Sharing.txt")
+        );
+        let local = local_files(&base);
+        assert!(local
+            .get("Credits - For Sharing.txt")
+            .is_some_and(|shas| shas.contains(&blob_sha_bytes(b"credits"))));
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

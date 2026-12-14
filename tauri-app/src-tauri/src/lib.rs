@@ -22,7 +22,8 @@ use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter};
 
 /// Folder the app lives in: Base UI, UI_Preview.svg, Creations and
-/// Presets sit beside the executable; documents live in Docs/ and
+/// Presets and the credits file sit beside the executable;
+/// the changelog/licence live in Docs/ and
 /// generated state under .cloud-ui/ (see layout.rs). On macOS the
 /// .app bundle is checked too, so the files can sit beside the .app.
 fn exe_dir() -> PathBuf {

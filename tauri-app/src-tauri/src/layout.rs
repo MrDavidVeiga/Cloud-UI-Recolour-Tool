@@ -1,8 +1,10 @@
 //! Tool-folder layout (Option A cleanup).
 //!
 //! The folder beside the executable stays clean: the executable,
-//! README.md, Base UI, UI_Preview.svg, Creations and Presets live in
-//! the root; shipped documents live in `Docs/`; and everything the
+//! README.md, `Credits - For Sharing.txt`, Base UI, UI_Preview.svg,
+//! Creations and Presets live in the root (the credits file stays
+//! beside the executable so it is easy to grab when publishing);
+//! the changelog and licence live in `Docs/`; and everything the
 //! tool itself generates (settings, log, export cache, update state,
 //! temporaries and backups) lives under `.cloud-ui/`.
 //!
@@ -23,7 +25,13 @@ use std::path::{Path, PathBuf};
 
 /// Shipped documents that live in `Docs/` instead of the root. The
 /// repository paths stay the same; only the local location changes.
-pub const DOC_FILES: &[&str] = &["CHANGELOG.md", "LICENSE", "Credits - For Sharing.txt"];
+pub const DOC_FILES: &[&str] = &["CHANGELOG.md", "LICENSE"];
+
+/// Credits file shipped in the root beside the executable, so it
+/// is easy to grab when publishing a custom UI. The previous
+/// layout put it in `Docs/`; migration moves it back and the file
+/// updater still reads either location.
+pub const CREDITS_FILE: &str = "Credits - For Sharing.txt";
 
 /// Git blob SHA-1 of the distributed loose icon. The icon is embedded
 /// in the executable and the frontend, so the loose copy is removed
@@ -405,6 +413,22 @@ pub fn migrate(base: &Path) {
         }
     }
 
+    // The credits file belongs in the root beside the executable.
+    // A copy left in Docs/ by the previous layout moves back; when
+    // both exist, the Docs/ copy is dropped only if it is exactly
+    // the recorded synced version, so edited copies are never lost.
+    let credits_docs = base.join("Docs").join(CREDITS_FILE);
+    let credits_root = base.join(CREDITS_FILE);
+    if credits_docs.is_file() {
+        if !credits_root.exists() {
+            move_file_verified(&credits_docs, &credits_root);
+        } else if let Some(sha) = baseline.get(CREDITS_FILE) {
+            if hash_matches(&credits_docs, sha) {
+                let _ = fs::remove_file(&credits_docs);
+            }
+        }
+    }
+
     // The loose icon is not read at runtime (it is embedded in the
     // executable and the frontend). Remove it only when it is the
     // recorded or known distributed file.
@@ -556,6 +580,44 @@ mod tests {
         // The unedited recorded document still moves.
         assert!(base.join("Docs/LICENSE").is_file());
         assert!(!base.join("LICENSE").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn migration_moves_credits_back_to_root() {
+        let base = temp_base("credits");
+        write(&base.join("Docs/Credits - For Sharing.txt"), "credits");
+        migrate(&base);
+        assert_eq!(
+            fs::read_to_string(base.join("Credits - For Sharing.txt")).unwrap(),
+            "credits"
+        );
+        assert!(!base.join("Docs/Credits - For Sharing.txt").exists());
+        let baseline = serde_json::json!({
+            "version": 2,
+            "files": {
+                "Credits - For Sharing.txt":
+                    crate::update::blob_sha_bytes(b"credits"),
+            }
+        });
+        write(
+            &join(&base, &[".cloud-ui", "update", "baseline.json"]),
+            &baseline.to_string(),
+        );
+        write(&base.join("Docs/Credits - For Sharing.txt"), "credits");
+        migrate(&base);
+        assert!(!base.join("Docs/Credits - For Sharing.txt").exists());
+        write(&base.join("Credits - For Sharing.txt"), "my credits");
+        write(&base.join("Docs/Credits - For Sharing.txt"), "other credits");
+        migrate(&base);
+        assert_eq!(
+            fs::read_to_string(base.join("Credits - For Sharing.txt")).unwrap(),
+            "my credits"
+        );
+        assert_eq!(
+            fs::read_to_string(base.join("Docs/Credits - For Sharing.txt")).unwrap(),
+            "other credits"
+        );
         let _ = fs::remove_dir_all(&base);
     }
 

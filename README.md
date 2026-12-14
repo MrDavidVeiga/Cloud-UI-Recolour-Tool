@@ -23,7 +23,7 @@ The Cloud UI Recolour Tool folder contains:
 
 - **Cloud UI Recolour Tool.exe**: The program itself
 - **UI_Preview.svg**: The tool uses this to generate a preview of the UI using the currently selected colours
-- **Docs/Credits - For Sharing**: Containing credits for this tool & the UI, helpful if you're uploading and sharing your custom UI
+- **Credits - For Sharing.txt**: Containing credits for this tool & the UI, helpful if you're uploading and sharing your custom UI
 
 ## **How to use**
 
