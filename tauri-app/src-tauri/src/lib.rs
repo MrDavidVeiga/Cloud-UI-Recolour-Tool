@@ -1,6 +1,7 @@
 mod app_update;
 mod colours;
 mod dbpf;
+mod presets;
 mod refpack;
 mod recolour;
 mod runtime_palette;
@@ -339,15 +340,32 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
 
         match result {
             Ok(outcome) => {
+                // Save the generated colours automatically as a
+                // preset in the Presets folder, under the UI name,
+                // updating any previous preset of that name. A
+                // failure here never fails the generation itself.
+                let auto_save_warning = presets::save_preset(
+                    &base,
+                    &request.ui_name,
+                    &request.preset,
+                    &request.colours,
+                    true,
+                )
+                .err()
+                .map(|e| format!("The colours could not be saved as a preset: {e}"));
                 // Open the UI folder, as os.startfile did in Python
                 let _ = open_with_system(&outcome.ui_folder.display().to_string());
                 let mut message = format!(
                     "A folder containing your custom UI and other helpful files has been opened for you. Copy the relevant .package files from this folder into your Mods folder.\n\nYou can find all the custom UIs you've created by navigating to Cloud UI Recolour Tool > Creations.\n\nUI export completed in {}.",
                     outcome.elapsed_str
                 );
-                if !outcome.warnings.is_empty() {
+                let mut warnings = outcome.warnings.clone();
+                if let Some(warning) = auto_save_warning {
+                    warnings.push(warning);
+                }
+                if !warnings.is_empty() {
                     message.push_str("\n\n");
-                    message.push_str(&outcome.warnings.join("\n\n"));
+                    message.push_str(&warnings.join("\n\n"));
                 }
                 let _ = app.emit("generate-done", MessagePayload { message });
             }
@@ -357,6 +375,32 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
         }
     });
     Ok(())
+}
+
+/// Presets the user saved in the Presets folder beside the tool.
+#[tauri::command]
+fn list_saved_presets() -> Vec<presets::SavedPreset> {
+    presets::list_saved_presets(&base_path())
+}
+
+/// Save the current colours as a named preset in the Presets
+/// folder. Without overwrite, an existing name is reported back so
+/// the frontend can ask before replacing it.
+#[tauri::command]
+fn save_preset(
+    name: String,
+    preset: String,
+    colours: BTreeMap<String, String>,
+    overwrite: bool,
+) -> Result<presets::SavePresetResult, String> {
+    presets::save_preset(&base_path(), &name, &preset, &colours, overwrite)
+}
+
+/// Delete one user-saved preset from the Presets folder. Built-in
+/// palettes cannot be deleted.
+#[tauri::command]
+fn delete_preset(name: String) -> Result<(), String> {
+    presets::delete_preset(&base_path(), &name)
 }
 
 /// Whether a UI with this name already exists in Creations, so the
@@ -483,6 +527,9 @@ pub fn run() {
             open_url,
             load_preview_svg,
             import_colours,
+            list_saved_presets,
+            save_preset,
+            delete_preset,
             generate_ui,
             check_existing_ui,
             check_updates,

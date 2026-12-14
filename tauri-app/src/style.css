@@ -303,7 +303,7 @@ a { color: var(--accent-dark); }
 }
 .preview-placeholder { color: var(--text); padding: 24px; text-align: center; }
 
-#modal-backdrop, #progress-backdrop, #update-backdrop, #replace-backdrop {
+#modal-backdrop, #progress-backdrop, #update-backdrop, #replace-backdrop, #preset-name-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
@@ -313,7 +313,7 @@ a { color: var(--accent-dark); }
   z-index: 10;
 }
 
-#modal-backdrop[hidden], #progress-backdrop[hidden], #update-backdrop[hidden], #replace-backdrop[hidden] { display: none; }
+#modal-backdrop[hidden], #progress-backdrop[hidden], #update-backdrop[hidden], #replace-backdrop[hidden], #preset-name-backdrop[hidden] { display: none; }
 
 .modal {
   background: var(--surface);
@@ -748,7 +748,7 @@ input[type="text"]:disabled { opacity: 0.5; cursor: default; }
 }
 
 /* ContentDialog (modal + credits): 8px, 24px padding, dialog shadow. */
-#modal-backdrop, #progress-backdrop, #credits-backdrop, #update-backdrop, #replace-backdrop { background: rgba(0, 0, 0, 0.48); }
+#modal-backdrop, #progress-backdrop, #credits-backdrop, #update-backdrop, #replace-backdrop, #preset-name-backdrop { background: rgba(0, 0, 0, 0.48); }
 .modal {
   background: var(--winui-popup);
   border: 1px solid var(--winui-control-stroke);
@@ -1260,7 +1260,7 @@ a:active { color: var(--winui-hyperlink); text-decoration: underline; }
   to { opacity: 1; transform: none; }
 }
 #modal-backdrop, #progress-backdrop, #credits-backdrop,
-#update-backdrop, #replace-backdrop {
+#update-backdrop, #replace-backdrop, #preset-name-backdrop {
   -webkit-backdrop-filter: blur(3px) saturate(120%);
   backdrop-filter: blur(3px) saturate(120%);
 }
@@ -1462,3 +1462,9 @@ button:focus-visible,
   ::-webkit-scrollbar-thumb,
   ::-webkit-scrollbar-button:single-button { transition: none; }
 }
+/* Preset dropdown last in Customise UI, with save/delete actions. */
+.preset-dropdown-row { margin-top: 12px; margin-bottom: 8px; }
+.preset-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.preset-actions button { flex: 1; }
+.preset-dropdown-menu { max-height: 340px; overflow-y: auto; }
+#preset-name-input { width: 100%; margin: 4px 0 16px; }

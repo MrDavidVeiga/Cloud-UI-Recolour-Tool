@@ -42,18 +42,7 @@
 
         <section class="card" aria-labelledby="section-customise">
           <h2 class="section-title" id="section-customise">2. Customise UI</h2>
-          <p class="hint">Choose a preset palette, then whether it is Light, Colourful or Dark.</p>
-          <div class="preset-row">
-            <span id="preset-palette-label">Preset:</span>
-            <div class="preset-dropdown-wrap">
-              <button type="button" id="preset-dropdown-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="preset-palette-label preset-dropdown-name">
-                <span class="preset-swatches" id="preset-dropdown-swatches" aria-hidden="true"></span>
-                <span id="preset-dropdown-name">PrismUI Green</span>
-                <span class="preset-dropdown-chevron" aria-hidden="true"></span>
-              </button>
-              <div id="preset-dropdown-menu" class="theme-menu preset-dropdown-menu" role="listbox" aria-labelledby="preset-palette-label" hidden></div>
-            </div>
-          </div>
+          <p class="hint">Choose whether the UI is Light, Colourful or Dark, pick the main colour, or start from a preset below.</p>
           <div class="preset-row">
             <span id="preset-label">Colour Mode:</span>
             <div class="segmented" role="radiogroup" aria-labelledby="preset-label">
@@ -70,6 +59,22 @@
           </div>
           <p class="hint">Already made a UI? Import its Colour_Selections.txt to reapply the same colours.</p>
           <button type="button" id="import-btn" class="wide">Import Colour Selections (.txt)</button>
+          <div class="preset-row preset-dropdown-row">
+            <span id="preset-palette-label">Preset:</span>
+            <div class="preset-dropdown-wrap">
+              <button type="button" id="preset-dropdown-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="preset-palette-label preset-dropdown-name">
+                <span class="preset-swatches" id="preset-dropdown-swatches" aria-hidden="true"></span>
+                <span id="preset-dropdown-name">PrismUI Green</span>
+                <span class="preset-dropdown-chevron" aria-hidden="true"></span>
+              </button>
+              <div id="preset-dropdown-menu" class="theme-menu preset-dropdown-menu" role="listbox" aria-labelledby="preset-palette-label" hidden></div>
+            </div>
+          </div>
+          <div class="preset-actions">
+            <button type="button" id="save-preset-btn">Save preset</button>
+            <button type="button" id="delete-preset-btn" disabled>Delete preset</button>
+          </div>
+          <p class="hint">Saved presets live in the Presets folder beside the tool. Generating a UI also saves its colours there automatically, under the UI name.</p>
         </section>
 
         <section class="card" aria-labelledby="section-detailed">
@@ -179,6 +184,18 @@
         <div class="update-buttons">
           <button type="button" id="replace-cancel">Cancel</button>
           <button type="button" id="replace-confirm" class="primary">Replace</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="preset-name-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="preset-name-title">
+        <h2 id="preset-name-title">Save preset</h2>
+        <p>Save the current colours as a preset in the Presets folder.</p>
+        <input id="preset-name-input" type="text" spellcheck="false" aria-label="Preset name" />
+        <div class="update-buttons">
+          <button type="button" id="preset-name-cancel">Cancel</button>
+          <button type="button" id="preset-name-confirm" class="primary">Save</button>
         </div>
       </div>
     </div>

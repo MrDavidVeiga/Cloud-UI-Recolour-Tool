@@ -80,6 +80,9 @@ const state = {
   // importing) turns the palette into a Custom one; switching the
   // colour mode keeps the selected preset.
   selectedPreset: BASE_PRESET.name,
+  // Presets the user saved in the Presets folder beside the tool
+  // (plus the ones saved automatically after generating a UI).
+  savedPresets: [],
 };
 for (const key of COLOUR_KEYS) state.colours[key] = DEFAULT_COLOURS[key]["Light"];
 
@@ -645,7 +648,9 @@ function updatePresetDropdown() {
   const name = $("preset-dropdown-name");
   if (!name) return;
   name.textContent = state.selectedPreset;
-  const selected = PRESET_PALETTES.find((preset) => preset.name === state.selectedPreset);
+  const selected = [...PRESET_PALETTES, ...state.savedPresets].find(
+    (preset) => preset.name === state.selectedPreset,
+  );
   const swatches = $("preset-dropdown-swatches");
   // The base preset's swatches follow the current mode (lilac in
   // Light/Colourful, green in Dark); gallery swatches are their
@@ -660,6 +665,14 @@ function updatePresetDropdown() {
   document.querySelectorAll("#preset-dropdown-menu button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.presetPalette === state.selectedPreset ? "true" : "false");
   });
+  // Only user-saved presets can be deleted; the built-in palettes
+  // (PrismUI Green and the gallery) never can.
+  const deleteBtn = $("delete-preset-btn");
+  if (deleteBtn) {
+    deleteBtn.disabled = !state.savedPresets.some(
+      (preset) => preset.name === state.selectedPreset,
+    );
+  }
 }
 
 function markPresetCustom() {
@@ -703,19 +716,58 @@ function applyGalleryPreset(gallery) {
   schedulePreview();
 }
 
-function buildPresetDropdown() {
+function applySavedPreset(saved) {
+  // A saved preset restores its exact colours, colour mode,
+  // opacity and Loading Bar, exactly as they were when it was
+  // saved in the Presets folder.
+  state.customColourKeys.clear();
+  state.selectedPreset = saved.name;
+  setPresetRadioOnly(saved.base);
+  for (const key of COLOUR_KEYS) {
+    if (saved.colours[key]) setColour(key, saved.colours[key], false);
+  }
+  setOpacity(saved.opacity, false);
+  updatePresetDropdown();
+  schedulePreview();
+}
+
+async function refreshSavedPresets(selectName = null) {
+  try {
+    state.savedPresets = await invoke("list_saved_presets");
+  } catch (e) {
+    state.savedPresets = [];
+  }
+  buildPresetMenu();
+  if (
+    selectName &&
+    state.savedPresets.some((preset) => preset.name === selectName)
+  ) {
+    state.selectedPreset = selectName;
+  }
+  updatePresetDropdown();
+}
+
+function currentColoursPayload() {
+  const colours = {};
+  for (const key of COLOUR_KEYS) {
+    colours[key] = (colourInputs[key]?.value ?? state.colours[key]).trim();
+  }
+  colours["Opacity"] = $("opacity-number").value.trim();
+  return colours;
+}
+
+function buildPresetMenu() {
   const menu = $("preset-dropdown-menu");
   const button = $("preset-dropdown-btn");
   if (!menu || !button) return;
-  for (const preset of PRESET_PALETTES) {
+  menu.replaceChildren();
+  const addOption = (preset, title, onPick) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.setAttribute("role", "menuitemradio");
     btn.dataset.presetPalette = preset.name;
     btn.setAttribute("aria-checked", preset.name === state.selectedPreset ? "true" : "false");
-    btn.title = preset === BASE_PRESET
-      ? "PrismUI Green base palette"
-      : `${preset.name} (${preset.base})`;
+    btn.title = title;
     const label = document.createElement("span");
     label.textContent = preset.name;
     const check = document.createElement("span");
@@ -723,13 +775,48 @@ function buildPresetDropdown() {
     check.setAttribute("aria-hidden", "true");
     btn.append(presetSwatches(preset.colours), label, check);
     btn.addEventListener("click", () => {
-      if (preset === BASE_PRESET) applyBasePreset();
-      else applyGalleryPreset(preset);
+      onPick();
       closePresetDropdown();
       button.focus();
     });
     menu.appendChild(btn);
+  };
+  for (const preset of PRESET_PALETTES) {
+    addOption(
+      preset,
+      preset === BASE_PRESET
+        ? "PrismUI Green base palette"
+        : `${preset.name} (${preset.base})`,
+      () => (preset === BASE_PRESET ? applyBasePreset() : applyGalleryPreset(preset)),
+    );
   }
+  if (state.savedPresets.length) {
+    const divider = document.createElement("div");
+    divider.className = "theme-menu-divider";
+    divider.setAttribute("role", "separator");
+    const heading = document.createElement("div");
+    heading.className = "theme-menu-heading";
+    heading.textContent = "Saved presets";
+    menu.append(divider, heading);
+    for (const saved of state.savedPresets) {
+      addOption(saved, `${saved.name} (${saved.base}, saved)`, () =>
+        applySavedPreset(saved),
+      );
+    }
+  }
+}
+
+let presetDropdownWired = false;
+function buildPresetDropdown() {
+  const menu = $("preset-dropdown-menu");
+  const button = $("preset-dropdown-btn");
+  if (!menu || !button) return;
+  buildPresetMenu();
+  if (presetDropdownWired) {
+    updatePresetDropdown();
+    return;
+  }
+  presetDropdownWired = true;
   button.addEventListener("click", () => {
     const show = menu.hidden;
     menu.hidden = !show;
@@ -768,6 +855,93 @@ function buildPresetDropdown() {
   });
   updatePresetDropdown();
 }
+
+// ---------- Save / delete user presets (Presets folder) ----------
+
+function askPresetName(defaultName) {
+  return new Promise((resolve) => {
+    const input = $("preset-name-input");
+    input.value = defaultName;
+    $("preset-name-backdrop").hidden = false;
+    input.focus({ preventScroll: true });
+    input.select();
+    const finish = (value) => {
+      $("preset-name-backdrop").hidden = true;
+      $("preset-name-confirm").onclick = null;
+      $("preset-name-cancel").onclick = null;
+      $("preset-name-backdrop").onclick = null;
+      input.onkeydown = null;
+      document.removeEventListener("keydown", onKey);
+      resolve(value);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") finish(null);
+    };
+    $("preset-name-confirm").onclick = () => finish(input.value.trim());
+    $("preset-name-cancel").onclick = () => finish(null);
+    $("preset-name-backdrop").onclick = (event) => {
+      if (event.target === $("preset-name-backdrop")) finish(null);
+    };
+    input.onkeydown = (event) => {
+      if (event.key === "Enter") finish(input.value.trim());
+    };
+    document.addEventListener("keydown", onKey);
+  });
+}
+
+$("save-preset-btn").addEventListener("click", async () => {
+  if (!validateAllInputs()) return;
+  const suggested =
+    state.selectedPreset !== "Custom" &&
+    state.savedPresets.some((preset) => preset.name === state.selectedPreset)
+      ? state.selectedPreset
+      : $("ui-name").value.trim();
+  const name = await askPresetName(suggested);
+  if (!name) return;
+  const payload = {
+    name,
+    preset: state.preset,
+    colours: currentColoursPayload(),
+  };
+  try {
+    let result = await invoke("save_preset", { ...payload, overwrite: false });
+    if (result.exists) {
+      const replace = await askConfirm(
+        "Replace saved preset?",
+        `A saved preset named "${result.name}" already exists in the Presets folder. Replace it with the current colours?`,
+        "Replace",
+      );
+      if (!replace) return;
+      result = await invoke("save_preset", { ...payload, overwrite: true });
+    }
+    await refreshSavedPresets(result.name);
+    showMessage(
+      "Preset saved",
+      `"${result.name}" was saved to the Presets folder and is now in the preset dropdown.`,
+    );
+  } catch (e) {
+    showMessage("Could not save preset", String(e));
+  }
+});
+
+$("delete-preset-btn").addEventListener("click", async () => {
+  const name = state.selectedPreset;
+  if (!state.savedPresets.some((preset) => preset.name === name)) return;
+  const confirmed = await askConfirm(
+    "Delete saved preset?",
+    `Delete the saved preset "${name}" from the Presets folder? The current colours stay as they are.`,
+    "Delete",
+  );
+  if (!confirmed) return;
+  try {
+    await invoke("delete_preset", { name });
+    state.selectedPreset = "Custom";
+    await refreshSavedPresets();
+    showMessage("Preset deleted", `"${name}" was deleted from the Presets folder.`);
+  } catch (e) {
+    showMessage("Could not delete preset", String(e));
+  }
+});
 
 function applyPreset(preset) {
   state.preset = preset;
@@ -1113,11 +1287,11 @@ $("progress-close").addEventListener("click", () => {
 
 // ---------- Create UI ----------
 
-function askReplaceExisting(uiName) {
+function askConfirm(title, body, confirmLabel) {
   return new Promise((resolve) => {
-    $("replace-body").textContent =
-      `A UI named "${uiName}" already exists in Creations. ` +
-      "Creating it again will replace the existing files. Continue?";
+    $("replace-title").textContent = title;
+    $("replace-body").textContent = body;
+    $("replace-confirm").textContent = confirmLabel;
     $("replace-backdrop").hidden = false;
     $("replace-confirm").focus({ preventScroll: true });
     const finish = (value) => {
@@ -1138,6 +1312,15 @@ function askReplaceExisting(uiName) {
     };
     document.addEventListener("keydown", onKey);
   });
+}
+
+function askReplaceExisting(uiName) {
+  return askConfirm(
+    "Replace existing UI?",
+    `A UI named "${uiName}" already exists in Creations. ` +
+      "Creating it again will replace the existing files. Continue?",
+    "Replace",
+  );
 }
 
 $("create-btn").addEventListener("click", async () => {
@@ -1206,6 +1389,9 @@ async function wireGenerateEvents() {
     state.generating = false;
     $("create-btn").disabled = false;
     finishProgressPopup("Done!", event.payload.message, 100);
+    // The generated colours were saved automatically to the Presets
+    // folder under the UI name: refresh the dropdown and select it.
+    refreshSavedPresets($("ui-name").value.trim()).catch(() => {});
   });
   await listen("generate-error", (event) => {
     state.generating = false;
@@ -1408,6 +1594,7 @@ async function checkForUpdates() {
 async function init() {
   buildColourRows();
   buildPresetDropdown();
+  refreshSavedPresets().catch(() => {});
   wireMainAccent();
   wireOpacity();
   setPresetRadioOnly(state.preset);

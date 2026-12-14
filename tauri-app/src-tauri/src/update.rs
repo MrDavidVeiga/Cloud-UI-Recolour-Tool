@@ -30,8 +30,9 @@ const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
 const BASELINE_FILE: &str = ".cloud-ui-update-baseline.json";
 const PENDING_FILE_CHECK: &str = ".cloud-ui-pending-file-check.json";
 /// Files packaged beside the executable, besides the Base UI tree.
-/// Anything else in the tool folder (Creations, logs, caches,
-/// backups, user files at any depth) is never tracked or touched.
+/// Anything else in the tool folder (Creations, Presets, logs,
+/// caches, backups, user files at any depth) is never tracked or
+/// touched.
 const TRACKED_ROOT_FILES: &[&str] = &[
     "UI_Preview.svg",
     "CHANGELOG.md",
@@ -324,6 +325,11 @@ const GENERATED_FILES: &[&str] = &[
 ];
 
 fn is_tracked(path: &str) -> bool {
+    // User-saved presets are local-only: never tracked, replaced or
+    // deleted by an update, whatever they are named.
+    if path == "Presets" || path.starts_with("Presets/") {
+        return false;
+    }
     let name = path.rsplit('/').next().unwrap_or(path);
     if GENERATED_FILES.contains(&name) {
         return false;
@@ -1128,5 +1134,8 @@ mod tests {
         assert!(!is_tracked("Base UI/Colour_Selections.txt"));
         assert!(!is_tracked("Creations/Rose/Colour_Selections.txt"));
         assert!(!is_tracked("inkscape_path.txt"));
+        assert!(!is_tracked("Presets/My Rose UI.txt"));
+        assert!(!is_tracked("Presets/CHANGELOG.md"));
+        assert!(!is_tracked("Presets/Base UI/atlas.svg"));
     }
 }
