@@ -32,26 +32,29 @@ pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'stat
         presets.insert("Dark", dark);
         map.insert(key, presets);
     };
-    // One base palette (PrismUI Green Dark); Light/Colourful/Dark
-    // are modes of it. The accent family is the Green Dark family in
-    // every mode, Dark is the palette exactly, and the Light and
-    // Colourful surfaces are generated from the green Main Accent's
-    // hue (see colours.js generateSurfaceColours, which these
-    // defaults mirror). Only the Main Font, the surfaces and the
-    // opacity differ between modes.
+    // The base preset replicated in three modes: Dark is the
+    // PrismUI Green Dark palette exactly (green accents), and
+    // Light/Colourful are that same structure with the original
+    // Cloud UI Light/Colourful colours in place of the green ones
+    // (lilac accents). These static values are exact; no shade
+    // generation overwrites them when a mode is applied. Main Font
+    // is #545354 in Light/Colourful (no #141414 inverse) and
+    // #ebebeb in Dark (whose inverse is #141414). The original
+    // MISC values (#cccccc Light, #c398ff Colourful, #111111 Dark)
+    // have no control; former-MISC sources follow HUD Background 1.
     add("Main Font", "#545354", "#545354", "#ebebeb");
-    add("Darkest Accent", "#435c17", "#435c17", "#435c17");
-    add("Dark Accent", "#618422", "#618422", "#618422");
-    add("Main Accent", "#7fad2d", "#7fad2d", "#7fad2d");
-    add("Light Accent", "#9acd3f", "#9acd3f", "#9acd3f");
-    add("Background Light", "#e9f1da", "#e5f1d0", "#333333");
-    add("Background Dark", "#dcebc2", "#d4eaae", "#333333");
-    add("HUD Background 1", "#f3f5ef", "#c3df90", "#111111");
-    add("HUD Background 2", "#fafbf9", "#e5f1d0", "#222222");
-    add("HUD Accent Light", "#ffffff", "#f6f9f0", "#171717");
-    add("HUD Accent Dark", "#bacd98", "#c3df90", "#444444");
-    // Loading Bar defaults to the Main Accent.
-    add("Loading Bar", "#7fad2d", "#7fad2d", "#7fad2d");
+    add("Darkest Accent", "#b179ff", "#b179ff", "#435c17");
+    add("Dark Accent", "#c398ff", "#c398ff", "#618422");
+    add("Main Accent", "#dbb6ff", "#d4b6ff", "#7fad2d");
+    add("Light Accent", "#e7d6ff", "#e7d6ff", "#9acd3f");
+    add("Background Light", "#e7d6ff", "#e7d6ff", "#333333");
+    add("Background Dark", "#d4b6ff", "#d4b6ff", "#333333");
+    add("HUD Background 1", "#f2f2f2", "#c398ff", "#111111");
+    add("HUD Background 2", "#f9f9f9", "#e7d6ff", "#222222");
+    add("HUD Accent Light", "#ffffff", "#f7f0ff", "#171717");
+    add("HUD Accent Dark", "#b3b3b3", "#c398ff", "#444444");
+    // Loading Bar defaults to the Main Accent of each mode.
+    add("Loading Bar", "#dbb6ff", "#d4b6ff", "#7fad2d");
     add("Opacity", "0.75", "0.80", "1");
     map
 }
@@ -1300,34 +1303,39 @@ mod tests {
     }
 
     #[test]
-    fn mode_defaults_are_one_green_palette_transformed() {
-        // Light/Colourful/Dark are modes of the PrismUI Green Dark
-        // palette: same accent family in every mode, Dark exact,
-        // Light/Colourful surfaces green (no lilac residue), Main
-        // Font #545354 in Light/Colourful and #ebebeb in Dark.
+    fn mode_defaults_replicate_dark_with_original_light_colourful() {
+        // Dark is the PrismUI Green Dark palette exactly (green
+        // only in Dark); Light/Colourful replicate that structure
+        // with the original Cloud UI lilac values, exactly, with
+        // Main Font #545354 and no #141414 inverse.
         let defaults = default_colours();
-        for key in ["Darkest Accent", "Dark Accent", "Main Accent", "Light Accent", "Loading Bar"] {
-            assert_eq!(defaults[key]["Light"], defaults[key]["Dark"], "{key}");
-            assert_eq!(defaults[key]["Colourful"], defaults[key]["Dark"], "{key}");
+        let expected: [(&str, &str, &str, &str); 13] = [
+            ("Main Font", "#545354", "#545354", "#ebebeb"),
+            ("Darkest Accent", "#b179ff", "#b179ff", "#435c17"),
+            ("Dark Accent", "#c398ff", "#c398ff", "#618422"),
+            ("Main Accent", "#dbb6ff", "#d4b6ff", "#7fad2d"),
+            ("Light Accent", "#e7d6ff", "#e7d6ff", "#9acd3f"),
+            ("Background Light", "#e7d6ff", "#e7d6ff", "#333333"),
+            ("Background Dark", "#d4b6ff", "#d4b6ff", "#333333"),
+            ("HUD Background 1", "#f2f2f2", "#c398ff", "#111111"),
+            ("HUD Background 2", "#f9f9f9", "#e7d6ff", "#222222"),
+            ("HUD Accent Light", "#ffffff", "#f7f0ff", "#171717"),
+            ("HUD Accent Dark", "#b3b3b3", "#c398ff", "#444444"),
+            ("Loading Bar", "#dbb6ff", "#d4b6ff", "#7fad2d"),
+            ("Opacity", "0.75", "0.80", "1"),
+        ];
+        for (key, light, colourful, dark) in expected {
+            assert_eq!(defaults[key]["Light"], light, "{key} Light");
+            assert_eq!(defaults[key]["Colourful"], colourful, "{key} Colourful");
+            assert_eq!(defaults[key]["Dark"], dark, "{key} Dark");
         }
-        assert_eq!(defaults["Background Light"]["Light"], "#e9f1da");
-        assert_eq!(defaults["Background Dark"]["Light"], "#dcebc2");
-        assert_eq!(defaults["HUD Background 1"]["Light"], "#f3f5ef");
-        assert_eq!(defaults["HUD Background 2"]["Light"], "#fafbf9");
-        assert_eq!(defaults["HUD Accent Light"]["Light"], "#ffffff");
-        assert_eq!(defaults["HUD Accent Dark"]["Light"], "#bacd98");
-        assert_eq!(defaults["Background Light"]["Colourful"], "#e5f1d0");
-        assert_eq!(defaults["Background Dark"]["Colourful"], "#d4eaae");
-        assert_eq!(defaults["HUD Background 1"]["Colourful"], "#c3df90");
-        assert_eq!(defaults["HUD Background 2"]["Colourful"], "#e5f1d0");
-        assert_eq!(defaults["HUD Accent Light"]["Colourful"], "#f6f9f0");
-        assert_eq!(defaults["HUD Accent Dark"]["Colourful"], "#c3df90");
-        for preset in PRESETS {
+        // No green accent leaks into Light/Colourful.
+        for preset in ["Light", "Colourful"] {
             for key in COLOUR_KEYS {
                 assert!(
-                    !["#b179ff", "#c398ff", "#dbb6ff", "#d4b6ff", "#e7d6ff", "#f7f0ff"]
+                    !["#435c17", "#618422", "#7fad2d", "#9acd3f"]
                         .contains(&defaults[key][preset]),
-                    "{preset} {key} keeps lilac {}",
+                    "{preset} {key} keeps green {}",
                     defaults[key][preset]
                 );
             }
@@ -1512,11 +1520,13 @@ mod tests {
 
     #[test]
     fn layout_green_sources_recolour() {
+        // Green Dark sources follow the chosen palette's roles: in
+        // Light that is the original lilac family and HUD greys.
         let colours = colours_for("Light");
         let replacements = replacements_layout("Light", &colours);
         assert_eq!(
             apply_replacements("0xff7fad2d 0xff9acd3f 0xff444444", &replacements),
-            "0xff7fad2d 0xff9acd3f 0xffbacd98"
+            "0xffdbb6ff 0xffe7d6ff 0xffb3b3b3"
         );
     }
     #[test]
@@ -1573,7 +1583,7 @@ mod tests {
         let replacements = replacements_layout("Light", &colours);
         assert_eq!(
             apply_replacements("0xb3618422 0x00618422 0xff7fad2d", &replacements),
-            "0xb3618422 0x00618422 0xff7fad2d"
+            "0xb3c398ff 0x00c398ff 0xffdbb6ff"
         );
         let svg = replacements_svg("Dark", &colours_for("Dark"));
         assert_eq!(apply_replacements("#141414 #00e5ff", &svg), "#141414 #7fad2d");

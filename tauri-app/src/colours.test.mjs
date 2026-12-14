@@ -8,13 +8,16 @@ import {
   GALLERY_PRESETS,
   PRESET_PALETTES,
   PRISM_GREEN_DARK,
+  ORIGINAL_LIGHT,
+  ORIGINAL_COLOURFUL,
+  basePaletteForMode,
   coloursForMode,
   generateShades,
   generateSurfaceColours,
   regenerateFromAccent,
 } from "./colours.js";
 
-const LILAC_RESIDUE = ["#b179ff", "#c398ff", "#dbb6ff", "#d4b6ff", "#e7d6ff", "#f7f0ff"];
+const GREEN_ACCENTS = ["#435c17", "#618422", "#7fad2d", "#9acd3f"];
 
 function modeDefaults(mode) {
   const colours = {};
@@ -27,45 +30,52 @@ test("Dark mode is the PrismUI Green Dark palette exactly", () => {
   assert.equal(DEFAULT_COLOURS["Opacity"]["Dark"], "1");
 });
 
-test("Light and Colourful are the same green palette transformed, no lilac", () => {
+test("Light and Colourful replicate Dark with the original lilac values exactly", () => {
+  assert.deepEqual(modeDefaults("Light"), ORIGINAL_LIGHT);
+  assert.deepEqual(modeDefaults("Colourful"), ORIGINAL_COLOURFUL);
   assert.deepEqual(modeDefaults("Light"), {
     "Main Font": "#545354",
-    "Darkest Accent": "#435c17",
-    "Dark Accent": "#618422",
-    "Main Accent": "#7fad2d",
-    "Light Accent": "#9acd3f",
-    "Background Light": "#e9f1da",
-    "Background Dark": "#dcebc2",
-    "HUD Background 1": "#f3f5ef",
-    "HUD Background 2": "#fafbf9",
+    "Darkest Accent": "#b179ff",
+    "Dark Accent": "#c398ff",
+    "Main Accent": "#dbb6ff",
+    "Light Accent": "#e7d6ff",
+    "Background Light": "#e7d6ff",
+    "Background Dark": "#d4b6ff",
+    "HUD Background 1": "#f2f2f2",
+    "HUD Background 2": "#f9f9f9",
     "HUD Accent Light": "#ffffff",
-    "HUD Accent Dark": "#bacd98",
-    "Loading Bar": "#7fad2d",
+    "HUD Accent Dark": "#b3b3b3",
+    "Loading Bar": "#dbb6ff",
   });
   assert.deepEqual(modeDefaults("Colourful"), {
     "Main Font": "#545354",
-    "Darkest Accent": "#435c17",
-    "Dark Accent": "#618422",
-    "Main Accent": "#7fad2d",
-    "Light Accent": "#9acd3f",
-    "Background Light": "#e5f1d0",
-    "Background Dark": "#d4eaae",
-    "HUD Background 1": "#c3df90",
-    "HUD Background 2": "#e5f1d0",
-    "HUD Accent Light": "#f6f9f0",
-    "HUD Accent Dark": "#c3df90",
-    "Loading Bar": "#7fad2d",
+    "Darkest Accent": "#b179ff",
+    "Dark Accent": "#c398ff",
+    "Main Accent": "#d4b6ff",
+    "Light Accent": "#e7d6ff",
+    "Background Light": "#e7d6ff",
+    "Background Dark": "#d4b6ff",
+    "HUD Background 1": "#c398ff",
+    "HUD Background 2": "#e7d6ff",
+    "HUD Accent Light": "#f7f0ff",
+    "HUD Accent Dark": "#c398ff",
+    "Loading Bar": "#d4b6ff",
   });
   assert.equal(DEFAULT_COLOURS["Opacity"]["Light"], "0.75");
   assert.equal(DEFAULT_COLOURS["Opacity"]["Colourful"], "0.80");
+  // Green stays only in Dark; no green accent leaks into
+  // Light/Colourful, and applying the base preset in a mode
+  // returns these static values with no shade overwrite.
   for (const mode of ["Light", "Colourful"]) {
     for (const value of Object.values(modeDefaults(mode))) {
-      assert.ok(!LILAC_RESIDUE.includes(value), `${mode} keeps lilac ${value}`);
+      assert.ok(!GREEN_ACCENTS.includes(value), `${mode} keeps green ${value}`);
     }
+    assert.deepEqual(basePaletteForMode(mode), modeDefaults(mode));
   }
+  assert.deepEqual(basePaletteForMode("Dark"), PRISM_GREEN_DARK);
 });
 
-test("mode transform keeps the accent family and regenerates surfaces from it", () => {
+test("gallery/custom mode transform keeps the accent family and regenerates surfaces", () => {
   // The reported case: green accents with lilac surfaces left over.
   const stale = {
     ...PRISM_GREEN_DARK,
@@ -91,7 +101,10 @@ test("mode transform keeps the accent family and regenerates surfaces from it", 
       generateSurfaceColours("#7fad2d", mode),
     );
     for (const value of Object.values(transformed)) {
-      assert.ok(!LILAC_RESIDUE.includes(value), `${mode} keeps lilac ${value}`);
+      assert.ok(
+        !["#b179ff", "#c398ff", "#dbb6ff", "#d4b6ff", "#e7d6ff", "#f7f0ff"].includes(value),
+        `${mode} keeps lilac ${value}`,
+      );
     }
   }
   // And back to Dark: exact Green Dark again.
@@ -200,9 +213,9 @@ test("preset dropdown lists PrismUI Green first, then the gallery", () => {
   );
   assert.equal(BASE_PRESET.colours, PRISM_GREEN_DARK);
   assert.equal(BASE_PRESET.base, "Dark");
-  // Selecting the base preset in Light/Colourful transforms the same
-  // palette; in Dark it is exact.
-  assert.equal(coloursForMode(BASE_PRESET.colours, "Light")["Background Light"], "#e9f1da");
-  assert.equal(coloursForMode(BASE_PRESET.colours, "Colourful")["HUD Background 1"], "#c3df90");
-  assert.deepEqual(coloursForMode(BASE_PRESET.colours, "Dark"), PRISM_GREEN_DARK);
+  // Selecting the base preset applies the mode's exact replicated
+  // palette: lilac Light/Colourful, green Dark.
+  assert.deepEqual(basePaletteForMode("Light"), ORIGINAL_LIGHT);
+  assert.deepEqual(basePaletteForMode("Colourful"), ORIGINAL_COLOURFUL);
+  assert.deepEqual(basePaletteForMode("Dark"), PRISM_GREEN_DARK);
 });

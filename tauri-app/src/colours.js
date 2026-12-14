@@ -1,11 +1,13 @@
 // Pure colour-palette logic for the Cloud UI Recolour Tool.
 //
-// There is one base palette: David_Mtv/VeigaSims' PrismUI Green Dark.
-// Light, Colourful and Dark are modes of that same palette (or of a
-// gallery/custom palette built on it), not three unrelated preset
-// palettes. The accent family stays put when the mode changes; the
-// mode transforms the Main Font, the Background/HUD surfaces and the
-// opacity. Dark is the PrismUI Green Dark palette exactly.
+// The base preset replicates one structure in three modes: Dark is
+// David_Mtv/VeigaSims' PrismUI Green Dark exactly (green accents),
+// and Light/Colourful are that same structure with the original
+// Cloud UI Light/Colourful colours in place of the green ones
+// (lilac accents). Applying the base preset or switching its mode
+// uses those static values exactly; no shade generation overwrites
+// them. Gallery/custom palettes keep their own accents when the
+// mode changes and only transform font, surfaces and opacity.
 
 export const COLOUR_KEYS = [
   "Main Font",
@@ -50,6 +52,58 @@ export const PRISM_GREEN_DARK = {
   "HUD Accent Dark": "#444444",
   "Loading Bar": "#7fad2d",
 };
+
+// The original Cloud UI Light palette, replicated into the Dark
+// structure: lilac accents, neutral HUD, Main Font #545354 (no
+// #141414 inverse; that exists only in Dark, as the inverse of
+// #ebebeb). The original had no Loading Bar control; it follows
+// the Main Accent. The original MISC value was #cccccc; the MISC
+// control was removed, so former-MISC sources follow HUD
+// Background 1.
+export const ORIGINAL_LIGHT = {
+  "Main Font": "#545354",
+  "Darkest Accent": "#b179ff",
+  "Dark Accent": "#c398ff",
+  "Main Accent": "#dbb6ff",
+  "Light Accent": "#e7d6ff",
+  "Background Light": "#e7d6ff",
+  "Background Dark": "#d4b6ff",
+  "HUD Background 1": "#f2f2f2",
+  "HUD Background 2": "#f9f9f9",
+  "HUD Accent Light": "#ffffff",
+  "HUD Accent Dark": "#b3b3b3",
+  "Loading Bar": "#dbb6ff",
+};
+
+// The original Cloud UI Colourful palette, replicated the same way:
+// lilac accents with the HUD tinted by the accent family. Original
+// MISC was #c398ff; former-MISC sources follow HUD Background 1.
+export const ORIGINAL_COLOURFUL = {
+  "Main Font": "#545354",
+  "Darkest Accent": "#b179ff",
+  "Dark Accent": "#c398ff",
+  "Main Accent": "#d4b6ff",
+  "Light Accent": "#e7d6ff",
+  "Background Light": "#e7d6ff",
+  "Background Dark": "#d4b6ff",
+  "HUD Background 1": "#c398ff",
+  "HUD Background 2": "#e7d6ff",
+  "HUD Accent Light": "#f7f0ff",
+  "HUD Accent Dark": "#c398ff",
+  "Loading Bar": "#d4b6ff",
+};
+
+// The base preset in each mode, exactly as defined: green only in
+// Dark, original lilac in Light/Colourful.
+export const BASE_PALETTES_BY_MODE = {
+  Light: ORIGINAL_LIGHT,
+  Colourful: ORIGINAL_COLOURFUL,
+  Dark: PRISM_GREEN_DARK,
+};
+
+export function basePaletteForMode(mode) {
+  return { ...(BASE_PALETTES_BY_MODE[mode] || PRISM_GREEN_DARK) };
+}
 
 // Ready-made palettes. Each one sits on a base mode (Light/Colourful/
 // Dark), which keeps the pie-menu text logic and the exported Preset
@@ -251,15 +305,12 @@ export function coloursForMode(colours, mode) {
   };
 }
 
-// The three mode defaults of the one base palette. Light and
-// Colourful are the PrismUI Green Dark palette transformed, so their
-// accents are the Green Dark accents and their surfaces are green.
+// The three mode defaults of the base preset, exactly as defined
+// above: Dark is the PrismUI Green Dark palette, Light/Colourful
+// are the original Cloud UI palettes. Nothing is generated or
+// overwritten when a mode is applied.
 export const DEFAULT_COLOURS = (() => {
-  const byMode = {
-    Light: coloursForMode(PRISM_GREEN_DARK, "Light"),
-    Colourful: coloursForMode(PRISM_GREEN_DARK, "Colourful"),
-    Dark: { ...PRISM_GREEN_DARK },
-  };
+  const byMode = BASE_PALETTES_BY_MODE;
   const defaults = {};
   for (const key of COLOUR_KEYS) {
     defaults[key] = {

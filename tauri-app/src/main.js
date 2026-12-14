@@ -7,7 +7,7 @@ import {
   DEFAULT_COLOURS,
   BASE_PRESET,
   PRESET_PALETTES,
-  PRISM_GREEN_DARK,
+  basePaletteForMode,
   MODE_OPACITY,
   coloursForMode,
   hexToRgbString,
@@ -60,8 +60,9 @@ try {
   void updateCaptionMaximize();
 } catch { /* Browser preview without Tauri: caption buttons stay inert. */ }
 
-// One base palette (PrismUI Green Dark); Light/Colourful/Dark are
-// modes of it. The palette logic lives in colours.js.
+// One base preset replicated in three modes: Dark is the PrismUI
+// Green Dark palette exactly, Light/Colourful carry the original
+// Cloud UI lilac colours. The palette logic lives in colours.js.
 
 const state = {
   preset: "Light",
@@ -621,12 +622,13 @@ function buildColourRows() {
 
 // ---------- Preset palette dropdown + colour mode ----------
 //
-// Two separate choices: the preset dropdown selects the base
-// palette (PrismUI Green, Ocean, Rose, Sunset, Forest, Lavender,
-// Mono) and the segmented Colour Mode control defines that palette
-// as Light, Colourful or Dark. Light and Colourful share the Main
-// Font #545354 and differ in surfaces and opacity; Dark uses the
-// light Main Font #ebebeb.
+// Two separate choices: the preset dropdown selects the palette
+// (PrismUI Green, Ocean, Rose, Sunset, Forest, Lavender, Mono) and
+// the segmented Colour Mode control defines it as Light, Colourful
+// or Dark. For the base preset, Dark is the PrismUI Green Dark
+// palette exactly and Light/Colourful are the original Cloud UI
+// lilac palettes; Light and Colourful share the Main Font #545354,
+// Dark uses #ebebeb.
 
 function presetSwatches(colours) {
   const swatches = document.createElement("span");
@@ -645,9 +647,16 @@ function updatePresetDropdown() {
   name.textContent = state.selectedPreset;
   const selected = PRESET_PALETTES.find((preset) => preset.name === state.selectedPreset);
   const swatches = $("preset-dropdown-swatches");
-  swatches.replaceChildren(
-    ...(selected ? presetSwatches(selected.colours).childNodes : presetSwatches(state.colours).childNodes),
-  );
+  // The base preset's swatches follow the current mode (lilac in
+  // Light/Colourful, green in Dark); gallery swatches are their
+  // exact curated colours.
+  const swatchColours =
+    selected === BASE_PRESET
+      ? basePaletteForMode(state.preset)
+      : selected
+        ? selected.colours
+        : state.colours;
+  swatches.replaceChildren(...presetSwatches(swatchColours).childNodes);
   document.querySelectorAll("#preset-dropdown-menu button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.presetPalette === state.selectedPreset ? "true" : "false");
   });
@@ -667,12 +676,13 @@ function closePresetDropdown() {
 }
 
 function applyBasePreset() {
-  // The PrismUI Green base palette in the currently chosen mode:
-  // Dark is the Green Dark palette exactly, Light/Colourful are the
-  // same palette transformed.
+  // The base preset in the currently chosen mode, exactly as
+  // defined: Dark is the PrismUI Green Dark palette, Light and
+  // Colourful are the original Cloud UI lilac palettes. No shade
+  // generation overwrites these static values.
   state.customColourKeys.clear();
   state.selectedPreset = BASE_PRESET.name;
-  const transformed = coloursForMode(PRISM_GREEN_DARK, state.preset);
+  const transformed = basePaletteForMode(state.preset);
   for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
   setOpacity(MODE_OPACITY[state.preset], false);
   updatePresetDropdown();
@@ -764,17 +774,20 @@ function applyPreset(preset) {
   document.querySelectorAll(".segmented button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.preset === preset ? "true" : "false");
   });
-  // Light/Colourful/Dark are modes of the current palette, not
-  // separate preset palettes: the accent family stays exactly as it
-  // is (Dark is the PrismUI Green Dark palette itself), while the
-  // Main Font, the Background/HUD surfaces and the opacity become
-  // the mode's, with surfaces generated from the palette's own Main
-  // Accent. Reapplying a mode also clears explicit detailed edits.
-  // The selected preset in the dropdown does not change.
+  // Switching mode: while the base preset is selected, the mode's
+  // exact replicated palette applies (green Dark, lilac Light and
+  // Colourful). A gallery or custom palette keeps its accent
+  // family and only transforms Main Font, Background/HUD surfaces
+  // and opacity. Reapplying a mode also clears explicit detailed
+  // edits. The selected preset in the dropdown does not change.
   state.customColourKeys.clear();
-  const transformed = coloursForMode(state.colours, preset);
+  const transformed =
+    state.selectedPreset === BASE_PRESET.name
+      ? basePaletteForMode(preset)
+      : coloursForMode(state.colours, preset);
   for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
   setOpacity(MODE_OPACITY[preset], false);
+  updatePresetDropdown();
   schedulePreview();
 }
 
