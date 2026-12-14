@@ -2,6 +2,16 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import {
+  COLOUR_KEYS,
+  DEFAULT_COLOURS,
+  GALLERY_PRESETS,
+  MODE_OPACITY,
+  coloursForMode,
+  hexToRgbString,
+  invertHex,
+  regenerateFromAccent,
+} from "./colours.js";
 
 // ---------- Custom title bar window controls ----------
 try {
@@ -30,64 +40,8 @@ try {
   void updateCaptionMaximize();
 } catch { /* Browser preview without Tauri: caption buttons stay inert. */ }
 
-// Default colour presets (same values as the Python tool)
-const DEFAULT_COLOURS = {
-  "Main Font": { Light: "#545354", Colourful: "#545354", Dark: "#ebebeb" },
-  "Darkest Accent": { Light: "#b179ff", Colourful: "#b179ff", Dark: "#435c17" },
-  "Dark Accent": { Light: "#c398ff", Colourful: "#c398ff", Dark: "#618422" },
-  "Main Accent": { Light: "#dbb6ff", Colourful: "#d4b6ff", Dark: "#7fad2d" },
-  "Light Accent": { Light: "#e7d6ff", Colourful: "#e7d6ff", Dark: "#9acd3f" },
-  "Background Light": { Light: "#e7d6ff", Colourful: "#e7d6ff", Dark: "#333333" },
-  "Background Dark": { Light: "#d4b6ff", Colourful: "#d4b6ff", Dark: "#333333" },
-  "HUD Background 1": { Light: "#f2f2f2", Colourful: "#c398ff", Dark: "#111111" },
-  "HUD Background 2": { Light: "#f9f9f9", Colourful: "#e7d6ff", Dark: "#222222" },
-  "HUD Accent Light": { Light: "#ffffff", Colourful: "#f7f0ff", Dark: "#171717" },
-  "HUD Accent Dark": { Light: "#b3b3b3", Colourful: "#c398ff", Dark: "#444444" },
-  // Loading Bar defaults to the Main Accent of each preset.
-  "Loading Bar": { Light: "#dbb6ff", Colourful: "#d4b6ff", Dark: "#7fad2d" },
-  "Opacity": { Light: "0.75", Colourful: "0.80", Dark: "1" },
-};
-
-
-// Ready-made palettes beyond the three presets. Each one sits on a
-// base preset (Light/Colourful/Dark), which keeps the pie-menu text
-// logic and the exported Preset line working as before; the exact
-// colours travel in Colour_Selections.txt.
-const GALLERY_PRESETS = [
-  { name: "Ocean", base: "Colourful", opacity: "1", colours: {
-    "Main Font": "#eaf4ff", "Darkest Accent": "#0b3d66", "Dark Accent": "#14639e",
-    "Main Accent": "#1f8ac0", "Light Accent": "#5db9e8", "Background Light": "#16324a",
-    "Background Dark": "#102636", "HUD Background 1": "#0a1a28", "HUD Background 2": "#14334d",
-    "HUD Accent Light": "#1b425f", "HUD Accent Dark": "#3d6a8a", "Loading Bar": "#1f8ac0" } },
-  { name: "Rose", base: "Colourful", opacity: "0.75", colours: {
-    "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
-    "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
-    "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
-    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab" } },
-  { name: "Sunset", base: "Colourful", opacity: "0.80", colours: {
-    "Main Font": "#5c3320", "Darkest Accent": "#b34a12", "Dark Accent": "#e06a1f",
-    "Main Accent": "#f59a3c", "Light Accent": "#ffc46b", "Background Light": "#ffe3ba",
-    "Background Dark": "#ffd29a", "HUD Background 1": "#ffb877", "HUD Background 2": "#ffcf9e",
-    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#ff8f4d", "Loading Bar": "#f59a3c" } },
-  { name: "Forest", base: "Colourful", opacity: "1", colours: {
-    "Main Font": "#e8f5e9", "Darkest Accent": "#123d2a", "Dark Accent": "#1d5c3d",
-    "Main Accent": "#2e8b57", "Light Accent": "#66c48a", "Background Light": "#1c3328",
-    "Background Dark": "#15291f", "HUD Background 1": "#0d1f16", "HUD Background 2": "#1e3a2c",
-    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#57a773", "Loading Bar": "#2e8b57" } },
-  { name: "Lavender", base: "Colourful", opacity: "0.75", colours: {
-    "Main Font": "#463a5e", "Darkest Accent": "#6d4fa1", "Dark Accent": "#8f6fc4",
-    "Main Accent": "#b79ce0", "Light Accent": "#d9c8f5", "Background Light": "#ece4fa",
-    "Background Dark": "#ddcff5", "HUD Background 1": "#f7f3ff", "HUD Background 2": "#e9e0fa",
-    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#a68fc9", "Loading Bar": "#b79ce0" } },
-  { name: "Mono", base: "Dark", opacity: "1", colours: {
-    "Main Font": "#f0f0f0", "Darkest Accent": "#3a3a3a", "Dark Accent": "#5a5a5a",
-    "Main Accent": "#8a8a8a", "Light Accent": "#c4c4c4", "Background Light": "#2e2e2e",
-    "Background Dark": "#262626", "HUD Background 1": "#141414", "HUD Background 2": "#242424",
-    "HUD Accent Light": "#333333", "HUD Accent Dark": "#666666", "Loading Bar": "#8a8a8a" } },
-];
-
-const COLOUR_KEYS = Object.keys(DEFAULT_COLOURS).filter((k) => k !== "Opacity");
-const PRESETS = ["Light", "Colourful", "Dark"];
+// One base palette (PrismUI Green Dark); Light/Colourful/Dark are
+// modes of it. The palette logic lives in colours.js.
 
 const state = {
   preset: "Light",
@@ -97,6 +51,10 @@ const state = {
   baseUiExists: false,
   previewSvg: null,
   generating: false,
+  // Colours edited explicitly in the detailed controls (or imported).
+  // Accent regeneration preserves them; reapplying a mode or a
+  // gallery palette clears the set and regenerates everything.
+  customColourKeys: new Set(),
 };
 for (const key of COLOUR_KEYS) state.colours[key] = DEFAULT_COLOURS[key]["Light"];
 
@@ -104,111 +62,25 @@ const $ = (id) => document.getElementById(id);
 const colourInputs = {};
 const colourSwatches = {};
 
-// ---------- Colour helpers (ported from utils.py) ----------
+// ---------- Main Accent regeneration ----------
 
-function hexToRgbString(hex) {
-  const h = hex.replace(/^#/, "");
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `rgb(${r},${g},${b})`;
-}
-
-// Same inversion as the Rust backend (colours.rs invert_hex), used for
-// the pie-menu highlighted text colour in the Dark preset.
-function invertHex(hex) {
-  const h = hex.replace(/^#/, "");
-  const part = (i) => {
-    const value = parseInt(h.slice(i, i + 2), 16);
-    return (255 - (Number.isNaN(value) ? 0 : value))
-      .toString(16)
-      .padStart(2, "0");
-  };
-  return `#${part(0)}${part(2)}${part(4)}`;
-}
-
-// Python colorsys.rgb_to_hls / hls_to_rgb equivalents
-function rgbToHls(r, g, b) {
-  const maxc = Math.max(r, g, b);
-  const minc = Math.min(r, g, b);
-  const sumc = maxc + minc;
-  const rangec = maxc - minc;
-  const l = sumc / 2;
-  if (minc === maxc) return [0, l, 0];
-  let s;
-  if (l <= 0.5) s = rangec / sumc;
-  else s = rangec / (2 - sumc);
-  const rc = (maxc - r) / rangec;
-  const gc = (maxc - g) / rangec;
-  const bc = (maxc - b) / rangec;
-  let h;
-  if (r === maxc) h = bc - gc;
-  else if (g === maxc) h = 2 + rc - bc;
-  else h = 4 + gc - rc;
-  h = ((h / 6) % 1 + 1) % 1;
-  return [h, l, s];
-}
-
-function hlsToRgb(h, l, s) {
-  const m2 = l <= 0.5 ? l * (1 + s) : l + s - l * s;
-  const m1 = 2 * l - m2;
-  if (s === 0) return [l, l, l];
-  const hue = (m1v, m2v, huev) => {
-    huev = ((huev % 1) + 1) % 1;
-    if (huev < 1 / 6) return m1v + (m2v - m1v) * huev * 6;
-    if (huev < 1 / 2) return m2v;
-    if (huev < 2 / 3) return m1v + (m2v - m1v) * (2 / 3 - huev) * 6;
-    return m1v;
-  };
-  return [hue(m1, m2, h + 1 / 3), hue(m1, m2, h), hue(m1, m2, h - 1 / 3)];
-}
-
-function parseHex(hex) {
-  const h = hex.replace(/^#/, "");
-  return [
-    parseInt(h.slice(0, 2), 16) / 255,
-    parseInt(h.slice(2, 4), 16) / 255,
-    parseInt(h.slice(4, 6), 16) / 255,
-  ];
-}
-
-function toHex(r, g, b) {
-  const part = (v) => Math.trunc(v * 255).toString(16).padStart(2, "0");
-  return `#${part(r)}${part(g)}${part(b)}`;
-}
-
-function generateShades(inputHex) {
-  const [r, g, b] = parseHex(inputHex);
-  const [h, lOrig, s] = rgbToHls(r, g, b);
-  const lLight = Math.min(lOrig + 0.1, 1);
-  const lDark = Math.max(0, lOrig - 0.1);
-  const lDarkest = Math.max(0, lOrig - 0.2);
-  const light = hlsToRgb(h, lLight, s);
-  const dark = hlsToRgb(h, lDark, s);
-  const darkest = hlsToRgb(h, lDarkest, s);
-  return [toHex(...light), inputHex, toHex(...dark), toHex(...darkest)];
-}
-
-// Update detailed shades from the main accent (ported from gui.py update_shades)
+// Editing the basic Main Accent regenerates the accent family and
+// the current mode's Background/HUD surfaces from the new accent, so
+// no surface keeps the previous palette's hue (green accents no
+// longer sit on lilac backgrounds). Explicit detailed edits, the
+// Main Font and a custom Loading Bar are preserved.
 function updateShades(hexCode, preset) {
   if (!/^#[0-9a-fA-F]{6}$/.test(hexCode)) return;
-  const shades = generateShades(hexCode);
-  const labels = ["Light Accent", "Main Accent", "Dark Accent", "Darkest Accent"];
-  // The Loading Bar only follows the Main Accent while it still
-  // equals the previous Main Accent; a custom Loading Bar colour
-  // chosen by the user is preserved across accent edits.
-  const loadingFollowsAccent =
-    state.colours["Loading Bar"] === state.colours["Main Accent"];
-  labels.forEach((label, i) => setColour(label, shades[i], false));
-  if (loadingFollowsAccent) setColour("Loading Bar", shades[1], false);
-
-  // Light and Colourful map exactly like Dark, role by role (the
-  // PrismUI Green Dark roles); only the Main Font differs, and each
-  // preset keeps its own opacity. Changing the Main Accent therefore
-  // only regenerates the accent shades and the Loading Bar in every
-  // preset: Background and HUD roles keep the values chosen for the
-  // preset or palette instead of being overwritten per preset.
-  void preset;
+  const next = regenerateFromAccent(
+    state.colours,
+    hexCode,
+    preset,
+    state.customColourKeys,
+  );
+  state.customColourKeys.delete("Main Accent");
+  for (const key of COLOUR_KEYS) {
+    if (next[key] !== state.colours[key]) setColour(key, next[key], false);
+  }
   schedulePreview();
 }
 
@@ -650,7 +522,8 @@ function closeColourPicker() {
 
 // ---------- Colour rows ----------
 
-function setColour(key, value, updatePreview = true) {
+function setColour(key, value, updatePreview = true, custom = false) {
+  if (custom) state.customColourKeys.add(key);
   state.colours[key] = value;
   if (colourInputs[key]) colourInputs[key].value = value;
   if (colourSwatches[key]) colourSwatches[key].style.background = value;
@@ -689,7 +562,7 @@ function buildColourRows() {
     edit.textContent = "Edit";
 
     const openPicker = (event) => {
-      openColourPicker(event.currentTarget, row, state.colours[key], (hex) => setColour(key, hex));
+      openColourPicker(event.currentTarget, row, state.colours[key], (hex) => setColour(key, hex, true, true));
     };
     swatch.addEventListener("click", openPicker);
     edit.addEventListener("click", openPicker);
@@ -699,7 +572,7 @@ function buildColourRows() {
       if (val && !val.startsWith("#")) val = "#" + val;
       if (/^#[0-9a-fA-F]{0,6}$/.test(val) || val === "") {
         input.value = val;
-        if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val);
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val, true, true);
       } else {
         input.value = state.colours[key];
       }
@@ -708,7 +581,7 @@ function buildColourRows() {
       let val = input.value;
       if (val && !val.startsWith("#")) val = "#" + val;
       input.value = val;
-      if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val);
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) setColour(key, val, true, true);
     });
 
     colourInputs[key] = input;
@@ -727,12 +600,16 @@ function applyPreset(preset) {
   document.querySelectorAll(".segmented button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.preset === preset ? "true" : "false");
   });
-  for (const key of COLOUR_KEYS) setColour(key, DEFAULT_COLOURS[key][preset], false);
-  setOpacity(DEFAULT_COLOURS["Opacity"][preset], false);
-  // Exact preset defaults: regenerating shades here would overwrite
-  // the preset's own Light/Dark/Darkest Accent (and Dark would stop
-  // being the Green Dark palette itself). Shades regenerate only
-  // when the user edits the Main Accent manually.
+  // Light/Colourful/Dark are modes of the current palette, not
+  // separate preset palettes: the accent family stays exactly as it
+  // is (Dark is the PrismUI Green Dark palette itself), while the
+  // Main Font, the Background/HUD surfaces and the opacity become
+  // the mode's, with surfaces generated from the palette's own Main
+  // Accent. Reapplying a mode also clears explicit detailed edits.
+  state.customColourKeys.clear();
+  const transformed = coloursForMode(state.colours, preset);
+  for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
+  setOpacity(MODE_OPACITY[preset], false);
   schedulePreview();
 }
 
@@ -748,6 +625,10 @@ document.querySelectorAll(".segmented button").forEach((btn) => {
 });
 
 function applyGalleryPreset(gallery) {
+  // A gallery palette replaces the whole palette with its exact
+  // curated colours on its base mode; nothing of the previous
+  // palette's hue is left behind.
+  state.customColourKeys.clear();
   setPresetRadioOnly(gallery.base);
   for (const key of COLOUR_KEYS) setColour(key, gallery.colours[key], false);
   setOpacity(gallery.opacity, false);
@@ -996,12 +877,14 @@ $("import-btn").addEventListener("click", async () => {
 
   for (const [key, value] of Object.entries(result.values)) {
     if (key === "Opacity") setOpacity(value, false);
-    else setColour(key, value, false);
+    // Imported colours are explicit choices: accent regeneration
+    // preserves them until a mode or gallery palette is reapplied.
+    else setColour(key, value, false, true);
   }
   // Older Colour_Selections.txt files have no Loading Bar: follow the
   // imported Main Accent, as the bar did before it was separate.
   if (!("Loading Bar" in result.values) && result.values["Main Accent"]) {
-    setColour("Loading Bar", result.values["Main Accent"], false);
+    setColour("Loading Bar", result.values["Main Accent"], false, true);
   }
   if (result.preset) setPresetRadioOnly(result.preset);
   schedulePreview();

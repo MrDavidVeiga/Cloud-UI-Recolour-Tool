@@ -1,0 +1,288 @@
+// Pure colour-palette logic for the Cloud UI Recolour Tool.
+//
+// There is one base palette: David_Mtv/VeigaSims' PrismUI Green Dark.
+// Light, Colourful and Dark are modes of that same palette (or of a
+// gallery/custom palette built on it), not three unrelated preset
+// palettes. The accent family stays put when the mode changes; the
+// mode transforms the Main Font, the Background/HUD surfaces and the
+// opacity. Dark is the PrismUI Green Dark palette exactly.
+
+export const COLOUR_KEYS = [
+  "Main Font",
+  "Darkest Accent",
+  "Dark Accent",
+  "Main Accent",
+  "Light Accent",
+  "Background Light",
+  "Background Dark",
+  "HUD Background 1",
+  "HUD Background 2",
+  "HUD Accent Light",
+  "HUD Accent Dark",
+  "Loading Bar",
+];
+
+export const PRESETS = ["Light", "Colourful", "Dark"];
+
+export const MODE_OPACITY = { Light: "0.75", Colourful: "0.80", Dark: "1" };
+
+export const SURFACE_KEYS = [
+  "Background Light",
+  "Background Dark",
+  "HUD Background 1",
+  "HUD Background 2",
+  "HUD Accent Light",
+  "HUD Accent Dark",
+];
+
+// The PrismUI Green Dark palette itself: the Dark mode, exactly.
+export const PRISM_GREEN_DARK = {
+  "Main Font": "#ebebeb",
+  "Darkest Accent": "#435c17",
+  "Dark Accent": "#618422",
+  "Main Accent": "#7fad2d",
+  "Light Accent": "#9acd3f",
+  "Background Light": "#333333",
+  "Background Dark": "#333333",
+  "HUD Background 1": "#111111",
+  "HUD Background 2": "#222222",
+  "HUD Accent Light": "#171717",
+  "HUD Accent Dark": "#444444",
+  "Loading Bar": "#7fad2d",
+};
+
+// Ready-made palettes. Each one sits on a base mode (Light/Colourful/
+// Dark), which keeps the pie-menu text logic and the exported Preset
+// line working as before; the exact colours travel in
+// Colour_Selections.txt. Applying one replaces the whole palette, so
+// no hue from the previous palette is left behind.
+export const GALLERY_PRESETS = [
+  { name: "Ocean", base: "Colourful", opacity: "1", colours: {
+    "Main Font": "#eaf4ff", "Darkest Accent": "#0b3d66", "Dark Accent": "#14639e",
+    "Main Accent": "#1f8ac0", "Light Accent": "#5db9e8", "Background Light": "#16324a",
+    "Background Dark": "#102636", "HUD Background 1": "#0a1a28", "HUD Background 2": "#14334d",
+    "HUD Accent Light": "#1b425f", "HUD Accent Dark": "#3d6a8a", "Loading Bar": "#1f8ac0" } },
+  { name: "Rose", base: "Colourful", opacity: "0.75", colours: {
+    "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
+    "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
+    "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab" } },
+  { name: "Sunset", base: "Colourful", opacity: "0.80", colours: {
+    "Main Font": "#5c3320", "Darkest Accent": "#b34a12", "Dark Accent": "#e06a1f",
+    "Main Accent": "#f59a3c", "Light Accent": "#ffc46b", "Background Light": "#ffe3ba",
+    "Background Dark": "#ffd29a", "HUD Background 1": "#ffb877", "HUD Background 2": "#ffcf9e",
+    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#ff8f4d", "Loading Bar": "#f59a3c" } },
+  { name: "Forest", base: "Colourful", opacity: "1", colours: {
+    "Main Font": "#e8f5e9", "Darkest Accent": "#123d2a", "Dark Accent": "#1d5c3d",
+    "Main Accent": "#2e8b57", "Light Accent": "#66c48a", "Background Light": "#1c3328",
+    "Background Dark": "#15291f", "HUD Background 1": "#0d1f16", "HUD Background 2": "#1e3a2c",
+    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#57a773", "Loading Bar": "#2e8b57" } },
+  { name: "Lavender", base: "Colourful", opacity: "0.75", colours: {
+    "Main Font": "#463a5e", "Darkest Accent": "#6d4fa1", "Dark Accent": "#8f6fc4",
+    "Main Accent": "#b79ce0", "Light Accent": "#d9c8f5", "Background Light": "#ece4fa",
+    "Background Dark": "#ddcff5", "HUD Background 1": "#f7f3ff", "HUD Background 2": "#e9e0fa",
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#a68fc9", "Loading Bar": "#b79ce0" } },
+  { name: "Mono", base: "Dark", opacity: "1", colours: {
+    "Main Font": "#f0f0f0", "Darkest Accent": "#3a3a3a", "Dark Accent": "#5a5a5a",
+    "Main Accent": "#8a8a8a", "Light Accent": "#c4c4c4", "Background Light": "#2e2e2e",
+    "Background Dark": "#262626", "HUD Background 1": "#141414", "HUD Background 2": "#242424",
+    "HUD Accent Light": "#333333", "HUD Accent Dark": "#666666", "Loading Bar": "#8a8a8a" } },
+];
+
+// ---------- Colour helpers (ported from utils.py) ----------
+
+export function hexToRgbString(hex) {
+  const h = hex.replace(/^#/, "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgb(${r},${g},${b})`;
+}
+
+// Same inversion as the Rust backend (colours.rs invert_hex), used for
+// the pie-menu highlighted text colour in the Dark preset.
+export function invertHex(hex) {
+  const h = hex.replace(/^#/, "");
+  const part = (i) => {
+    const value = parseInt(h.slice(i, i + 2), 16);
+    return (255 - (Number.isNaN(value) ? 0 : value))
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${part(0)}${part(2)}${part(4)}`;
+}
+
+// Python colorsys.rgb_to_hls / hls_to_rgb equivalents
+function rgbToHls(r, g, b) {
+  const maxc = Math.max(r, g, b);
+  const minc = Math.min(r, g, b);
+  const sumc = maxc + minc;
+  const rangec = maxc - minc;
+  const l = sumc / 2;
+  if (minc === maxc) return [0, l, 0];
+  let s;
+  if (l <= 0.5) s = rangec / sumc;
+  else s = rangec / (2 - sumc);
+  const rc = (maxc - r) / rangec;
+  const gc = (maxc - g) / rangec;
+  const bc = (maxc - b) / rangec;
+  let h;
+  if (r === maxc) h = bc - gc;
+  else if (g === maxc) h = 2 + rc - bc;
+  else h = 4 + gc - rc;
+  h = ((h / 6) % 1 + 1) % 1;
+  return [h, l, s];
+}
+
+function hlsToRgb(h, l, s) {
+  const m2 = l <= 0.5 ? l * (1 + s) : l + s - l * s;
+  const m1 = 2 * l - m2;
+  if (s === 0) return [l, l, l];
+  const hue = (m1v, m2v, huev) => {
+    huev = ((huev % 1) + 1) % 1;
+    if (huev < 1 / 6) return m1v + (m2v - m1v) * huev * 6;
+    if (huev < 1 / 2) return m2v;
+    if (huev < 2 / 3) return m1v + (m2v - m1v) * (2 / 3 - huev) * 6;
+    return m1v;
+  };
+  return [hue(m1, m2, h + 1 / 3), hue(m1, m2, h), hue(m1, m2, h - 1 / 3)];
+}
+
+function parseHex(hex) {
+  const h = hex.replace(/^#/, "");
+  return [
+    parseInt(h.slice(0, 2), 16) / 255,
+    parseInt(h.slice(2, 4), 16) / 255,
+    parseInt(h.slice(4, 6), 16) / 255,
+  ];
+}
+
+function toHex(r, g, b) {
+  const part = (v) => Math.trunc(v * 255).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+function toHexRounded(r, g, b) {
+  const part = (v) => Math.round(v * 255).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+// Accent family from a Main Accent: [Light, Main, Dark, Darkest].
+// From the Prism green #7fad2d this reproduces the Green Dark family
+// exactly (#9acd3f / #618422 / #435c17).
+export function generateShades(inputHex) {
+  const [r, g, b] = parseHex(inputHex);
+  const [h, lOrig, s] = rgbToHls(r, g, b);
+  const lLight = Math.min(lOrig + 0.1, 1);
+  const lDark = Math.max(0, lOrig - 0.1);
+  const lDarkest = Math.max(0, lOrig - 0.2);
+  const light = hlsToRgb(h, lLight, s);
+  const dark = hlsToRgb(h, lDark, s);
+  const darkest = hlsToRgb(h, lDarkest, s);
+  return [toHex(...light), inputHex, toHex(...dark), toHex(...darkest)];
+}
+
+// Background/HUD surfaces for a mode, derived from the Main Accent's
+// hue so they always carry the palette's own tonality (green surfaces
+// for the Prism green accent, rose for a rose accent, and so on)
+// instead of keeping another palette's colours. Each surface keeps
+// the accent hue at a fixed lightness with capped saturation, which
+// keeps pastel surfaces pastel even for a saturated accent and keeps
+// the #545354 Main Font readable on them. Dark keeps the neutral
+// Green Dark surfaces exactly.
+const SURFACE_RECIPES = {
+  Light: {
+    "Background Light": [0.90, 0.45],
+    "Background Dark": [0.84, 0.50],
+    "HUD Background 1": [0.95, 0.25],
+    "HUD Background 2": [0.98, 0.20],
+    "HUD Accent Light": [1, 0],
+    "HUD Accent Dark": [0.70, 0.35],
+  },
+  Colourful: {
+    "Background Light": [0.88, 0.55],
+    "Background Dark": [0.80, 0.60],
+    "HUD Background 1": [0.72, 0.55],
+    "HUD Background 2": [0.88, 0.55],
+    "HUD Accent Light": [0.96, 0.45],
+    "HUD Accent Dark": [0.72, 0.55],
+  },
+};
+
+export function generateSurfaceColours(mainAccent, mode) {
+  if (mode === "Dark") {
+    const surfaces = {};
+    for (const key of SURFACE_KEYS) surfaces[key] = PRISM_GREEN_DARK[key];
+    return surfaces;
+  }
+  const recipe = SURFACE_RECIPES[mode] || SURFACE_RECIPES.Colourful;
+  const [h, , s] = rgbToHls(...parseHex(mainAccent));
+  const surfaces = {};
+  for (const key of SURFACE_KEYS) {
+    const [lightness, maxSaturation] = recipe[key];
+    surfaces[key] = toHexRounded(
+      ...hlsToRgb(h, lightness, Math.min(s, maxSaturation)),
+    );
+  }
+  return surfaces;
+}
+
+// Transform a palette into a mode: the accent family and the Loading
+// Bar stay exactly as they are, the Main Font becomes the mode's font
+// (#545354 in Light/Colourful, #ebebeb in Dark) and the surfaces are
+// generated from the palette's own Main Accent.
+export function coloursForMode(colours, mode) {
+  return {
+    ...colours,
+    "Main Font": mode === "Dark" ? "#ebebeb" : "#545354",
+    ...generateSurfaceColours(colours["Main Accent"], mode),
+  };
+}
+
+// The three mode defaults of the one base palette. Light and
+// Colourful are the PrismUI Green Dark palette transformed, so their
+// accents are the Green Dark accents and their surfaces are green.
+export const DEFAULT_COLOURS = (() => {
+  const byMode = {
+    Light: coloursForMode(PRISM_GREEN_DARK, "Light"),
+    Colourful: coloursForMode(PRISM_GREEN_DARK, "Colourful"),
+    Dark: { ...PRISM_GREEN_DARK },
+  };
+  const defaults = {};
+  for (const key of COLOUR_KEYS) {
+    defaults[key] = {
+      Light: byMode.Light[key],
+      Colourful: byMode.Colourful[key],
+      Dark: byMode.Dark[key],
+    };
+  }
+  defaults["Opacity"] = { ...MODE_OPACITY };
+  return defaults;
+})();
+
+// Regenerate a palette from a new Main Accent (the basic Main Accent
+// control): the accent family and the mode's surfaces follow the new
+// accent, so no surface keeps the previous palette's hue. Colours the
+// user edited explicitly in the detailed controls (customKeys) are
+// preserved; the Main Font and a custom Loading Bar are preserved
+// too. The Loading Bar follows the accent only while it still equals
+// the previous Main Accent.
+export function regenerateFromAccent(colours, mainAccent, mode, customKeys = new Set()) {
+  const shades = generateShades(mainAccent);
+  const shadeKeys = ["Light Accent", "Main Accent", "Dark Accent", "Darkest Accent"];
+  const next = { ...colours };
+  shadeKeys.forEach((key, i) => {
+    if (key === "Main Accent" || !customKeys.has(key)) next[key] = shades[i];
+  });
+  const surfaces = generateSurfaceColours(mainAccent, mode);
+  for (const key of SURFACE_KEYS) {
+    if (!customKeys.has(key)) next[key] = surfaces[key];
+  }
+  if (
+    !customKeys.has("Loading Bar") &&
+    colours["Loading Bar"] === colours["Main Accent"]
+  ) {
+    next["Loading Bar"] = mainAccent;
+  }
+  return next;
+}

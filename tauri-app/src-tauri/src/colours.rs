@@ -32,19 +32,26 @@ pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'stat
         presets.insert("Dark", dark);
         map.insert(key, presets);
     };
+    // One base palette (PrismUI Green Dark); Light/Colourful/Dark
+    // are modes of it. The accent family is the Green Dark family in
+    // every mode, Dark is the palette exactly, and the Light and
+    // Colourful surfaces are generated from the green Main Accent's
+    // hue (see colours.js generateSurfaceColours, which these
+    // defaults mirror). Only the Main Font, the surfaces and the
+    // opacity differ between modes.
     add("Main Font", "#545354", "#545354", "#ebebeb");
-    add("Darkest Accent", "#b179ff", "#b179ff", "#435c17");
-    add("Dark Accent", "#c398ff", "#c398ff", "#618422");
-    add("Main Accent", "#dbb6ff", "#d4b6ff", "#7fad2d");
-    add("Light Accent", "#e7d6ff", "#e7d6ff", "#9acd3f");
-    add("Background Light", "#e7d6ff", "#e7d6ff", "#333333");
-    add("Background Dark", "#d4b6ff", "#d4b6ff", "#333333");
-    add("HUD Background 1", "#f2f2f2", "#c398ff", "#111111");
-    add("HUD Background 2", "#f9f9f9", "#e7d6ff", "#222222");
-    add("HUD Accent Light", "#ffffff", "#f7f0ff", "#171717");
-    add("HUD Accent Dark", "#b3b3b3", "#c398ff", "#444444");
-    // Loading Bar defaults to the Main Accent of each preset.
-    add("Loading Bar", "#dbb6ff", "#d4b6ff", "#7fad2d");
+    add("Darkest Accent", "#435c17", "#435c17", "#435c17");
+    add("Dark Accent", "#618422", "#618422", "#618422");
+    add("Main Accent", "#7fad2d", "#7fad2d", "#7fad2d");
+    add("Light Accent", "#9acd3f", "#9acd3f", "#9acd3f");
+    add("Background Light", "#e9f1da", "#e5f1d0", "#333333");
+    add("Background Dark", "#dcebc2", "#d4eaae", "#333333");
+    add("HUD Background 1", "#f3f5ef", "#c3df90", "#111111");
+    add("HUD Background 2", "#fafbf9", "#e5f1d0", "#222222");
+    add("HUD Accent Light", "#ffffff", "#f6f9f0", "#171717");
+    add("HUD Accent Dark", "#bacd98", "#c3df90", "#444444");
+    // Loading Bar defaults to the Main Accent.
+    add("Loading Bar", "#7fad2d", "#7fad2d", "#7fad2d");
     add("Opacity", "0.75", "0.80", "1");
     map
 }
@@ -225,6 +232,14 @@ pub fn replacements_layout(
     } else {
         darken_hex(&font_main, 0.75).replace('#', "0x??")
     };
+    // A pressed/selected state that is itself #ebebeb (not #141414)
+    // stays the Main Font in Dark, so Green Dark is exact; in
+    // Light/Colourful it strengthens like the other pressed states.
+    let font_dark_eb = if preset == "Dark" {
+        font_main.replace('#', "0x??")
+    } else {
+        darken_hex(&font_main, 0.75).replace('#', "0x??")
+    };
     vec![
         rep("0x??ff5599", &layout_value("Darkest Accent")),
         rep("0x??435c17", &layout_value("Darkest Accent")),
@@ -271,6 +286,7 @@ pub fn replacements_layout(
         rep("0x??00e5ff", &layout_value("Loading Bar")),
         rep("0x??f0f0f1", &font_bright),
         rep("0x??f0f0f2", &font_dark),
+        rep("0x??f0f0f3", &font_dark_eb),
     ]
 }
 
@@ -678,6 +694,7 @@ const LAYOUT_ROLE_HUD_BG1: &str = "\u{E010}layout-role-hud-bg1\u{E011}";
 const LAYOUT_ROLE_DARK_ACCENT: &str = "\u{E012}layout-role-dark-accent\u{E013}";
 const LAYOUT_ROLE_FONT_BRIGHT: &str = "\u{E014}layout-role-font-bright\u{E015}";
 const LAYOUT_ROLE_FONT_DARK: &str = "\u{E016}layout-role-font-dark\u{E017}";
+const LAYOUT_ROLE_FONT_DARK_EB: &str = "\u{E01E}layout-role-font-dark-eb\u{E01F}";
 const LAYOUT_ROLE_IDENTITY_EB: &str = "\u{E018}layout-role-identity-eb\u{E019}";
 const LAYOUT_ROLE_IDENTITY_WHITE: &str = "\u{E01A}layout-role-identity-white\u{E01B}";
 const LAYOUT_ROLE_IDENTITY_444: &str = "\u{E01C}layout-role-identity-444\u{E01D}";
@@ -787,7 +804,7 @@ fn layout_role_sentinel(
                 }
                 3 | 4 | 7 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
                 3 | 7 if matches!(rgb, "ebebeb" | "545354") => {
-                    Some(LAYOUT_ROLE_FONT_DARK)
+                    Some(LAYOUT_ROLE_FONT_DARK_EB)
                 }
                 4 if matches!(rgb, "ebebeb" | "545354") => None,
                 2 | 6 if matches!(
@@ -814,7 +831,7 @@ fn layout_role_sentinel(
             3 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
             3 | 4 | 7 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
             3 | 7 if glyph_text && matches!(rgb, "ebebeb" | "545354") => {
-                Some(LAYOUT_ROLE_FONT_DARK)
+                Some(LAYOUT_ROLE_FONT_DARK_EB)
             }
             3 | 4 | 7 if glyph_text => None,
             2 | 6 if matches!(rgb, "ffffff" | "ebebeb" | "545354" | "d8e9fc") => {
@@ -1071,6 +1088,7 @@ pub fn apply_replacements_original_aware(
             .replace(LAYOUT_ROLE_HUD_BG1, &chosen_rgb("0x??111111"))
             .replace(LAYOUT_ROLE_FONT_BRIGHT, &chosen_rgb("0x??f0f0f1"))
             .replace(LAYOUT_ROLE_FONT_DARK, &chosen_rgb("0x??f0f0f2"))
+            .replace(LAYOUT_ROLE_FONT_DARK_EB, &chosen_rgb("0x??f0f0f3"))
             .replace(LAYOUT_ROLE_IDENTITY_EB, "ebebeb")
             .replace(LAYOUT_ROLE_IDENTITY_WHITE, "ffffff")
             .replace(LAYOUT_ROLE_IDENTITY_444, "444444")
@@ -1282,6 +1300,41 @@ mod tests {
     }
 
     #[test]
+    fn mode_defaults_are_one_green_palette_transformed() {
+        // Light/Colourful/Dark are modes of the PrismUI Green Dark
+        // palette: same accent family in every mode, Dark exact,
+        // Light/Colourful surfaces green (no lilac residue), Main
+        // Font #545354 in Light/Colourful and #ebebeb in Dark.
+        let defaults = default_colours();
+        for key in ["Darkest Accent", "Dark Accent", "Main Accent", "Light Accent", "Loading Bar"] {
+            assert_eq!(defaults[key]["Light"], defaults[key]["Dark"], "{key}");
+            assert_eq!(defaults[key]["Colourful"], defaults[key]["Dark"], "{key}");
+        }
+        assert_eq!(defaults["Background Light"]["Light"], "#e9f1da");
+        assert_eq!(defaults["Background Dark"]["Light"], "#dcebc2");
+        assert_eq!(defaults["HUD Background 1"]["Light"], "#f3f5ef");
+        assert_eq!(defaults["HUD Background 2"]["Light"], "#fafbf9");
+        assert_eq!(defaults["HUD Accent Light"]["Light"], "#ffffff");
+        assert_eq!(defaults["HUD Accent Dark"]["Light"], "#bacd98");
+        assert_eq!(defaults["Background Light"]["Colourful"], "#e5f1d0");
+        assert_eq!(defaults["Background Dark"]["Colourful"], "#d4eaae");
+        assert_eq!(defaults["HUD Background 1"]["Colourful"], "#c3df90");
+        assert_eq!(defaults["HUD Background 2"]["Colourful"], "#e5f1d0");
+        assert_eq!(defaults["HUD Accent Light"]["Colourful"], "#f6f9f0");
+        assert_eq!(defaults["HUD Accent Dark"]["Colourful"], "#c3df90");
+        for preset in PRESETS {
+            for key in COLOUR_KEYS {
+                assert!(
+                    !["#b179ff", "#c398ff", "#dbb6ff", "#d4b6ff", "#e7d6ff", "#f7f0ff"]
+                        .contains(&defaults[key][preset]),
+                    "{preset} {key} keeps lilac {}",
+                    defaults[key][preset]
+                );
+            }
+        }
+    }
+
+    #[test]
     fn opacity_0801_boundary() {
         let mut colours = colours_for("Light");
         colours.insert("Opacity".to_string(), "0.85".to_string());
@@ -1335,12 +1388,12 @@ mod tests {
             let colours = colours_for(preset);
             let replacements = replacements_layout(preset, &colours);
             let out = apply_replacements_original_aware(layout, &replacements, true);
-            // Remaining white is GlowColor + ShadeColor no-tint,
-            // plus in Light the HUD Accent Light role itself, whose
-            // Light preset value is #ffffff by palette design
-            // (Colors background and FillColor, neither is a hover
-            // colour).
-            let expected_white = if preset == "Light" { 4 } else { 2 };
+            // Remaining full-alpha white is the ShadeColor no-tint
+            // (the GlowColor no-tint carries 0x32 alpha), plus in
+            // Light the HUD Accent Light role itself, whose Light
+            // mode value is #ffffff by palette design (Colors
+            // background and FillColor, neither is a hover colour).
+            let expected_white = if preset == "Light" { 3 } else { 1 };
             assert_eq!(
                 out.matches("0xffffffff").count(),
                 expected_white,
@@ -1373,9 +1426,10 @@ mod tests {
         assert!(out.contains("0xffffc2d4"), "{out}");
         assert!(out.contains("0xff5a3542"), "{out}");
         assert!(out.contains("0xff442832"), "{out}");
-        // GlowColor + ShadeColor no-tint plus Rose HUD Accent
-        // Light #ffffff (Colors background and FillColor).
-        assert_eq!(out.matches("0xffffffff").count(), 4, "{out}");
+        // ShadeColor no-tint plus Rose HUD Accent Light #ffffff
+        // (Colors background and FillColor); the GlowColor no-tint
+        // carries 0x32 alpha.
+        assert_eq!(out.matches("0xffffffff").count(), 3, "{out}");
     }
 
     #[test]
@@ -1443,7 +1497,8 @@ mod tests {
     }
     #[test]
     fn colour_matrix_recolours() {
-        let colours = colours_for("Light");
+        let mut colours = colours_for("Light");
+        colours.insert("Dark Accent".to_string(), "#c398ff".to_string());
         let replacements = replacements_svg("Light", &colours);
         // #618422 as a constant-colour feColorMatrix (Dark Accent)
         let svg = "<feColorMatrix type=\"matrix\" values=\"0 0 0 0 0.380392157 0 0 0 0 0.517647059 0 0 0 0 0.133333333 0 0 0 1 0\"/>";
@@ -1461,7 +1516,7 @@ mod tests {
         let replacements = replacements_layout("Light", &colours);
         assert_eq!(
             apply_replacements("0xff7fad2d 0xff9acd3f 0xff444444", &replacements),
-            "0xffdbb6ff 0xffe7d6ff 0xffb3b3b3"
+            "0xff7fad2d 0xff9acd3f 0xffbacd98"
         );
     }
     #[test]
@@ -1518,7 +1573,7 @@ mod tests {
         let replacements = replacements_layout("Light", &colours);
         assert_eq!(
             apply_replacements("0xb3618422 0x00618422 0xff7fad2d", &replacements),
-            "0xb3c398ff 0x00c398ff 0xffdbb6ff"
+            "0xb3618422 0x00618422 0xff7fad2d"
         );
         let svg = replacements_svg("Dark", &colours_for("Dark"));
         assert_eq!(apply_replacements("#141414 #00e5ff", &svg), "#141414 #7fad2d");
