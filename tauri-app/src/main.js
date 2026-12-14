@@ -647,8 +647,11 @@ function presetSwatches(colours) {
 function updatePresetDropdown() {
   const name = $("preset-dropdown-name");
   if (!name) return;
-  name.textContent = state.selectedPreset;
-  const selected = [...PRESET_PALETTES, ...state.savedPresets].find(
+  name.textContent =
+    state.selectedPreset === BASE_PRESET.name
+      ? `Default (${state.preset})`
+      : state.selectedPreset;
+  const selected = [BASE_PRESET, ...PRESET_PALETTES, ...state.savedPresets].find(
     (preset) => preset.name === state.selectedPreset,
   );
   const swatches = $("preset-dropdown-swatches");
@@ -689,6 +692,7 @@ function updatePresetDropdown() {
 function markPresetCustom() {
   if (state.selectedPreset !== "Custom") {
     state.selectedPreset = "Custom";
+    buildPresetMenu();
     updatePresetDropdown();
   }
 }
@@ -723,6 +727,7 @@ function applyGalleryPreset(gallery) {
   setPresetRadioOnly(gallery.base);
   for (const key of COLOUR_KEYS) setColour(key, gallery.colours[key], false);
   setOpacity(gallery.opacity, false);
+  buildPresetMenu();
   updatePresetDropdown();
   schedulePreview();
 }
@@ -738,6 +743,7 @@ function applySavedPreset(saved) {
     if (saved.colours[key]) setColour(key, saved.colours[key], false);
   }
   setOpacity(saved.opacity, false);
+  buildPresetMenu();
   updatePresetDropdown();
   schedulePreview();
 }
@@ -792,13 +798,27 @@ function buildPresetMenu() {
     });
     menu.appendChild(btn);
   };
+  // The dropdown lists only gallery and saved presets: the
+  // Light/Colourful/Dark defaults live on the colour-mode tabs,
+  // not here. An edited palette shows a Custom indicator instead.
+  if (state.selectedPreset === "Custom") {
+    const custom = document.createElement("button");
+    custom.type = "button";
+    custom.disabled = true;
+    custom.setAttribute("role", "menuitemradio");
+    custom.dataset.presetPalette = "Custom";
+    custom.setAttribute("aria-checked", "true");
+    const label = document.createElement("span");
+    label.textContent = "Custom";
+    const check = document.createElement("span");
+    check.className = "theme-check";
+    check.setAttribute("aria-hidden", "true");
+    custom.append(presetSwatches(state.colours), label, check);
+    menu.appendChild(custom);
+  }
   for (const preset of PRESET_PALETTES) {
-    addOption(
-      preset,
-      preset === BASE_PRESET
-        ? "PrismUI Green base palette"
-        : `${preset.name} (${preset.base})`,
-      () => (preset === BASE_PRESET ? applyBasePreset() : applyGalleryPreset(preset)),
+    addOption(preset, `${preset.name} (${preset.base})`, () =>
+      applyGalleryPreset(preset),
     );
   }
   if (state.savedPresets.length) {
@@ -977,6 +997,7 @@ function applyPreset(preset) {
   // preset's modes are existing presets and stay unmodified.
   if (state.selectedPreset !== BASE_PRESET.name) {
     state.selectedPreset = "Custom";
+    buildPresetMenu();
   }
   updatePresetDropdown();
   schedulePreview();

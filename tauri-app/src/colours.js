@@ -145,9 +145,10 @@ export const GALLERY_PRESETS = [
     "HUD Accent Light": "#333333", "HUD Accent Dark": "#666666", "Loading Bar": "#8a8a8a" } },
 ];
 
-// The preset dropdown: the PrismUI Green base palette first, then
-// the gallery palettes. Selecting a preset chooses the base palette;
-// Light/Colourful/Dark are chosen separately as the colour mode.
+// The Light/Colourful/Dark tabs are the defaults (PrismUI Green
+// Dark, original lilac Light/Colourful); they are not dropdown
+// entries. The preset dropdown lists only the gallery palettes and
+// the user's saved presets.
 export const BASE_PRESET = {
   name: "PrismUI Green",
   base: "Dark",
@@ -155,7 +156,7 @@ export const BASE_PRESET = {
   colours: PRISM_GREEN_DARK,
 };
 
-export const PRESET_PALETTES = [BASE_PRESET, ...GALLERY_PRESETS];
+export const PRESET_PALETTES = [...GALLERY_PRESETS];
 
 // ---------- Colour helpers (ported from utils.py) ----------
 

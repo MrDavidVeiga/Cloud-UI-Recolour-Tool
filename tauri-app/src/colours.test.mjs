@@ -213,10 +213,10 @@ test("gallery palettes keep their exact curated colours and base modes", () => {
   assert.equal(roseLight["HUD Accent Dark"], "#cd98a8");
 });
 
-test("preset dropdown lists PrismUI Green first, then the gallery", () => {
+test("preset dropdown lists only the gallery, defaults stay on the tabs", () => {
   assert.deepEqual(
     PRESET_PALETTES.map((preset) => preset.name),
-    ["PrismUI Green", "Ocean", "Rose", "Sunset", "Forest", "Lavender", "Mono"],
+    ["Ocean", "Rose", "Sunset", "Forest", "Lavender", "Mono"],
   );
   assert.equal(BASE_PRESET.colours, PRISM_GREEN_DARK);
   assert.equal(BASE_PRESET.base, "Dark");
