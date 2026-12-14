@@ -59,7 +59,7 @@
        ry="2.8122647" />
     <path
        sodipodi:type="star"
-       style="fill:#9d9d9d;stroke:#9d9d9d;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke;fill-opacity:1;stroke-opacity:1"
+       style="fill:#9b9b9b;stroke:#9b9b9b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke;fill-opacity:1;stroke-opacity:1"
        id="path2"
        inkscape:flatsided="true"
        sodipodi:sides="3"
@@ -76,7 +76,7 @@
        transform="matrix(0.95713497,0,0,0.921485,-37.285322,28.421439)" />
     <path
        id="path3"
-       style="fill:#777777;stroke:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke;fill-opacity:1"
+       style="fill:#9b9b9b;stroke:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke;fill-opacity:1"
        d="m 17.19119,10.827576 c -0.947989,0 -1.710936,0.808747 -1.710936,1.8125 v 6.767578 c 0,1.003752 0.762947,1.810547 1.710936,1.810547 0.947989,0 1.710937,-0.806795 1.710937,-1.810547 v -6.767578 c 0,-1.003753 -0.762948,-1.8125 -1.710937,-1.8125 z m -0.0078,11.652343 a 1.7202132,1.7202132 0 0 0 -1.71875,1.720703 1.7202132,1.7202132 0 0 0 1.71875,1.720704 1.7202132,1.7202132 0 0 0 1.720704,-1.720704 1.7202132,1.7202132 0 0 0 -1.720704,-1.720703 z" />
   </g>
 </svg>

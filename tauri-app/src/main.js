@@ -230,6 +230,8 @@ function previewReplacements() {
     ["#ff5599", c["Darkest Accent"]],
     ["#618422", c["Dark Accent"]],
     ["#ff80b2", c["Dark Accent"]],
+    ["#ff6699", c["Dark Accent"]],
+    ["rgb(255,102,153)", hexToRgbString(c["Dark Accent"])],
     ["rgb(255,128,178)", hexToRgbString(c["Dark Accent"])],
     ["#7fad2d", c["Main Accent"]],
     ["rgb(127,173,45)", hexToRgbString(c["Main Accent"])],
@@ -289,6 +291,19 @@ function previewReplacements() {
     ["rgb(122,122,122)", hexToRgbString(c["HUD Accent Dark"])],
     ["rgb(121,118,118)", hexToRgbString(c["HUD Accent Dark"])],
     ["rgb(163,163,163)", hexToRgbString(c["HUD Accent Dark"])],
+    // Semantic audit (mirrors the Rust backend map): exact rgb()
+    // forms of the disabled/duochrome greys and near-accent typos.
+    ["rgb(202,201,201)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#c9c9c9", c["HUD Accent Dark"]],
+    ["rgb(197,197,197)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(164,164,164)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(169,167,167)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(132,132,132)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#97c93d", c["Light Accent"]],
+    ["#80aa2b", c["Main Accent"]],
+    ["#3c4f1a", c["Darkest Accent"]],
+    ["#536e22", c["Dark Accent"]],
+    ["#5b7c20", c["Dark Accent"]],
     ["#fffdfd", c["HUD Accent Light"]],
     ["#fffcff", c["HUD Accent Light"]],
     ["#faffff", c["HUD Accent Light"]],
@@ -369,6 +384,44 @@ function rewriteColourMatrices(text, replacements) {
   });
 }
 
+
+// Neutral drop-shadow floods are shading, not palette surfaces:
+// mapping them to HUD roles turned shadows into pale or
+// palette-coloured halos in Light/Colourful/Rose while the black
+// equivalent stayed a shadow. Protect them inside filters labelled
+// "Drop Shadow" (accent floods there still follow their role).
+// Mirrors the Rust backend.
+const DROP_SHADOW_PROTECTED = "\uE020";
+function protectDropShadowFloods(text) {
+  if (!/drop shadow/i.test(text)) return text;
+  const neutral = [
+    "#ffffff", "#111111", "#222222", "#333333", "#444444",
+    "rgb(17,17,17)", "rgb(23,23,23)", "rgb(34,34,34)", "rgb(51,51,51)",
+    "rgb(62,62,62)", "rgb(68,68,68)", "rgb(106,106,106)",
+    "rgb(151,151,151)", "rgb(163,163,163)", "rgb(191,191,191)",
+    "rgb(201,201,201)", "rgb(202,201,201)", "rgb(255,255,255)",
+  ];
+  return text.replace(
+    /<filter\b[^>]*inkscape:label="Drop Shadow"[^>]*>[\s\S]*?<\/filter>/gi,
+    (segment) => {
+      for (const source of neutral) {
+        const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        segment = segment.replace(new RegExp(escaped, "gi"), (match) =>
+          match.startsWith("#")
+            ? DROP_SHADOW_PROTECTED + match.slice(1)
+            : "rgb" + DROP_SHADOW_PROTECTED + match.slice(3)
+        );
+      }
+      return segment;
+    }
+  );
+}
+function restoreDropShadowFloods(text) {
+  return text
+    .split("rgb" + DROP_SHADOW_PROTECTED + "(").join("rgb(")
+    .split(DROP_SHADOW_PROTECTED).join("#");
+}
+
 // Single-pass replacement so a chosen colour equal to another source
 // colour is not replaced again. One combined regex scans the (large)
 // preview SVG instead of checking every pattern at every character;
@@ -377,6 +430,7 @@ function rewriteColourMatrices(text, replacements) {
 let cachedReplacementRegex = null;
 let cachedReplacementKey = "";
 function applyReplacements(text, replacements) {
+  text = protectDropShadowFloods(text);
   text = rewriteColourMatrices(text, replacements);
   const key = replacements.map(([pattern]) => pattern).join("\n");
   if (key !== cachedReplacementKey) {
@@ -392,10 +446,12 @@ function applyReplacements(text, replacements) {
   const values = new Map(
     replacements.map(([pattern, value]) => [pattern.toLowerCase(), value])
   );
-  return text.replace(cachedReplacementRegex, (match) => {
-    const value = values.get(match.toLowerCase());
-    return value === undefined ? match : value;
-  });
+  return restoreDropShadowFloods(
+    text.replace(cachedReplacementRegex, (match) => {
+      const value = values.get(match.toLowerCase());
+      return value === undefined ? match : value;
+    })
+  );
 }
 
 // ---------- Modal (messagebox equivalent) ----------

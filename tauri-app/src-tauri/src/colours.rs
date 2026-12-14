@@ -145,6 +145,8 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("#ff5599", &get("Darkest Accent")), // residual original accent
         rep("#618422", &get("Dark Accent")),
         rep("#ff80b2", &get("Dark Accent")), // residual flood colour
+        rep("#ff6699", &get("Dark Accent")), // residual Edit Town pink
+        rep("rgb(255,102,153)", &hex_to_rgb_string(&get("Dark Accent"))),
         rep("rgb(255,128,178)", &hex_to_rgb_string(&get("Dark Accent"))),
         rep("#7fad2d", &get("Main Accent")),
         rep("rgb(127,173,45)", &hex_to_rgb_string(&get("Main Accent"))),
@@ -229,6 +231,23 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("rgb(122,122,122)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("rgb(121,118,118)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("rgb(163,163,163)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        // Semantic audit: exact rgb() forms of the disabled grey
+        // #cac9c9 and the equivalent duochrome secondary greys were
+        // not identified (only the hex form was), so those floods
+        // stayed grey in every palette. Near-accent typos and stray
+        // plumbob facets beside their exact role colours follow the
+        // same accent role.
+        rep("rgb(202,201,201)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("#c9c9c9", &get("HUD Accent Dark")), // hex form of rgb(201,201,201)
+        rep("rgb(197,197,197)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(164,164,164)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(169,167,167)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(132,132,132)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("#97c93d", &get("Light Accent")), // pressed Sell stroke typo
+        rep("#80aa2b", &get("Main Accent")), // InGameWall panel stroke typo
+        rep("#3c4f1a", &get("Darkest Accent")), // stray plumbob facet
+        rep("#536e22", &get("Dark Accent")), // stray plumbob facet
+        rep("#5b7c20", &get("Dark Accent")), // stray plumbob facet
         rep("#fffdfd", &get("HUD Accent Light")),
         rep("#fffcff", &get("HUD Accent Light")),
         rep("#faffff", &get("HUD Accent Light")),
@@ -316,6 +335,7 @@ pub fn replacements_layout(
         rep("0x??ff5599", &layout_value("Darkest Accent")),
         rep("0x??435c17", &layout_value("Darkest Accent")),
         rep("0x??ff80b2", &layout_value("Dark Accent")),
+        rep("0x??ff6699", &layout_value("Dark Accent")), // residual Edit Town pink
         rep("0x??618422", &layout_value("Dark Accent")),
         
         rep("0x??ffaacc", &layout_value("Main Accent")),
@@ -378,6 +398,13 @@ pub fn replacements_layout(
         rep("0x??bdbdbd", &layout_value("HUD Accent Dark")), // alternate row
         rep("0x??2f2b2b", &layout_value("HUD Background 1")), // alternate row
         rep("0x??aca899", &layout_value("HUD Accent Dark")),
+        // Semantic audit: pale fill/background outliers beside the
+        // near-white HUD Accent Light fills, and the grey fill
+        // beside the other HUD Accent Dark fill greys.
+        rep("0x??b0b0b0", &layout_value("HUD Accent Dark")),
+        rep("0x??d9ebed", &layout_value("HUD Accent Light")),
+        rep("0x??b9dbfc", &layout_value("HUD Accent Light")),
+        rep("0x??d2ebf7", &layout_value("HUD Accent Light")),
         // Loading progress bars (AppLoading, launcher, Game/NewGame/
         // Travel) were recoded to this placeholder in the Base UI
         // layouts so they can be coloured independently of Main Accent.
@@ -651,8 +678,20 @@ fn recolour_png_bytes(png_bytes: &[u8], map: &[([u8; 3], [u8; 3])]) -> Option<Ve
 /// another source colour is not replaced again by a later pattern.
 /// Matching is case-insensitive, like the Python re.IGNORECASE version.
 pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
+    apply_replacements_raster(text, replacements, replacements)
+}
+
+/// Like `apply_replacements`, but embedded PNG pixels follow
+/// `raster_replacements`. Original-file white is a vector surface
+/// role; retained raster white is artwork and must stay white, as
+/// it does in the equivalent David atlas.
+fn apply_replacements_raster(
+    text: &str,
+    replacements: &[Replacement],
+    raster_replacements: &[Replacement],
+) -> String {
     let matrices = rewrite_colour_matrices(text, replacements);
-    let text = recolour_embedded_pngs(&matrices, replacements);
+    let text = recolour_embedded_pngs(&matrices, raster_replacements);
     let bytes = text.as_bytes();
     // Patterns prepared once per file (wildcard position resolved up
     // front) and grouped by first byte, so a position only checks the
@@ -831,10 +870,96 @@ fn protect_progress_meters(text: &str) -> String {
         let tag = &rest[tag_start..tag_end];
         out.push_str(
             &tag.replace('#', PROGRESS_METER_PROTECTED)
-                .replace("rgb(", &format!("{PROGRESS_METER_PROTECTED}rgb(")),
+                .replace("rgb(", &format!("rgb{PROGRESS_METER_PROTECTED}(")),
         );
         rest = &rest[tag_end..];
         rest_lower = &rest_lower[tag_end..];
+    }
+    out
+}
+
+
+/// Neutral drop-shadow floods are shading, not palette surfaces:
+/// the equivalent Drop Shadow filters use black (fixed), #111111,
+/// #444444 and grey floods interchangeably, so mapping the latter
+/// to HUD Background 1 / HUD Accent Dark turned the shadow into a
+/// pale or palette-coloured halo in Light, Colourful and Rose
+/// while the black equivalent stayed a shadow. Protect the neutral
+/// flood colours inside filters labelled "Drop Shadow" so every
+/// shadow keeps its authored tone in every preset. Accent-coloured
+/// floods in the same filters (green glow/outline) are not neutral
+/// and still follow their accent role, as do duochrome/colorize
+/// floods, which carry real surface/glyph roles.
+fn protect_drop_shadow_floods(text: &str) -> String {
+    if !text.to_ascii_lowercase().contains("drop shadow") {
+        return text.to_string();
+    }
+    const NEUTRAL: [&str; 18] = [
+        "#ffffff",
+        "#111111",
+        "#222222",
+        "#333333",
+        "#444444",
+        "rgb(17,17,17)",
+        "rgb(23,23,23)",
+        "rgb(34,34,34)",
+        "rgb(51,51,51)",
+        "rgb(62,62,62)",
+        "rgb(68,68,68)",
+        "rgb(106,106,106)",
+        "rgb(151,151,151)",
+        "rgb(163,163,163)",
+        "rgb(191,191,191)",
+        "rgb(201,201,201)",
+        "rgb(202,201,201)",
+        "rgb(255,255,255)",
+    ];
+    let lower = text.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut rest_lower = lower.as_str();
+    loop {
+        let Some(label_rel) = rest_lower.find("inkscape:label=\"drop shadow\"") else {
+            out.push_str(rest);
+            break;
+        };
+        let Some(filter_start) = rest[..label_rel].rfind("<filter") else {
+            out.push_str(rest);
+            break;
+        };
+        let Some(filter_end_rel) = rest[label_rel..].find("</filter>") else {
+            out.push_str(rest);
+            break;
+        };
+        let filter_end = label_rel + filter_end_rel + "</filter>".len();
+        out.push_str(&rest[..filter_start]);
+        let mut segment = rest[filter_start..filter_end].to_string();
+        for source in NEUTRAL {
+            // Case-insensitive literal replacement within the filter.
+            let seg_lower = segment.to_ascii_lowercase();
+            let mut protected = String::with_capacity(segment.len());
+            let mut from = 0;
+            while let Some(i) = seg_lower[from..].find(source) {
+                let i = from + i;
+                protected.push_str(&segment[from..i]);
+                if source.starts_with('#') {
+                    protected.push_str(PROGRESS_METER_PROTECTED);
+                    protected.push_str(&source[1..]);
+                } else {
+                    // Break the rgb( pattern itself, or the generic
+                    // pass would still match it after the sentinel.
+                    protected.push_str("rgb");
+                    protected.push_str(PROGRESS_METER_PROTECTED);
+                    protected.push_str(&source[3..]);
+                }
+                from = i + source.len();
+            }
+            protected.push_str(&segment[from..]);
+            segment = protected;
+        }
+        out.push_str(&segment);
+        rest = &rest[filter_end..];
+        rest_lower = &rest_lower[filter_end..];
     }
     out
 }
@@ -865,6 +990,9 @@ const LAYOUT_ROLE_FONT_DARK_EB: &str = "\u{E01E}layout-role-font-dark-eb\u{E01F}
 const LAYOUT_ROLE_IDENTITY_EB: &str = "\u{E018}layout-role-identity-eb\u{E019}";
 const LAYOUT_ROLE_IDENTITY_WHITE: &str = "\u{E01A}layout-role-identity-white\u{E01B}";
 const LAYOUT_ROLE_IDENTITY_444: &str = "\u{E01C}layout-role-identity-444\u{E01D}";
+const LAYOUT_ROLE_IDENTITY_FAFFFF: &str = "\u{E021}layout-role-identity-faffff\u{E022}";
+const LAYOUT_ROLE_IDENTITY_CDFFFA: &str = "\u{E023}layout-role-identity-cdfffa\u{E024}";
+const LAYOUT_ROLE_IDENTITY_E9FFF7: &str = "\u{E025}layout-role-identity-e9fff7\u{E026}";
 
 /// White in a layout is often "no tint" over an already-coloured
 /// drawable (ShadeColor, GlowColor, and all-white StateColors such
@@ -926,11 +1054,23 @@ fn layout_role_sentinel(
         matches!(
             v.as_str(),
             "7fad2d" | "9acd3f" | "618422" | "435c17" | "141414" | "ffaacc"
-                | "ff80b2" | "ffd5e5"
+                | "ff80b2" | "ffd5e5" | "ff6699"
+                // A disabled blue-grey is itself proof of a glyph
+                // palette: the neutral-artwork guard must not leave
+                // it (and the white states beside it) unmapped.
+                | "7a89a2" | "bfdaff" | "808fa9" | "6b798f" | "718aad"
+                | "80beff" | "4c69c4" | "3c4355"
         )
     });
-    let glyph_text = matches!(regular.as_str(), "ebebeb" | "545354")
-        && (prop == "CaptionColors" || foreground_palette);
+    // Grey caption regulars (#666666/#676767/#878787) are the same
+    // text role as #ebebeb/#545354 captions (layout #666666 text
+    // already follows Main Font); their hover/pressed states follow
+    // the same strengthened-font logic instead of splitting between
+    // Main Font and HUD Accent Dark.
+    let glyph_text = matches!(
+        regular.as_str(),
+        "ebebeb" | "545354" | "666666" | "676767" | "878787"
+    ) && (prop == "CaptionColors" || foreground_palette);
     let near_white = matches!(
         rgb,
         "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "d8e9fc" | "fffdfd"
@@ -948,7 +1088,10 @@ fn layout_role_sentinel(
                         .unwrap_or(true)
                 });
             if no_tint && rgb == "ffffff" {
-                return None;
+                // Identity sentinel, not None: in an original file
+                // the extended white map would otherwise turn the
+                // no-tint multiplier into HUD Accent Light.
+                return Some(LAYOUT_ROLE_IDENTITY_WHITE);
             }
             if !foreground_palette {
                 return match rgb {
@@ -960,11 +1103,34 @@ fn layout_role_sentinel(
                     _ => None,
                 };
             }
+            // Accent/white-regular glyph palettes: the white regular
+            // and white pressed/selected states are the same bright
+            // glyph state as in the #ebebeb pattern. Leaving them
+            // white made them invisible on light surfaces and on the
+            // Light Accent pressed fill in Light/Colourful/Rose,
+            // while Dark/Ocean/Forest keep white (FONT_BRIGHT is
+            // white there). The accent/disabled-blue state in the
+            // tuple is what separates these glyphs from all-white
+            // and neutral no-tint artwork, which stays exact above.
+            if index == 0 && rgb == "ffffff" {
+                return Some(LAYOUT_ROLE_MAIN_FONT);
+            }
+            if matches!(index, 3 | 4 | 7)
+                && rgb == "ffffff"
+                && matches!(
+                    regular.as_str(),
+                    "ffffff" | "7fad2d" | "9acd3f" | "618422" | "435c17"
+                        | "ffaacc" | "ff80b2" | "ffd5e5" | "ff6699" | "a4d4ff"
+                )
+            {
+                return Some(LAYOUT_ROLE_FONT_BRIGHT);
+            }
             match index {
                 1 | 5 if matches!(
                     rgb,
                     "ffffff" | "cac9c9" | "545354" | "808fa9" | "6b798f"
-                        | "7a89a2" | "bfdaff" | "808080" | "718aad"
+                        | "7a89a2" | "bfdaff" | "808080" | "718aad" | "80beff"
+                        | "3c4355"
                 ) =>
                 {
                     Some(LAYOUT_ROLE_HUD_DARK)
@@ -983,7 +1149,7 @@ fn layout_role_sentinel(
                 2 | 6 if matches!(
                     rgb,
                     "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "ffd5e5"
-                        | "ff80b2" | "ffaacc" | "444444" | "cac9c9" | "e6e6e6"
+                        | "ff80b2" | "ffaacc" | "444444" | "cac9c9" | "e6e6e6" | "4c69c4"
                 ) =>
                 {
                     Some(LAYOUT_ROLE_MAIN_ACCENT)
@@ -995,6 +1161,9 @@ fn layout_role_sentinel(
             }
         }
         "CaptionColors" => match index {
+            0 | 4 if matches!(rgb, "666666" | "676767" | "878787") => {
+                Some(LAYOUT_ROLE_MAIN_FONT)
+            }
             1 | 5 if matches!(rgb, "ffffff" | "545354" | "808fa9" | "4c69c4") => {
                 Some(LAYOUT_ROLE_HUD_DARK)
             }
@@ -1010,7 +1179,9 @@ fn layout_role_sentinel(
             // is white there.
             3 | 4 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
             3 | 4 | 7 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
-            3 | 7 if glyph_text && matches!(rgb, "ebebeb" | "545354") => {
+            3 | 7 if glyph_text
+                && matches!(rgb, "ebebeb" | "545354" | "666666" | "676767" | "878787") =>
+            {
                 Some(LAYOUT_ROLE_FONT_DARK_EB)
             }
             3 | 4 | 7 if glyph_text => None,
@@ -1034,6 +1205,7 @@ fn layout_role_sentinel(
         "Text Colors" => match index {
             0 if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_FONT),
             1 | 3 if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_DARK),
+            2 if matches!(rgb, "808080" | "aac9ed") => Some(LAYOUT_ROLE_HUD_DARK),
             4 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
             4 if matches!(rgb, "ffffff" | "545354") => Some(LAYOUT_ROLE_PIE),
             _ => None,
@@ -1043,6 +1215,12 @@ fn layout_role_sentinel(
         // Accent Dark and accent shades follow their accent role.
         "GlowColor" => match rgb {
             "ffffff" | "fffdff" | "f7fcff" => Some(LAYOUT_ROLE_IDENTITY_WHITE),
+            // Near-white flare/options glows are identity modulation
+            // like white glow; without this, faffff fell through to
+            // HUD Accent Light and became dark in Ocean/Forest/Mono.
+            "faffff" => Some(LAYOUT_ROLE_IDENTITY_FAFFFF),
+            "cdfffa" => Some(LAYOUT_ROLE_IDENTITY_CDFFFA),
+            "e9fff7" => Some(LAYOUT_ROLE_IDENTITY_E9FFF7),
             "404040" | "585858" | "7a7a7a" => Some(LAYOUT_ROLE_HUD_DARK),
             "ebebeb" => Some(LAYOUT_ROLE_IDENTITY_EB),
             _ => None,
@@ -1078,7 +1256,7 @@ fn layout_role_sentinel(
         "FillColor" | "BackgroundColor" if rgb == "ffffff" => {
             Some(LAYOUT_ROLE_HUD_LIGHT)
         }
-        "TextColor" if matches!(rgb, "ffffff" | "666666") => {
+        "TextColor" if matches!(rgb, "ffffff" | "666666" | "474747" | "3f3f3f") => {
             Some(LAYOUT_ROLE_MAIN_FONT)
         }
         "TitleTextColor" if matches!(rgb, "ffffff" | "151515" | "324744") => {
@@ -1087,7 +1265,7 @@ fn layout_role_sentinel(
         "MainColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
         "SecondaryColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG2),
         // White modulation colour is identity, like white glow.
-        "Color2" => None,
+        "Color2" if rgb == "ffffff" => Some(LAYOUT_ROLE_IDENTITY_WHITE),
         "AlternateRowColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG1),
         _ => None,
     }
@@ -1244,7 +1422,7 @@ pub fn apply_replacements_original_aware(
     let protected = if is_layout {
         protect_layout_roles(text)
     } else {
-        protect_progress_meters(&protect_mood_meter_base(text))
+        protect_drop_shadow_floods(&protect_progress_meters(&protect_mood_meter_base(text)))
     };
     let text = &protected;
     // Hover sentinels restore to the chosen Main Accent (drawable)
@@ -1258,7 +1436,7 @@ pub fn apply_replacements_original_aware(
     };
     let restore = |out: String| {
         out.replace(MOOD_METER_BASE_WHITE, "#ffffff")
-            .replace(&format!("{PROGRESS_METER_PROTECTED}rgb("), "rgb(")
+            .replace(&format!("rgb{PROGRESS_METER_PROTECTED}("), "rgb(")
             .replace(PROGRESS_METER_PROTECTED, "#")
             .replace(LAYOUT_ROLE_MAIN_ACCENT, &chosen_rgb("0x??7fad2d"))
             .replace(LAYOUT_ROLE_DARK_ACCENT, &chosen_rgb("0x??618422"))
@@ -1275,15 +1453,27 @@ pub fn apply_replacements_original_aware(
             .replace(LAYOUT_ROLE_IDENTITY_EB, "ebebeb")
             .replace(LAYOUT_ROLE_IDENTITY_WHITE, "ffffff")
             .replace(LAYOUT_ROLE_IDENTITY_444, "444444")
+            .replace(LAYOUT_ROLE_IDENTITY_FAFFFF, "faffff")
+            .replace(LAYOUT_ROLE_IDENTITY_CDFFFA, "cdfffa")
+            .replace(LAYOUT_ROLE_IDENTITY_E9FFF7, "e9fff7")
     };
     let contains_ci = |needle: &[u8]| {
         text.as_bytes()
             .windows(needle.len())
             .any(|window| window.eq_ignore_ascii_case(needle))
     };
+    // Original files carry the pink accent in hex or rgb() form
+    // (cmar/PrettyPauseFrame patches use rgb floods), or, for
+    // layouts, the original-light signature: #545354 text with no
+    // #ebebeb and no David green (Arro/Butterbot/gamefreak patch
+    // layouts). Sentinel-protected no-tint whites stay exact.
     let original = (contains_ci(b"ffaacc")
         || contains_ci(b"ff80b2")
-        || contains_ci(b"cloud-ui-original-patch"))
+        || contains_ci(b"rgb(255,170,204)")
+        || contains_ci(b"rgb(255,128,178)")
+        || contains_ci(b"rgb(255,213,229)")
+        || contains_ci(b"cloud-ui-original-patch")
+        || (is_layout && contains_ci(b"545354") && !contains_ci(b"ebebeb")))
         && !contains_ci(b"7fad2d");
     if !original {
         return restore(apply_replacements(text, replacements));
@@ -1312,7 +1502,7 @@ pub fn apply_replacements_original_aware(
         extended.push(rep("#808080", &chosen("#444444")));
         extended.push(rep("#ececec", &chosen("#444444")));
     }
-    restore(apply_replacements(text, &extended))
+    restore(apply_replacements_raster(text, &extended, replacements))
 }
 
 /// Read Colour_Selections.txt choices back. Lines are "Key: value";
@@ -2159,4 +2349,184 @@ mod tests {
             assert_eq!(out.matches("0xff8cff5c").count(), 2, "{preset}: {out}");
         }
     }
+    #[test]
+    fn semantic_audit_roles() {
+        // Full semantic role audit of the PrismUI Green Dark sources
+        // against Light/Colourful/Dark/Rose/gallery outputs.
+        let mut rose = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#5a3542"),
+            ("Darkest Accent", "#b23a5e"),
+            ("Dark Accent", "#d95d82"),
+            ("Main Accent", "#f28bab"),
+            ("Light Accent", "#ffc2d4"),
+            ("HUD Background 1", "#fff5f7"),
+            ("HUD Background 2", "#ffe0e9"),
+            ("HUD Accent Light", "#ffffff"),
+            ("HUD Accent Dark", "#ffa7c3"),
+        ] {
+            rose.insert(key.to_string(), value.to_string());
+        }
+        // Household funds: Simoleons box #171717 follows HUD Accent
+        // Light and the funds text #ebebeb follows Main Font, in
+        // every mode (Rose white box, dark-rose text).
+        let svg = replacements_svg("Colourful", &rose);
+        assert_eq!(apply_replacements("#171717", &svg), "#ffffff");
+        assert_eq!(
+            apply_replacements("#171717", &replacements_svg("Light", &colours_for("Light"))),
+            "#ffffff"
+        );
+        assert_eq!(
+            apply_replacements(
+                "#171717",
+                &replacements_svg("Colourful", &colours_for("Colourful"))
+            ),
+            "#f7f0ff"
+        );
+        assert_eq!(
+            apply_replacements("#171717", &replacements_svg("Dark", &colours_for("Dark"))),
+            "#171717"
+        );
+        let funds = "<prop name=\"TextColor\" value=\"0xffebebeb\" />";
+        let out = apply_replacements_original_aware(
+            funds,
+            &replacements_layout("Colourful", &rose),
+            true,
+        );
+        assert_eq!(out, "<prop name=\"TextColor\" value=\"0xff5a3542\" />");
+        // Residual Edit Town pink, exact rgb() disabled/duochrome
+        // greys, near-accent typos and stray plumbob facets.
+        assert_eq!(
+            apply_replacements(
+                "#ff6699 rgb(202,201,201) rgb(197,197,197) rgb(164,164,164) \
+                 rgb(169,167,167) rgb(132,132,132) #97c93d #80aa2b #3c4f1a \
+                 #536e22 #5b7c20",
+                &svg
+            ),
+            "#d95d82 rgb(255,167,195) rgb(255,167,195) rgb(255,167,195) \
+             rgb(255,167,195) rgb(255,167,195) #ffc2d4 #f28bab #b23a5e \
+             #d95d82 #d95d82"
+        );
+        // Neutral drop-shadow floods keep their authored tone; the
+        // accent flood in the same filter still follows Main Accent,
+        // and duochrome floods outside Drop Shadow still recolour.
+        let shadow = "<filter inkscape:label=\"Drop Shadow\">\
+            <feFlood flood-color=\"#111111\" /><feFlood flood-color=\"rgb(68,68,68)\" />\
+            <feFlood flood-color=\"#7fad2d\" /></filter>\
+            <filter inkscape:label=\"Duochrome\">\
+            <feFlood flood-color=\"rgb(68,68,68)\" /></filter>";
+        let out = apply_replacements_original_aware(shadow, &svg, false);
+        assert!(out.contains("flood-color=\"#111111\""), "{out}");
+        assert_eq!(out.matches("rgb(68,68,68)").count(), 1, "{out}");
+        assert!(out.contains("flood-color=\"#f28bab\""), "{out}");
+        assert!(out.contains("rgb(255,167,195)"), "{out}");
+        // Layout: ff6699, disabled blue-greys in neutral tuples,
+        // white accent-glyph states, glow near-white identity,
+        // grey captions, text/fill outliers.
+        let layout = concat!(
+            "<prop name=\"CaptionColors\" count=\"8\">",
+            "<value>0xffff6699</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xffff6699</value>",
+            "<value>0xffff6699</value><value>0xff444444</value>",
+            "<value>0xffff6699</value><value>0xffff6699</value></prop>",
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xff7a89a2</value>",
+            "<value>0xffebebeb</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value></prop>",
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xff7fad2d</value><value>0xff444444</value>",
+            "<value>0xff7fad2d</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xff444444</value>",
+            "<value>0xff7fad2d</value><value>0xffffffff</value></prop>",
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffffffff</value><value>0xffcac9c9</value>",
+            "<value>0xffebebeb</value><value>0xff7fad2d</value>",
+            "<value>0xff7fad2d</value><value>0xffffffff</value>",
+            "<value>0xff7fad2d</value><value>0xff7fad2d</value></prop>",
+            "<prop name=\"CaptionColors\" count=\"8\">",
+            "<value>0xff676767</value><value>0xff444444</value>",
+            "<value>0xff141414</value><value>0xff676767</value>",
+            "<value>0xff676767</value><value>0xff444444</value>",
+            "<value>0xff676767</value><value>0xff676767</value></prop>",
+            "<prop name=\"GlowColor\" value=\"0xfffaffff\" />",
+            "<prop name=\"GlowColor\" value=\"0x4fcdfffa\" />",
+            "<prop name=\"TextColor\" value=\"0xff474747\" />",
+            "<prop name=\"FillColor\" value=\"0xffb0b0b0\" />",
+            "<prop name=\"FillColor\" value=\"0xffd9ebed\" />"
+        );
+        let out = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Colourful", &rose),
+            true,
+        );
+        assert!(!out.contains("ff6699"), "{out}");
+        assert!(out.contains("0xffd95d82"), "{out}");
+        assert!(!out.contains("7a89a2"), "{out}");
+        // Disabled blue-grey and disabled white follow HUD Accent
+        // Dark; white pressed/selected glyph states strengthen the
+        // Rose Main Font instead of staying white on Light Accent.
+        assert!(out.contains("0xffffa7c3"), "{out}");
+        assert!(out.contains("0xff442832"), "{out}");
+        // White-regular zodiac glyph follows Main Font; glow
+        // near-whites stay identity; grey caption follows Main Font
+        // with strengthened pressed state; text/fill outliers map.
+        assert!(out.contains("0xff5a3542"), "{out}");
+        assert!(out.contains("0xfffaffff"), "{out}");
+        assert!(out.contains("0x4fcdfffa"), "{out}");
+        assert!(!out.contains("676767"), "{out}");
+        assert!(!out.contains("474747"), "{out}");
+        assert!(!out.contains("b0b0b0"), "{out}");
+        assert!(!out.contains("d9ebed"), "{out}");
+        // Dark keeps Green Dark glyph states exactly.
+        let dark = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Dark", &colours_for("Dark")),
+            true,
+        );
+        assert!(dark.contains("0xffffffff"), "{dark}");
+        assert!(!dark.contains("ff6699"), "{dark}");
+        // Patch equivalence: rgb() pink detects an original file,
+        // all-white no-tint StateColors stay exact inside it, and
+        // original-light patch layouts (545354, no ebebeb/green)
+        // map remaining white surfaces to HUD Accent Light while
+        // blue-grey disabled/hover states follow their roles.
+        let patch_svg = "<filter><feFlood flood-color=\"rgb(255,170,204)\" />            <feFlood flood-color=\"rgb(255,255,255)\" /></filter>";
+        let out = apply_replacements_original_aware(
+            patch_svg,
+            &replacements_svg("Dark", &colours_for("Dark")),
+            false,
+        );
+        assert!(out.contains("rgb(127,173,45)"), "{out}");
+        assert!(out.contains("rgb(23,23,23)"), "{out}");
+        let patch_layout = concat!(
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffffffff</value><value>0xffcac9c9</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffcac9c9</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value></prop>",
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xff545354</value><value>0xff808fa9</value>",
+            "<value>0xff545354</value><value>0xffffffff</value>",
+            "<value>0xff545354</value><value>0xff808fa9</value>",
+            "<value>0xff4c69c4</value><value>0xffffffff</value></prop>",
+            "<prop name=\"FillColor\" value=\"0xffffffff\" />",
+            "<prop name=\"Color2\" value=\"0xffffffff\" />"
+        );
+        let out = apply_replacements_original_aware(
+            patch_layout,
+            &replacements_layout("Dark", &colours_for("Dark")),
+            true,
+        );
+        // Six no-tint whites, two Dark pressed white glyphs and
+        // Color2 white stay exact; FillColor follows HUD Accent
+        // Light. Before the identity sentinel the six no-tint
+        // whites became 0xff171717 in this original layout.
+        assert_eq!(out.matches("0xffffffff").count(), 9, "{out}");
+        assert!(out.contains("0xff171717"), "{out}");
+        assert!(!out.contains("808fa9"), "{out}");
+        assert!(!out.contains("4c69c4"), "{out}");
+        assert_eq!(apply_replacements("#c9c9c9", &svg), "#ffa7c3");
+    }
+
 }

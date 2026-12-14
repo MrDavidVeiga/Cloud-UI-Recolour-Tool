@@ -753,7 +753,7 @@
        transform="matrix(-1.9659068,0,0,1.9659068,861.5254,-210.80203)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;fill:#9d9d9d;filter:url(#filter45-1-0-4-1);fill-opacity:1"
+       style="display:inline;fill:#9b9b9b;filter:url(#filter45-1-0-4-1);fill-opacity:1"
        id="path21-7-0-2-0"
        cx="195.52115"
        cy="191.26128"
@@ -816,7 +816,7 @@
        transform="matrix(-1.1126891,0,0,1.1126891,652.03823,149.71564)"
        inkscape:label="path21-7-0" />
     <ellipse
-       style="display:inline;opacity:0.97;fill:#9d9d9d;fill-opacity:1;filter:url(#filter45-1-0-61)"
+       style="display:inline;opacity:0.97;fill:#9b9b9b;fill-opacity:1;filter:url(#filter45-1-0-61)"
        id="path21-7-0-7"
        cx="195.52115"
        cy="191.26128"
@@ -894,7 +894,7 @@
        ry="5.0405927"
        inkscape:label="Button" />
     <rect
-       style="fill:#9d9d9d;fill-rule:evenodd;stroke-width:0.561222;fill-opacity:1"
+       style="fill:#9b9b9b;fill-rule:evenodd;stroke-width:0.561222;fill-opacity:1"
        id="rect2-7-9"
        width="20.464308"
        height="29.689743"
