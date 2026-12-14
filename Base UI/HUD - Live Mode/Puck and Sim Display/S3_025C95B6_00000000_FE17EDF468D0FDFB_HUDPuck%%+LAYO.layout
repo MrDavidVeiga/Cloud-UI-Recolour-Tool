@@ -202,7 +202,7 @@
             <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200b" />
             <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x8feffb06" />
             <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-            <prop name="Area" propid="0xeec1b005" type="rectf" value="6,35,44,73" />
+            <prop name="Area" propid="0xeec1b005" type="rectf" value="10,35,48,73" />
             <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
             <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
             <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
@@ -280,7 +280,7 @@
             <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200b" />
             <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x8feffb07" />
             <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-            <prop name="Area" propid="0xeec1b005" type="rectf" value="85,14,107,36" />
+            <prop name="Area" propid="0xeec1b005" type="rectf" value="80,14,102,36" />
             <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
             <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
             <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
@@ -358,7 +358,7 @@
             <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200b" />
             <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x8feffb08" />
             <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-            <prop name="Area" propid="0xeec1b005" type="rectf" value="30,3,73,46" />
+            <prop name="Area" propid="0xeec1b005" type="rectf" value="39,5,82,48" />
             <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
             <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
             <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
@@ -1022,7 +1022,7 @@
                 <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200b" />
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x8feffa04" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                <prop name="Area" propid="0xeec1b005" type="rectf" value="21,-1,84,48" />
+                <prop name="Area" propid="0xeec1b005" type="rectf" value="30.5,-1,93.5,48" />
                 <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                 <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
@@ -1178,7 +1178,7 @@
                 <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200b" />
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x8feffa02" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                <prop name="Area" propid="0xeec1b005" type="rectf" value="44,95,88,142" />
+                <prop name="Area" propid="0xeec1b005" type="rectf" value="40,95,84,142" />
                 <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                 <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
