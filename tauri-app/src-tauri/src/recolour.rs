@@ -177,7 +177,7 @@ fn is_valid_png(path: &Path) -> bool {
     let Ok(data) = fs::read(path) else {
         return false;
     };
-    data.len() > 45
+    data.len() >= 45
         && data[..8] == [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
         && &data[12..16] == b"IHDR"
         && data[data.len() - 12..].windows(4).any(|w| w == b"IEND")
@@ -266,13 +266,32 @@ fn export_png_with_profile(
     output: &Path,
     profile: Option<&Path>,
 ) -> Result<(), String> {
+    export_png_attempt(inkscape_path, input, output, profile, None, &[])
+}
+
+/// One Inkscape invocation. `cwd` plus relative input/output names
+/// keep every path Inkscape itself sees short; `extra_args` carries
+/// the explicit export area/size used by the fallback below.
+fn export_png_attempt(
+    inkscape_path: &str,
+    input: &Path,
+    output: &Path,
+    profile: Option<&Path>,
+    cwd: Option<&Path>,
+    extra_args: &[String],
+) -> Result<(), String> {
     let name = input
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| input.display().to_string());
+    // The file Inkscape must produce: relative to `cwd` when given.
+    let produced = match cwd {
+        Some(dir) => dir.join(output),
+        None => output.to_path_buf(),
+    };
     // Never let a stale file from an earlier attempt look like a
     // successful export.
-    let _ = fs::remove_file(output);
+    let _ = fs::remove_file(&produced);
     let mut command = Command::new(inkscape_path);
     if let Some(profile) = profile {
         for (key, value) in isolated_profile_env(profile) {
@@ -280,9 +299,13 @@ fn export_png_with_profile(
             command.env(key, value);
         }
     }
+    if let Some(dir) = cwd {
+        command.current_dir(dir);
+    }
     command
         .arg(input)
         .arg("--export-type=png")
+        .args(extra_args)
         .arg(format!("--export-filename={}", output.display()))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -308,13 +331,166 @@ fn export_png_with_profile(
             if detail.is_empty() { "no message from Inkscape".to_string() } else { detail }
         ));
     }
-    match fs::metadata(output) {
-        Ok(meta) if meta.len() > 0 && is_valid_png(output) => Ok(()),
+    match fs::metadata(&produced) {
+        Ok(meta) if meta.len() > 0 && is_valid_png(&produced) => Ok(()),
         _ => Err(format!(
             "Inkscape reported success for {name} but produced no PNG{}",
             if detail.is_empty() { String::new() } else { format!(": {detail}") }
         )),
     }
+}
+
+/// Strip the editor export hints embedded in some Base UI SVGs
+/// (`inkscape:export-filename`, export DPI, document name). They
+/// name the original long `%%+IMAG` file; a fallback export must
+/// not let them redirect or resize the output. Artwork, filters
+/// and embedded rasters are untouched.
+fn sanitize_svg_export_hints(svg: &str) -> String {
+    let mut out = String::with_capacity(svg.len());
+    let mut rest = svg;
+    loop {
+        let found = [
+            "inkscape:export-filename=",
+            "inkscape:export-xdpi=",
+            "inkscape:export-ydpi=",
+            "sodipodi:docname=",
+        ]
+        .iter()
+        .filter_map(|attr| rest.find(attr).map(|i| (i, attr.len())))
+        .min();
+        let Some((start, attr_len)) = found else {
+            out.push_str(rest);
+            return out;
+        };
+        out.push_str(&rest[..start]);
+        let after = &rest[start + attr_len..];
+        let Some(quote) = after.chars().next() else {
+            return out;
+        };
+        if quote != '"' && quote != '\'' {
+            rest = after;
+            continue;
+        }
+        match after[quote.len_utf8()..].find(quote) {
+            Some(end) => rest = &after[quote.len_utf8() + end + quote.len_utf8()..],
+            None => return out,
+        }
+    }
+}
+
+/// Root `width`/`height` of an SVG, when both are plain numbers,
+/// so the fallback can pin the exact pixel size the atlas expects
+/// instead of trusting embedded export DPI hints.
+fn svg_root_dimensions(svg: &str) -> Option<(u32, u32)> {
+    let root_start = svg.find("<svg")?;
+    let root = &svg[root_start..svg[root_start..].find('>')? + root_start];
+    let dimension = |name: &str| -> Option<u32> {
+        let at = root.find(&format!("{name}=\""))? + name.len() + 2;
+        let value: String = root[at..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        value.parse::<f64>().ok().map(|v| v.round() as u32).filter(|v| *v > 0)
+    };
+    Some((dimension("width")?, dimension("height")?))
+}
+
+static SHORT_EXPORT_COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+/// Last-resort export through a short temporary path.
+///
+/// The patch copies of some atlases live under
+/// `Creations/<UI name>/Processing/Patches/<patch name>/` plus a
+/// 69-character `%%+IMAG` filename. On Windows that path can pass
+/// the legacy 260-character limit depending on where the tool
+/// folder sits and how long the UI name is; Inkscape (through
+/// GLib) then exits successfully and writes nothing, which is
+/// exactly the `ATLAS_HUDRelationshipsPanelEntry_00` patch
+/// warning: the main UI copy, under a shorter path, exports fine,
+/// and a new theme/UI name or a palette change (a cache miss, so
+/// Inkscape really runs) is what exposes it. The duplicate
+/// extension option warnings on stderr are unrelated noise.
+///
+/// Copying the recoloured SVG to `in.svg` in a clean temporary
+/// folder, running Inkscape there with relative names, an
+/// isolated profile and an explicit page area (then, if needed, a
+/// copy with the embedded export hints stripped and the root
+/// pixel size pinned) removes path length, filename characters,
+/// working directory and editor hints from the equation. The
+/// verified PNG is then installed at the real output path by the
+/// tool itself.
+fn export_png_short_path(
+    inkscape_path: &str,
+    input: &Path,
+    output: &Path,
+) -> Result<(), String> {
+    let name = input
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| input.display().to_string());
+    let unique = SHORT_EXPORT_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!(
+        "cloud-ui-export-{}-{unique}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir)
+        .map_err(|e| format!("Could not create temporary export folder for {name}: {e}"))?;
+    let result = (|| {
+        let svg_bytes = fs::read(input)
+            .map_err(|e| format!("Could not read {name} for the fallback export: {e}"))?;
+        let profile = dir.join("profile");
+        let relative_input = Path::new("in.svg");
+        let relative_output = Path::new("out.png");
+
+        // Exact recoloured bytes, only the path is short.
+        fs::write(dir.join(relative_input), &svg_bytes)
+            .map_err(|e| format!("Could not stage {name} for the fallback export: {e}"))?;
+        let exact = export_png_attempt(
+            inkscape_path,
+            relative_input,
+            relative_output,
+            Some(&profile),
+            Some(&dir),
+            &["--export-area-page".to_string()],
+        );
+        if exact.is_err() {
+            // Same artwork with the embedded editor export hints
+            // removed and the root pixel size pinned explicitly.
+            let text = String::from_utf8_lossy(&svg_bytes);
+            let sanitized = sanitize_svg_export_hints(&text);
+            fs::write(dir.join(relative_input), sanitized.as_bytes())
+                .map_err(|e| format!("Could not stage {name} for the fallback export: {e}"))?;
+            let mut args = vec!["--export-area-page".to_string()];
+            if let Some((width, height)) = svg_root_dimensions(&text) {
+                args.push(format!("--export-width={width}"));
+                args.push(format!("--export-height={height}"));
+            }
+            export_png_attempt(
+                inkscape_path,
+                relative_input,
+                relative_output,
+                Some(&profile),
+                Some(&dir),
+                &args,
+            )?;
+        }
+        let produced = dir.join(relative_output);
+        if !is_valid_png(&produced) {
+            return Err(format!(
+                "Inkscape reported success for {name} but produced no PNG"
+            ));
+        }
+        if let Some(parent) = output.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let _ = fs::remove_file(output);
+        fs::copy(&produced, output)
+            .map(|_| ())
+            .map_err(|e| format!("Could not install fallback PNG for {name}: {e}"))
+    })();
+    let _ = fs::remove_dir_all(&dir);
+    result
 }
 
 fn has_external_reference(svg: &[u8]) -> bool {
@@ -439,6 +615,14 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
                 });
             let _ = fs::remove_file(&temporary);
             let _ = fs::remove_dir_all(&profile);
+            if result.is_err() {
+                // Still nothing: export through a short temporary
+                // path (see export_png_short_path). This is the
+                // long patch path case, exposed on the first
+                // export of a new palette/theme when the cache
+                // cannot cover for Inkscape.
+                result = export_png_short_path(inkscape_path, input, output);
+            }
         }
         match result {
             Ok(()) => {
@@ -467,7 +651,8 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
             }
         }
         let profile = cache_dir.join(format!(".retry-profile-{}-copy", std::process::id()));
-        let result = export_png_with_profile(inkscape_path, input, to, Some(&profile));
+        let result = export_png_with_profile(inkscape_path, input, to, Some(&profile))
+            .or_else(|_| export_png_short_path(inkscape_path, input, to));
         let _ = fs::remove_dir_all(&profile);
         if let Err(e) = result {
             failures.push(e);
@@ -1184,6 +1369,63 @@ mod tests {
         assert!(keys.contains(&"LOCALAPPDATA"));
         assert!(keys.contains(&"INKSCAPE_PROFILE_DIR"));
         assert!(env.iter().all(|(_, value)| value.starts_with(profile)));
+    }
+
+    #[test]
+    fn sanitize_svg_export_hints_keeps_artwork() {
+        let svg = "<svg width=\"256\" height=\"512\" sodipodi:docname=\"S3_x%%+IMAG.svg\" \
+                   inkscape:export-filename=\"S3_x%%+IMAG.png\" inkscape:export-xdpi=\"96\" \
+                   inkscape:export-ydpi='96'><rect fill=\"#f28bab\"/></svg>";
+        let clean = sanitize_svg_export_hints(svg);
+        assert!(!clean.contains("export-filename"));
+        assert!(!clean.contains("export-xdpi"));
+        assert!(!clean.contains("docname"));
+        assert!(clean.contains("width=\"256\""));
+        assert!(clean.contains("fill=\"#f28bab\""));
+        assert_eq!(svg_root_dimensions(svg), Some((256, 512)));
+        assert_eq!(svg_root_dimensions("<svg viewBox=\"0 0 1 1\"/>"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn short_path_fallback_exports_when_long_path_produces_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!(
+            "cloud-ui-short-path-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        // Fake Inkscape: like the real one on an over-long Windows
+        // patch path, it exits successfully and writes nothing
+        // when the input name carries the %%+IMAG suffix; with the
+        // short staged name it writes a valid PNG.
+        let fake = dir.join("fake-inkscape");
+        fs::write(
+            &fake,
+            "#!/bin/sh\n\
+             case \"$1\" in *%%*) echo 'WARNING duplicate option text' >&2; exit 0;; esac\n\
+             out=''\n\
+             for a in \"$@\"; do case \"$a\" in --export-filename=*) out=${a#--export-filename=};; esac; done\n\
+             printf '\\211PNG\\r\\n\\032\\n\\000\\000\\000\\015IHDR\\000\\000\\001\\000\\000\\000\\002\\000\\010\\006\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000IEND\\256B\\140\\202' > \"$out\"\n",
+        )
+        .unwrap();
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+        let input = dir.join(
+            "S3_2F7D0004_00000000_2170A53EBF038D3E_ATLAS_HUDRelationshipsPanelEntry_00%%+IMAG.svg",
+        );
+        fs::write(
+            &input,
+            "<svg width=\"256\" height=\"512\" inkscape:export-filename=\"x%%+IMAG.png\"></svg>",
+        )
+        .unwrap();
+        let output = dir.join("out.png");
+        // Direct export reproduces the reported failure.
+        assert!(export_png(fake.to_str().unwrap(), &input, &output).is_err());
+        // The short-path fallback produces the PNG.
+        export_png_short_path(fake.to_str().unwrap(), &input, &output).unwrap();
+        assert!(is_valid_png(&output));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
