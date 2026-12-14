@@ -172,14 +172,52 @@ fn recolour_file(
 /// message, so the log and the final warning say what went wrong
 /// instead of only listing a missing PNG.
 fn is_valid_png(path: &Path) -> bool {
-    let mut header = [0u8; 8];
-    fs::File::open(path)
-        .and_then(|mut file| {
-            use std::io::Read as _;
-            file.read_exact(&mut header)
-        })
-        .is_ok()
-        && header == [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
+    // Signature, IHDR first chunk and IEND last chunk: a truncated
+    // or poisoned cache entry must not pass as a rendered PNG.
+    let Ok(data) = fs::read(path) else {
+        return false;
+    };
+    data.len() > 45
+        && data[..8] == [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
+        && &data[12..16] == b"IHDR"
+        && data[data.len() - 12..].windows(4).any(|w| w == b"IEND")
+}
+
+/// Cache key for one recoloured SVG. The recoloured bytes already
+/// encode palette, preset and opacity; the key also carries the
+/// cache format, the tool build and the exporter identity, so a
+/// tool or Inkscape change can never reuse a stale PNG. Filename,
+/// path and modification time play no part.
+fn export_cache_key(exporter: &str, svg_bytes: &[u8]) -> String {
+    let mut hasher = crate::update::Sha1::new();
+    hasher.update(b"cloud-ui-export-cache-v2\0");
+    hasher.update(env!("CARGO_PKG_VERSION").as_bytes());
+    hasher.update(b"\0");
+    hasher.update(option_env!("CLOUD_UI_BUILD_ID").unwrap_or("unknown").as_bytes());
+    hasher.update(b"\0");
+    hasher.update(exporter.as_bytes());
+    hasher.update(b"\0");
+    hasher.update(svg_bytes);
+    hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// Store a rendered PNG in the cache atomically (temporary file in
+/// the same folder, then rename), so an interrupted generation
+/// cannot leave a truncated entry behind.
+fn store_cached_png(output: &Path, cached: &Path) {
+    if !is_valid_png(output) {
+        return;
+    }
+    let temporary = cached.with_extension(format!("tmp-{}", std::process::id()));
+    if fs::copy(output, &temporary).is_ok() {
+        if fs::rename(&temporary, cached).is_err() {
+            let _ = fs::remove_file(&temporary);
+        }
+    }
 }
 
 /// Environment for an isolated Inkscape retry: a clean profile and
@@ -301,16 +339,7 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     // the cached PNG instead of spawning Inkscape again.
     let keys: Vec<Option<String>> = parallel_map(pairs, |(input, _)| {
         let bytes = fs::read(input).ok()?;
-        let mut hasher = crate::update::Sha1::new();
-        hasher.update(exporter.as_bytes());
-        hasher.update(&bytes);
-        Some(
-            hasher
-                .finalize()
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect::<String>(),
-        )
+        Some(export_cache_key(&exporter, &bytes))
     });
     let mut jobs: Vec<(PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
     let mut copies: Vec<(PathBuf, PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
@@ -354,9 +383,7 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         let result = export_png(inkscape_path, input, output);
         if result.is_ok() {
             if let Some(cached) = cached {
-                if output.is_file() {
-                    let _ = fs::copy(output, cached);
-                }
+                store_cached_png(output, cached);
             }
         }
         result.err()
@@ -394,9 +421,7 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         match result {
             Ok(()) => {
                 if let Some(cached) = cached {
-                    if is_valid_png(output) {
-                        let _ = fs::copy(output, cached);
-                    }
+                    store_cached_png(output, cached);
                 }
             }
             Err(e) => failures.push(e),
@@ -1090,12 +1115,33 @@ mod tests {
         let _ = fs::create_dir_all(&dir);
         let good = dir.join("good.png");
         let bad = dir.join("bad.png");
-        fs::write(&good, [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0]).unwrap();
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        png.extend_from_slice(&[0, 0, 0, 13]);
+        png.extend_from_slice(b"IHDR");
+        png.extend_from_slice(&[0; 17]);
+        png.extend_from_slice(&[0, 0, 0, 0]);
+        png.extend_from_slice(b"IEND");
+        png.extend_from_slice(&[0; 4]);
+        fs::write(&good, &png).unwrap();
+        // Truncated (no IEND) must be rejected as a cache entry.
+        fs::write(dir.join("truncated.png"), &png[..30]).unwrap();
+        assert!(!is_valid_png(&dir.join("truncated.png")));
         fs::write(&bad, b"not a png").unwrap();
         assert!(is_valid_png(&good));
         assert!(!is_valid_png(&bad));
         assert!(!is_valid_png(&dir.join("missing.png")));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn export_cache_key_depends_on_content_not_name() {
+        let a = export_cache_key("inkscape|1|2", b"<svg fill='#f28bab'/>");
+        // Same recoloured content shares the entry (main UI, logos
+        // and patches); any palette/preset/opacity change changes
+        // the recoloured bytes and therefore the key.
+        assert_eq!(a, export_cache_key("inkscape|1|2", b"<svg fill='#f28bab'/>"));
+        assert_ne!(a, export_cache_key("inkscape|1|2", b"<svg fill='#7fad2d'/>"));
+        assert_ne!(a, export_cache_key("inkscape|9|9", b"<svg fill='#f28bab'/>"));
     }
 
     #[test]

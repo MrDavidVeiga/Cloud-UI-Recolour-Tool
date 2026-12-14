@@ -1264,6 +1264,10 @@ async function wireUpdateEvents() {
   await listen("update-done", (event) => {
     finishUpdatePopup("Update complete", event.payload.message, 100);
     state.baseUiExists = true;
+    // UI_Preview.svg may have been replaced: drop the cached
+    // preview source and signature so the new file is loaded.
+    state.previewSvg = null;
+    lastPreviewSignature = null;
     renderPreview();
   });
   await listen("update-error", (event) => {
@@ -1297,9 +1301,9 @@ async function checkForFileUpdates() {
   try {
     result = await invoke("check_updates");
   } catch (e) {
-    return; // No internet or GitHub unreachable: open silently.
+    return false; // No internet or GitHub unreachable: open silently.
   }
-  if (!result || !result.count) return;
+  if (!result || !result.count) return false;
   updateMode = "files";
   const size = formatBytes(result.total_bytes);
   showUpdatePopup(
@@ -1308,6 +1312,7 @@ async function checkForFileUpdates() {
       ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the update-backup folder.`
       : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the update-backup folder.`
   );
+  return true;
 }
 
 async function checkForUpdates() {
@@ -1318,6 +1323,11 @@ async function checkForUpdates() {
     appResult = await invoke("check_app_update");
   } catch (e) {
     appResult = null; // No release yet or GitHub unreachable.
+  }
+  // After an executable update the Base UI file check goes first,
+  // so a newer executable cannot defer it again.
+  if (appResult && appResult.file_check_first) {
+    if (await checkForFileUpdates()) return;
   }
   if (appResult && appResult.available) {
     updateMode = "app";

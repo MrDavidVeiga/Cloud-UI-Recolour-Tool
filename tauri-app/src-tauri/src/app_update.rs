@@ -74,6 +74,10 @@ pub struct AppUpdateCheck {
     pub build_id: Option<String>,
     pub asset_name: Option<String>,
     pub total_bytes: u64,
+    /// A previous executable update left a pending file check:
+    /// Base UI files must be checked before offering another
+    /// executable, so rolling releases cannot starve the file check.
+    pub file_check_first: bool,
 }
 
 static PENDING: Mutex<Option<PendingAppUpdate>> = Mutex::new(None);
@@ -339,6 +343,10 @@ pub fn check() -> Result<AppUpdateCheck, String> {
         build_id: Some(pending.build_id.clone()),
         asset_name: Some(pending.asset_name.clone()),
         total_bytes: pending.size,
+        file_check_first: std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.to_path_buf()))
+            .is_some_and(|dir| crate::update::pending_file_check(&dir).is_some()),
     };
     if let Ok(mut slot) = PENDING.lock() {
         *slot = available.then_some(pending);
@@ -606,6 +614,13 @@ pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), Str
         let _ = fs::set_permissions(&helper, fs::Permissions::from_mode(0o755));
     }
 
+    // Record that the file check must run first after the restart
+    // and that a missing baseline belongs to this (old) build.
+    crate::update::write_pending_file_check(
+        &folder,
+        CURRENT_BUILD_ID,
+        &pending.build_id,
+    );
     progress(96, "Restarting with the new executable...");
     Command::new(&helper)
         .arg("--apply-app-update")

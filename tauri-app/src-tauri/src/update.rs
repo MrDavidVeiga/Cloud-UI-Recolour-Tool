@@ -28,6 +28,7 @@ const REPO: &str = "MrDavidVeiga/Cloud-UI-Recolour-Tool";
 const BRANCH: &str = "tauri-ui";
 const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
 const BASELINE_FILE: &str = ".cloud-ui-update-baseline.json";
+const PENDING_FILE_CHECK: &str = ".cloud-ui-pending-file-check.json";
 /// Files packaged beside the executable, besides the Base UI tree.
 /// Anything else in the tool folder (Creations, logs, caches,
 /// backups, user files at any depth) is never tracked or touched.
@@ -62,6 +63,10 @@ pub struct UpdateCheck {
 struct PendingUpdate {
     files: Vec<RemoteFile>,
     baseline_after_apply: BTreeMap<String, String>,
+    recovery_decided: bool,
+    /// Branch head the check saw; downloads are pinned to it so a
+    /// branch move between check and accept cannot fail verification.
+    commit: String,
 }
 
 static PENDING: Mutex<Option<PendingUpdate>> = Mutex::new(None);
@@ -277,8 +282,9 @@ fn is_tracked(path: &str) -> bool {
     TRACKED_ROOT_FILES.contains(&path) || path.starts_with("Base UI/")
 }
 
-/// Remote tracked files from a branch or commit tree.
-fn remote_files_at(reference: &str) -> Result<Vec<RemoteFile>, String> {
+/// Remote tracked files from a branch or commit tree, plus the
+/// tree's commit SHA when GitHub reports it.
+fn remote_files_at(reference: &str) -> Result<(Vec<RemoteFile>, String), String> {
     let url = format!(
         "https://api.github.com/repos/{REPO}/git/trees/{reference}?recursive=1"
     );
@@ -311,7 +317,12 @@ fn remote_files_at(reference: &str) -> Result<Vec<RemoteFile>, String> {
             size: entry.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
         });
     }
-    Ok(files)
+    let commit = json
+        .get("sha")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+    Ok((files, commit))
 }
 
 /// Local tracked files: repository-relative path -> blob SHA
@@ -359,7 +370,13 @@ fn baseline_path(base: &Path) -> PathBuf {
     base.join(BASELINE_FILE)
 }
 
-fn parse_baseline(text: &str) -> Option<BTreeMap<String, String>> {
+struct Baseline {
+    files: BTreeMap<String, String>,
+    version: u64,
+    recovery_decided: bool,
+}
+
+fn parse_baseline(text: &str) -> Option<Baseline> {
     let json: serde_json::Value = serde_json::from_str(text).ok()?;
     let files = json.get("files")?.as_object()?;
     let mut baseline = BTreeMap::new();
@@ -370,46 +387,94 @@ fn parse_baseline(text: &str) -> Option<BTreeMap<String, String>> {
             }
         }
     }
-    Some(baseline)
+    Some(Baseline {
+        files: baseline,
+        version: json.get("version").and_then(|v| v.as_u64()).unwrap_or(1),
+        recovery_decided: json
+            .get("recovery_decided")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+    })
 }
 
-fn load_baseline(base: &Path) -> Option<BTreeMap<String, String>> {
+fn load_baseline(base: &Path) -> Option<Baseline> {
     parse_baseline(&fs::read_to_string(baseline_path(base)).ok()?)
 }
 
-fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>) {
-    let json = serde_json::json!({ "version": 1, "files": baseline });
+fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>, recovery_decided: bool) {
+    let json = serde_json::json!({
+        "version": 2,
+        "recovery_decided": recovery_decided,
+        "files": baseline,
+    });
     let temporary = base.join(format!("{BASELINE_FILE}.tmp"));
     if fs::write(&temporary, json.to_string()).is_ok() {
         let _ = fs::rename(&temporary, baseline_path(base));
     }
 }
 
-/// Baseline for a tool folder that has none yet. The build commit
-/// embedded in the executable identifies exactly the files this copy
-/// shipped with, so local edits made before the first check are
-/// still told apart from genuinely newer files on GitHub. When the
-/// build is unknown or its tree cannot be fetched, the current
-/// GitHub versions become the baseline instead: no false prompt for
-/// local edits, and later GitHub changes are detected normally.
-fn initial_baseline(remote: &[RemoteFile]) -> BTreeMap<String, String> {
-    if let Some(build_id) = option_env!("CLOUD_UI_BUILD_ID") {
-        let is_commit = build_id.len() == 40
-            && build_id.bytes().all(|b| b.is_ascii_hexdigit());
-        if is_commit {
-            if let Ok(shipped) = remote_files_at(build_id) {
-                if !shipped.is_empty() {
-                    return shipped
-                        .into_iter()
-                        .map(|file| (file.path, file.sha))
-                        .collect();
-                }
-            }
-        }
+/// Marker left before an executable update replaces the program:
+/// the next launch must run the file check first, and a missing
+/// baseline must be rebuilt from the *old* build's tree, never from
+/// the new executable's tree (that would mark the still-old local
+/// files as local edits and never offer the update).
+pub fn write_pending_file_check(base: &Path, from_build: &str, to_build: &str) {
+    let json = serde_json::json!({ "from_build": from_build, "to_build": to_build });
+    let _ = fs::write(base.join(PENDING_FILE_CHECK), json.to_string());
+}
+
+pub fn pending_file_check(base: &Path) -> Option<(String, String)> {
+    let text = fs::read_to_string(base.join(PENDING_FILE_CHECK)).ok()?;
+    let json: serde_json::Value = serde_json::from_str(&text).ok()?;
+    Some((
+        json.get("from_build")?.as_str()?.to_string(),
+        json.get("to_build")?.as_str()?.to_string(),
+    ))
+}
+
+fn clear_pending_file_check(base: &Path) {
+    let _ = fs::remove_file(base.join(PENDING_FILE_CHECK));
+}
+
+fn is_commit_id(value: &str) -> bool {
+    value.len() == 40 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Baseline from a specific build's shipped tree.
+fn baseline_at_build(build_id: &str) -> Result<BTreeMap<String, String>, String> {
+    if !is_commit_id(build_id) {
+        return Err("Unknown build.".to_string());
     }
+    let (shipped, _) = remote_files_at(build_id)?;
+    if shipped.is_empty() {
+        return Err("Empty build tree.".to_string());
+    }
+    Ok(shipped
+        .into_iter()
+        .map(|file| (file.path, file.sha))
+        .collect())
+}
+
+/// One-time recovery for folders whose baseline may have been
+/// established from a newer executable's tree while the local files
+/// were still old (baseline already equals GitHub, local differs):
+/// those files are offered once, explicitly. Accepting replaces
+/// them with backup; declining records the decision in the v2
+/// baseline and local edits are never re-prompted for alone.
+fn recovery_files(
+    remote: &[RemoteFile],
+    local: &HashMap<String, Vec<String>>,
+    baseline: &BTreeMap<String, String>,
+) -> Vec<RemoteFile> {
     remote
         .iter()
-        .map(|file| (file.path.clone(), file.sha.clone()))
+        .filter(|file| {
+            baseline.get(&file.path) == Some(&file.sha)
+                && !local
+                    .get(&file.path)
+                    .is_some_and(|shas| shas.contains(&file.sha))
+        })
+        .cloned()
         .collect()
 }
 
@@ -452,14 +517,74 @@ fn plan_updates(
 /// is deleted), and local edits never trigger a prompt by
 /// themselves.
 pub fn check(base: &Path) -> Result<UpdateCheck, String> {
-    let remote = remote_files_at(BRANCH)?;
+    let (remote, commit) = remote_files_at(BRANCH)?;
     let local = local_files(base);
-    let baseline = load_baseline(base).unwrap_or_else(|| initial_baseline(&remote));
-    let (changed, next_baseline) = plan_updates(remote, &local, &baseline);
+    let marker = pending_file_check(base);
+    let stored = load_baseline(base);
+    let stored_version = stored.as_ref().map(|b| b.version).unwrap_or(2);
+    let mut recovery_decided = stored
+        .as_ref()
+        .map(|b| b.recovery_decided)
+        .unwrap_or(false);
+    let baseline = match stored {
+        Some(baseline) => baseline.files,
+        None => match &marker {
+            // Post-executable-update launch with no baseline: the
+            // local files are the old build's, so its tree is the
+            // truthful baseline. If it cannot be fetched, fail the
+            // check silently and retry next start; never fall back
+            // to the new build or to current GitHub.
+            Some((from_build, _)) => baseline_at_build(from_build)?,
+            // Unknown provenance (fresh copy without a baseline, or
+            // a folder copied without the dotfile): offer every
+            // file that differs from GitHub once, explicitly,
+            // instead of silently assuming the local files are
+            // edits. The decision is recorded either way.
+            None => {
+                recovery_decided = true;
+                remote
+                    .iter()
+                    .map(|file| {
+                        let synced = local
+                            .get(&file.path)
+                            .is_some_and(|shas| shas.contains(&file.sha));
+                        (
+                            file.path.clone(),
+                            if synced {
+                                file.sha.clone()
+                            } else {
+                                String::new()
+                            },
+                        )
+                    })
+                    .collect()
+            }
+        },
+    };
+    let (mut changed, mut next_baseline) =
+        plan_updates(remote.clone(), &local, &baseline);
+    if stored_version < 2 && !recovery_decided {
+        // v1 baseline: it may have been poisoned by an executable
+        // update (see recovery_files). Offer those files once.
+        let already: Vec<String> = changed.iter().map(|f| f.path.clone()).collect();
+        for file in recovery_files(&remote, &local, &baseline) {
+            if !already.contains(&file.path) {
+                changed.push(file);
+            }
+        }
+        recovery_decided = true;
+        // Record the decision now: declining must not re-prompt for
+        // local differences alone on every start.
+        for file in &changed {
+            next_baseline.insert(file.path.clone(), file.sha.clone());
+        }
+    }
     // Store the pre-apply baseline right away: first runs establish
     // it, already-synced entries advance, and offered entries keep
-    // their old version so declining asks again next start.
-    save_baseline(base, &next_baseline);
+    // their old version so declining asks again next start (except
+    // the one-time recovery above, whose decision is recorded).
+    save_baseline(base, &next_baseline, recovery_decided);
+    clear_pending_file_check(base);
     let mut baseline_after_apply = next_baseline;
     for file in &changed {
         baseline_after_apply.insert(file.path.clone(), file.sha.clone());
@@ -472,6 +597,8 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
         *pending = Some(PendingUpdate {
             files: changed,
             baseline_after_apply,
+            recovery_decided,
+            commit,
         });
     }
     Ok(result)
@@ -499,7 +626,7 @@ pub fn apply(
         .map_err(|_| "Update state unavailable.".to_string())?
         .take()
         .ok_or_else(|| "No update is pending. Check for updates first.".to_string())?;
-    let files = pending.files;
+    let files = pending.files.clone();
     if files.is_empty() {
         return Ok(0);
     }
@@ -515,8 +642,13 @@ pub fn apply(
             percent,
             &format!("Downloading file {} of {}...", index + 1, total),
         );
+        let reference = if pending.commit.is_empty() {
+            BRANCH
+        } else {
+            &pending.commit
+        };
         let url = format!(
-            "https://raw.githubusercontent.com/{REPO}/{BRANCH}/{}",
+            "https://raw.githubusercontent.com/{REPO}/{reference}/{}",
             encode_path(&file.path)
         );
         let bytes = get_bytes(&url).map_err(|e| {
@@ -561,7 +693,7 @@ pub fn apply(
         }
     }
     let _ = fs::remove_dir_all(&temp_root);
-    save_baseline(base, &pending.baseline_after_apply);
+    save_baseline(base, &pending.baseline_after_apply, pending.recovery_decided);
     progress(100, "Update complete.");
     Ok(total)
 }
@@ -728,9 +860,57 @@ mod tests {
     fn baseline_roundtrip_keeps_only_tracked_files() {
         let text = r#"{"version":1,"files":{"UI_Preview.svg":"abc","Creations/x":"def"}}"#;
         let baseline = parse_baseline(text).expect("valid baseline");
-        assert_eq!(baseline.len(), 1);
-        assert_eq!(baseline.get("UI_Preview.svg").map(String::as_str), Some("abc"));
+        assert_eq!(baseline.files.len(), 1);
+        assert_eq!(baseline.version, 1);
+        assert!(!baseline.recovery_decided);
+        assert_eq!(
+            baseline.files.get("UI_Preview.svg").map(String::as_str),
+            Some("abc")
+        );
         assert!(parse_baseline("not json").is_none());
+    }
+
+    #[test]
+    fn recovery_offers_poisoned_baseline_files_once() {
+        // Baseline already equals GitHub while local files are the
+        // old shipped ones: offered by recovery, not by plan.
+        let baseline: BTreeMap<String, String> = [
+            ("Base UI/atlas.svg".to_string(), "new".to_string()),
+            ("UI_Preview.svg".to_string(), "same".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        let local: HashMap<String, Vec<String>> = [
+            ("Base UI/atlas.svg".to_string(), vec!["old".to_string()]),
+            ("UI_Preview.svg".to_string(), vec!["same".to_string()]),
+        ]
+        .into_iter()
+        .collect();
+        let remote = vec![
+            remote("Base UI/atlas.svg", "new"),
+            remote("UI_Preview.svg", "same"),
+        ];
+        let (changed, _) = plan_updates(remote.clone(), &local, &baseline);
+        assert!(changed.is_empty());
+        let recovery = recovery_files(&remote, &local, &baseline);
+        assert_eq!(recovery.len(), 1);
+        assert_eq!(recovery[0].path, "Base UI/atlas.svg");
+    }
+
+    #[test]
+    fn pending_file_check_marker_roundtrip() {
+        let dir = std::env::temp_dir().join(format!(
+            "cloud-ui-marker-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::create_dir_all(&dir);
+        write_pending_file_check(&dir, "a".repeat(40).as_str(), "b".repeat(40).as_str());
+        let marker = pending_file_check(&dir).expect("marker");
+        assert_eq!(marker.0.len(), 40);
+        assert_eq!(marker.1.len(), 40);
+        clear_pending_file_check(&dir);
+        assert!(pending_file_check(&dir).is_none());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

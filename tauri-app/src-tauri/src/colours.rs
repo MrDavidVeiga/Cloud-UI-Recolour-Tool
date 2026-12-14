@@ -65,6 +65,25 @@ pub fn invert_hex(hex_color: &str) -> String {
     format!("#{:02x}{:02x}{:02x}", 255 - r, 255 - g, 255 - b)
 }
 
+/// Stronger (darker) shade of a colour, used for the Light/Colourful
+/// analogue of Green Dark's brightened glyph/text states: in Dark a
+/// regular #ebebeb glyph brightens to #ffffff on hover and darkens
+/// to #141414 when pressed on the Light Accent fill. On a light
+/// palette white would vanish on that fill, so both states instead
+/// strengthen Main Font toward black, keeping the state distinction
+/// and the contrast.
+fn darken_hex(hex_color: &str, factor: f64) -> String {
+    let h = hex_color.trim_start_matches('#');
+    if h.len() != 6 {
+        return hex_color.to_string();
+    }
+    let channel = |i: usize| {
+        let v = u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0) as f64;
+        (v * factor).round().clamp(0.0, 255.0) as u8
+    };
+    format!("#{:02x}{:02x}{:02x}", channel(0), channel(2), channel(4))
+}
+
 /// One replacement: (source pattern, replacement, require non-digit after match).
 pub type Replacement = (String, String, bool);
 
@@ -192,6 +211,20 @@ pub fn replacements_layout(
     } else {
         font_main.replace('#', "0x??")
     };
+    // Bright/dark glyph-text state roles (see darken_hex). The
+    // placeholder sources never occur in the Base UI; the layout
+    // role sentinels restore through them. Dark keeps Green Dark
+    // exactly: hover #ffffff, pressed #141414 (the pie inverse).
+    let font_bright = if preset == "Dark" {
+        "0x??ffffff".to_string()
+    } else {
+        darken_hex(&font_main, 0.75).replace('#', "0x??")
+    };
+    let font_dark = if preset == "Dark" {
+        pie.clone()
+    } else {
+        darken_hex(&font_main, 0.75).replace('#', "0x??")
+    };
     vec![
         rep("0x??ff5599", &layout_value("Darkest Accent")),
         rep("0x??435c17", &layout_value("Darkest Accent")),
@@ -236,6 +269,8 @@ pub fn replacements_layout(
         // Travel) were recoded to this placeholder in the Base UI
         // layouts so they can be coloured independently of Main Accent.
         rep("0x??00e5ff", &layout_value("Loading Bar")),
+        rep("0x??f0f0f1", &font_bright),
+        rep("0x??f0f0f2", &font_dark),
     ]
 }
 
@@ -641,80 +676,118 @@ const LAYOUT_ROLE_HUD_LIGHT: &str = "\u{E00C}layout-role-hud-light\u{E00D}";
 const LAYOUT_ROLE_HUD_BG2: &str = "\u{E00E}layout-role-hud-bg2\u{E00F}";
 const LAYOUT_ROLE_HUD_BG1: &str = "\u{E010}layout-role-hud-bg1\u{E011}";
 const LAYOUT_ROLE_DARK_ACCENT: &str = "\u{E012}layout-role-dark-accent\u{E013}";
+const LAYOUT_ROLE_FONT_BRIGHT: &str = "\u{E014}layout-role-font-bright\u{E015}";
+const LAYOUT_ROLE_FONT_DARK: &str = "\u{E016}layout-role-font-dark\u{E017}";
 
 /// White in a layout is often "no tint" over an already-coloured
-/// drawable (ShadeColor, and the normal/pressed/selected positions
-/// of StateColors), so it has no generic colour role and is left
-/// alone there. But white and the other light Green Dark colours
-/// also carry explicit state roles, and those must map role-for-role
-/// in Light and Colourful exactly as in Dark (sole exceptions: Main
-/// Text Color and each preset's opacity):
+/// drawable (ShadeColor, GlowColor, and all-white StateColors such
+/// as the trait icon button), so it has no generic colour role and
+/// is left alone there: mapping it to an accent lays a coloured
+/// film over the artwork. Explicit state roles are decided from the
+/// whole array, because the same white means different things in
+/// different patterns:
 ///
-/// - StateColors (IconDrawable tint per state: 0 normal, 1 disabled,
-///   2 hover, 3 pressed, 4 selected, 5 selected-disabled,
-///   6 selected-hover, 7 selected-pressed): hover/selected-hover
-///   light tints follow Main Accent, pressed/selected light tints
-///   follow Light Accent, disabled greys follow HUD Accent Dark.
-///   White in normal/pressed/selected stays no-tint because the
-///   drawable itself carries the role colour.
-/// - CaptionColors (same state order, text): hover/selected-hover
-///   and pressed light colours follow the pie/Main Font rule,
-///   disabled greys follow HUD Accent Dark, white in the remaining
-///   positions follows Main Font. Black is the caption shadow and
-///   is preserved.
-/// - Colors / Text Colors (ComboBox, Grid and TextEdit state
-///   arrays): hover/selected text follows the pie/Main Font rule,
-///   white backgrounds follow the accent roles.
-/// - Scalar hover/selection properties (GlowColor, HighlightColor,
-///   SelectionColor, OutlineColor, ColumnGridColor, Color2) and
-///   white FillColor/TextColor/TitleTextColor/MainColor/
-///   SecondaryColor/BackgroundColor follow their Dark roles instead
-///   of staying #ffffff in Light and Colourful.
+/// - Glyph/text pattern (regular #ebebeb, Green Dark's Main Font):
+///   hover #ffffff and pressed #141414 are the bright/dark contrast
+///   states of that glyph. Dark keeps them exactly; Light and
+///   Colourful strengthen Main Font instead (see darken_hex), so a
+///   pressed check stays visible on the Light Accent fill instead
+///   of becoming Light Accent or white on Light Accent. Pressed/
+///   selected white in this pattern is the same bright state.
+///   Accent values in the array keep their accent roles.
+/// - Accent glyph pattern (hover #7fad2d, pressed/selected
+///   #9acd3f): unchanged accent mapping.
+/// - All-white StateColors: no tint in every state, preserved.
+/// - CaptionColors with a black regular value are the caption
+///   shadow and are preserved; white hover there keeps the
+///   pie/Main Font rule.
+/// - Colors / Text Colors: hover/selected text follows the
+///   pie/Main Font rule, white backgrounds follow accent roles.
+/// - Scalar HighlightColor/SelectionColor/OutlineColor/
+///   ColumnGridColor/MainColor white are fills/selection and keep
+///   their accent roles (no white hover fills return); white
+///   FillColor/BackgroundColor follows HUD Accent Light and white
+///   TextColor/TitleTextColor follows Main Font. White GlowColor
+///   and Color2 are identity modulation and stay white; an explicit
+///   #618422 glow still follows Dark Accent generically.
 ///
 /// Matching values are rewritten to sentinels (alpha byte kept) and
 /// restored after the generic pass, so a chosen colour that equals
 /// another source colour is not recoloured again.
-fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static str> {
+fn layout_role_sentinel(
+    prop: &str,
+    index: usize,
+    rgb: &str,
+    values: &[String],
+) -> Option<&'static str> {
     let rgb = rgb.to_ascii_lowercase();
     let rgb = rgb.as_str();
+    let regular = values
+        .first()
+        .map(|v| v.to_ascii_lowercase())
+        .unwrap_or_default();
+    let glyph_text = matches!(regular.as_str(), "ebebeb" | "545354");
+    let near_white = matches!(
+        rgb,
+        "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "d8e9fc" | "fffdfd"
+            | "faffff" | "f7fcff"
+    );
     match prop {
-        "StateColors" => match index {
-            1 | 5 if matches!(
-                rgb,
-                "ffffff" | "cac9c9" | "545354" | "808fa9" | "6b798f" | "7a89a2"
-                    | "bfdaff" | "808080" | "718aad"
-            ) =>
-            {
-                Some(LAYOUT_ROLE_HUD_DARK)
+        "StateColors" => {
+            // All-white (trait icons and similar coloured artwork):
+            // no tint in any state.
+            let no_tint = regular == "ffffff"
+                && [2usize, 3, 4, 6, 7].iter().all(|i| {
+                    values
+                        .get(*i)
+                        .map(|v| v.eq_ignore_ascii_case("ffffff"))
+                        .unwrap_or(true)
+                });
+            if no_tint && rgb == "ffffff" {
+                return None;
             }
-            2 | 6 if matches!(
-                rgb,
-                "ffffff" | "ebebeb" | "545354" | "e5ffff" | "d2eaff" | "cee5ff"
-                    | "ffd5e5" | "ff80b2" | "ffaacc" | "141414" | "444444"
-                    | "cac9c9" | "e6e6e6"
-            ) =>
-            {
-                Some(LAYOUT_ROLE_MAIN_ACCENT)
+            match index {
+                1 | 5 if matches!(
+                    rgb,
+                    "ffffff" | "cac9c9" | "545354" | "808fa9" | "6b798f"
+                        | "7a89a2" | "bfdaff" | "808080" | "718aad"
+                ) =>
+                {
+                    Some(LAYOUT_ROLE_HUD_DARK)
+                }
+                2 | 6 if glyph_text && near_white => Some(LAYOUT_ROLE_FONT_BRIGHT),
+                2 | 6 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+                2 | 6 if glyph_text && matches!(rgb, "ebebeb" | "545354") => None,
+                3 | 4 | 7 if glyph_text && rgb == "ffffff" => {
+                    Some(LAYOUT_ROLE_FONT_BRIGHT)
+                }
+                3 | 4 | 7 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+                3 | 4 | 7 if matches!(rgb, "ebebeb" | "545354") => None,
+                2 | 6 if matches!(
+                    rgb,
+                    "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "ffd5e5"
+                        | "ff80b2" | "ffaacc" | "444444" | "cac9c9" | "e6e6e6"
+                ) =>
+                {
+                    Some(LAYOUT_ROLE_MAIN_ACCENT)
+                }
+                3 | 4 | 7 if matches!(rgb, "ff80b2" | "ffaacc" | "ffd5e5") => {
+                    Some(LAYOUT_ROLE_LIGHT_ACCENT)
+                }
+                _ => None,
             }
-            3 | 4 | 7 if matches!(
-                rgb,
-                "ebebeb" | "141414" | "545354" | "ff80b2" | "ffaacc" | "ffd5e5"
-            ) =>
-            {
-                Some(LAYOUT_ROLE_LIGHT_ACCENT)
-            }
-            _ => None,
-        },
+        }
         "CaptionColors" => match index {
             1 | 5 if matches!(rgb, "ffffff" | "545354" | "808fa9" | "4c69c4") => {
                 Some(LAYOUT_ROLE_HUD_DARK)
             }
-            2 | 6 if matches!(
-                rgb,
-                "ffffff" | "ebebeb" | "545354" | "d8e9fc" | "7fad2d" | "9acd3f"
-                    | "ff80b2" | "ffaacc"
-            ) =>
-            {
+            2 | 6 if glyph_text && near_white => Some(LAYOUT_ROLE_FONT_BRIGHT),
+            2 | 6 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+            2 | 6 if glyph_text => None,
+            3 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
+            3 | 4 | 7 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+            3 | 4 | 7 if glyph_text => None,
+            2 | 6 if matches!(rgb, "ffffff" | "ebebeb" | "545354" | "d8e9fc") => {
                 Some(LAYOUT_ROLE_PIE)
             }
             3 if matches!(rgb, "ffffff" | "ebebeb" | "545354") => Some(LAYOUT_ROLE_PIE),
@@ -722,7 +795,8 @@ fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static 
             _ => None,
         },
         "Colors" => match index {
-            2 | 4 if matches!(rgb, "ffffff" | "141414" | "ebebeb" | "545354") => {
+            2 | 4 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+            2 | 4 if matches!(rgb, "ffffff" | "ebebeb" | "545354") => {
                 Some(LAYOUT_ROLE_PIE)
             }
             1 if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_LIGHT),
@@ -733,11 +807,13 @@ fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static 
         "Text Colors" => match index {
             0 if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_FONT),
             1 | 3 if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_DARK),
-            4 if matches!(rgb, "ffffff" | "141414" | "545354") => Some(LAYOUT_ROLE_PIE),
+            4 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
+            4 if matches!(rgb, "ffffff" | "545354") => Some(LAYOUT_ROLE_PIE),
             _ => None,
         },
+        // White glow is identity modulation over the drawable, not a
+        // hover fill; only the grey glows follow HUD Accent Dark.
         "GlowColor" => match rgb {
-            "ffffff" | "fffdfd" | "faffff" | "f7fcff" => Some(LAYOUT_ROLE_DARK_ACCENT),
             "404040" | "585858" | "7a7a7a" => Some(LAYOUT_ROLE_HUD_DARK),
             _ => None,
         },
@@ -773,7 +849,8 @@ fn layout_role_sentinel(prop: &str, index: usize, rgb: &str) -> Option<&'static 
         }
         "MainColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
         "SecondaryColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG2),
-        "Color2" if rgb == "ffffff" => Some(LAYOUT_ROLE_DARK_ACCENT),
+        // White modulation colour is identity, like white glow.
+        "Color2" => None,
         "AlternateRowColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_BG1),
         _ => None,
     }
@@ -838,6 +915,25 @@ fn protect_layout_roles(text: &str) -> String {
             };
             let block_end = idx + end_rel;
             out.push_str(&rest[..idx]);
+            // Collect the whole array first: the role of a value
+            // depends on the pattern (regular value included).
+            let mut values: Vec<String> = Vec::new();
+            {
+                let mut scan = &rest[idx..block_end];
+                while let Some(vstart) = scan.find("<value>") {
+                    let value_start = vstart + "<value>".len();
+                    let Some(vend_rel) = scan[value_start..].find("</value>") else {
+                        break;
+                    };
+                    let value = &scan[value_start..value_start + vend_rel];
+                    values.push(if value.len() == 10 {
+                        value[4..].to_ascii_lowercase()
+                    } else {
+                        String::new()
+                    });
+                    scan = &scan[value_start + vend_rel..];
+                }
+            }
             let mut block = &rest[idx..block_end];
             let mut index = 0usize;
             while let Some(vstart) = block.find("<value>") {
@@ -850,7 +946,7 @@ fn protect_layout_roles(text: &str) -> String {
                 let sentinel = if value.len() == 10
                     && value[..2].eq_ignore_ascii_case("0x")
                 {
-                    layout_role_sentinel(name, index, &value[4..])
+                    layout_role_sentinel(name, index, &value[4..], &values)
                 } else {
                     None
                 };
@@ -878,38 +974,7 @@ fn protect_layout_roles(text: &str) -> String {
                 {
                     return None;
                 }
-                // GlowColor white is hover glow only on GlowType 5
-                // drawables; on every other drawable it is static
-                // identity/no-tint and must stay white. Color2 white
-                // is the hover modulation colour only inside a
-                // GlowModulate Trigger 4 owner.
-                let window_start = idx.saturating_sub(6000);
-                let window_end = (idx + 6000).min(rest.len());
-                let window = &rest[window_start..window_end];
-                let nearby = |prop: &str, val: &str| {
-                    let mut search = window;
-                    while let Some(i) = search.find(prop) {
-                        let after = &search[i..(i + 240).min(search.len())];
-                        if after.contains(&format!("value=\"{val}\"")) {
-                            return true;
-                        }
-                        search = &search[i + prop.len()..];
-                    }
-                    false
-                };
-                if name == "GlowColor"
-                    && matches!(value[4..].to_lowercase().as_str(), "ffffff" | "fffdfd" | "faffff" | "f7fcff")
-                    && !nearby("name=\"GlowType\"", "5")
-                {
-                    return None;
-                }
-                if name == "Color2"
-                    && value[4..].eq_ignore_ascii_case("ffffff")
-                    && !(window.contains("GlowModulate") && nearby("name=\"Trigger\"", "4"))
-                {
-                    return None;
-                }
-                let sentinel = layout_role_sentinel(name, 0, &value[4..])?;
+                let sentinel = layout_role_sentinel(name, 0, &value[4..], &[])?;
                 Some(format!(
                     "{}{}{}{}",
                     &tag[..start],
@@ -964,6 +1029,8 @@ pub fn apply_replacements_original_aware(
             .replace(LAYOUT_ROLE_HUD_LIGHT, &chosen_rgb("0x??171717"))
             .replace(LAYOUT_ROLE_HUD_BG2, &chosen_rgb("0x??222222"))
             .replace(LAYOUT_ROLE_HUD_BG1, &chosen_rgb("0x??111111"))
+            .replace(LAYOUT_ROLE_FONT_BRIGHT, &chosen_rgb("0x??f0f0f1"))
+            .replace(LAYOUT_ROLE_FONT_DARK, &chosen_rgb("0x??f0f0f2"))
     };
     let contains_ci = |needle: &[u8]| {
         text.as_bytes()
@@ -1187,8 +1254,10 @@ mod tests {
     fn layout_all_state_roles_light_colourful_and_rose() {
         // Every Green Dark state role maps in Light and Colourful
         // exactly as in Dark; only Main Text Color (and opacity,
-        // which layouts do not carry) differs. No hover, pressed,
-        // disabled or selected property may stay #ffffff.
+        // which layouts do not carry) differs. White stays only
+        // where it is no-tint identity (GlowColor, ShadeColor) or
+        // the Light palette's own HUD Accent Light value; no white
+        // hover fill returns.
         let layout = concat!(
             "<prop name=\"StateColors\" count=\"8\">",
             "<value>0xffebebeb</value><value>0xffcac9c9</value>",
@@ -1223,11 +1292,12 @@ mod tests {
             let colours = colours_for(preset);
             let replacements = replacements_layout(preset, &colours);
             let out = apply_replacements_original_aware(layout, &replacements, true);
-            // Remaining white is only ShadeColor no-tint, plus in
-            // Light the HUD Accent Light role itself, whose Light
-            // preset value is #ffffff by palette design (Colors
-            // background and FillColor, neither is a hover colour).
-            let expected_white = if preset == "Light" { 3 } else { 1 };
+            // Remaining white is GlowColor + ShadeColor no-tint,
+            // plus in Light the HUD Accent Light role itself, whose
+            // Light preset value is #ffffff by palette design
+            // (Colors background and FillColor, neither is a hover
+            // colour).
+            let expected_white = if preset == "Light" { 4 } else { 2 };
             assert_eq!(
                 out.matches("0xffffffff").count(),
                 expected_white,
@@ -1240,9 +1310,9 @@ mod tests {
             assert!(out.contains("0xff545354"), "{preset}: {out}");
             assert!(out.contains("0x32"), "{preset}: {out}");
         }
-        // Rose on the Colourful base: hover follows Rose Main Accent
-        // #f28bab, pressed/selected Rose Light Accent #ffc2d4, and
-        // hover text Rose Main Font #5a3542.
+        // Rose on the Colourful base: accent fills follow Rose
+        // Main/Light Accent, glyph hover strengthens Rose Main Font
+        // #5a3542 to #442832 instead of tinting with the accent.
         let mut rose = colours_for("Colourful");
         for (key, value) in [
             ("Main Font", "#5a3542"),
@@ -1259,9 +1329,10 @@ mod tests {
         assert!(out.contains("0xfff28bab"), "{out}");
         assert!(out.contains("0xffffc2d4"), "{out}");
         assert!(out.contains("0xff5a3542"), "{out}");
-        // ShadeColor no-tint plus Rose HUD Accent Light #ffffff
-        // (Colors background and FillColor).
-        assert_eq!(out.matches("0xffffffff").count(), 3, "{out}");
+        assert!(out.contains("0xff442832"), "{out}");
+        // GlowColor + ShadeColor no-tint plus Rose HUD Accent
+        // Light #ffffff (Colors background and FillColor).
+        assert_eq!(out.matches("0xffffffff").count(), 4, "{out}");
     }
 
     #[test]
@@ -1413,9 +1484,10 @@ mod tests {
     }
     #[test]
     fn layout_hover_white_follows_dark_roles() {
-        // Colourful: StateColors hover/selected-hover white becomes
-        // Main Accent, CaptionColors hover white becomes Main Font;
-        // white in other positions and generic no-tint white stay.
+        // Colourful: all-white StateColors is no-tint over coloured
+        // artwork (trait icons) and stays white in every state;
+        // CaptionColors hover white on a black shadow regular
+        // becomes Main Font.
         let replacements = replacements_layout("Colourful", &colours_for("Colourful"));
         let layout = concat!(
             "<prop name=\"StateColors\" count=\"8\">",
@@ -1431,14 +1503,13 @@ mod tests {
             "<prop name=\"ShadeColor\" value=\"0xffffffff\" />"
         );
         let out = apply_replacements_original_aware(layout, &replacements, true);
-        assert_eq!(out.matches("0xffd4b6ff").count(), 2, "{out}");
         assert_eq!(out.matches("0xff545354").count(), 3, "{out}");
-        // Remaining whites: StateColors 0/3/4/7 (no-tint over the
-        // drawable) and the generic ShadeColor no-tint. Caption
-        // disabled/pressed white now follows its state role too.
-        assert_eq!(out.matches("0xffffffff").count(), 5, "{out}");
-        // Dark: caption hover white becomes the pie inverse, and the
-        // 15%-alpha caption state follows Main Font at full alpha.
+        // Remaining whites: the six white StateColors values
+        // (no-tint over the drawable) and ShadeColor no-tint.
+        assert_eq!(out.matches("0xffffffff").count(), 7, "{out}");
+        // Dark: trait-style all-white stays exact, caption hover
+        // white becomes the pie inverse, and the 15%-alpha caption
+        // state follows Main Font at full alpha.
         let replacements = replacements_layout("Dark", &colours_for("Dark"));
         let out = apply_replacements_original_aware(layout, &replacements, true);
         assert_eq!(out.matches("0xff141414").count(), 3, "{out}");
@@ -1446,6 +1517,93 @@ mod tests {
             apply_replacements("0x26444444 0x260a244d 0xb3444444", &replacements),
             "0xffebebeb 0xffebebeb 0xb3444444"
         );
+    }
+
+
+    #[test]
+    fn glyph_ebebeb_white_141414_states() {
+        // Options Okay/Cancel IconDrawable pattern and Restore
+        // Defaults caption/drawable patterns from Green Dark.
+        let layout = concat!(
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xff141414</value>",
+            "<value>0xffffffff</value><value>0xff444444</value>",
+            "<value>0xffffffff</value><value>0xff141414</value></prop>",
+            "<prop name=\"CaptionColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xff444444</value>",
+            "<value>0xff141414</value><value>0xffffffff</value>",
+            "<value>0xff141414</value><value>0xff444444</value>",
+            "<value>0xffebebeb</value><value>0xffebebeb</value></prop>",
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffebebeb</value><value>0xff444444</value>",
+            "<value>0xffebebeb</value><value>0xffffffff</value>",
+            "<value>0xffebebeb</value><value>0xff444444</value>",
+            "<value>0xff7fad2d</value><value>0xffffffff</value></prop>",
+            "<prop name=\"GlowColor\" value=\"0xffffffff\" />",
+            "<prop name=\"ShadeColor\" value=\"0xffffffff\" />"
+        );
+        // Dark preserves Green Dark exactly.
+        let out = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Dark", &colours_for("Dark")),
+            true,
+        );
+        assert_eq!(out, layout);
+        // Light: regular Main Font #545354, hover/pressed/selected
+        // strengthened #3f3e3f, never white or Light Accent.
+        let out = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Light", &colours_for("Light")),
+            true,
+        );
+        assert!(out.contains("0xff3f3e3f"), "{out}");
+        assert!(!out.contains("0xffe7d6ff"), "{out}");
+        // Rose: check glyph #442832 on the pressed Light Accent
+        // fill, Restore text strengthens the same way, accent
+        // selected-hover stays Rose Main Accent, glow/shade white.
+        let mut rose = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#5a3542"),
+            ("Main Accent", "#f28bab"),
+            ("Light Accent", "#ffc2d4"),
+            ("HUD Accent Dark", "#ffa7c3"),
+        ] {
+            rose.insert(key.to_string(), value.to_string());
+        }
+        let out = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Colourful", &rose),
+            true,
+        );
+        assert_eq!(out.matches("0xff442832").count(), 10, "{out}");
+        assert!(out.contains("0xfff28bab"), "{out}");
+        assert!(!out.contains("0xffffc2d4"), "{out}");
+        assert_eq!(out.matches("0xffffffff").count(), 2, "{out}");
+    }
+
+    #[test]
+    fn trait_all_white_no_tint() {
+        // Trait icon button: all-white StateColors plus white glow
+        // and shade over coloured artwork stay white in Rose.
+        let layout = concat!(
+            "<prop name=\"StateColors\" count=\"8\">",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value>",
+            "<value>0xffffffff</value><value>0xffffffff</value></prop>",
+            "<prop name=\"GlowColor\" value=\"0xffffffff\" />",
+            "<prop name=\"ShadeColor\" value=\"0xffffffff\" />"
+        );
+        let mut rose = colours_for("Colourful");
+        rose.insert("Main Accent".to_string(), "#f28bab".to_string());
+        rose.insert("Dark Accent".to_string(), "#d95d82".to_string());
+        let out = apply_replacements_original_aware(
+            layout,
+            &replacements_layout("Colourful", &rose),
+            true,
+        );
+        assert_eq!(out, layout);
     }
 
     #[test]
