@@ -59,7 +59,9 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool.exe" "$out/Cloud UI Recolour Tool.exe"
           Copy-Item -Recurse "Base UI" "$out/Base UI"
-          Copy-Item "UI_Preview.svg", "PinkPlumbob.ico", "README.md", "LICENSE", "Credits - For Sharing.txt" $out
+          Copy-Item "UI_Preview.svg", "README.md" $out
+          New-Item -ItemType Directory -Force "$out/Docs" | Out-Null
+          Copy-Item "LICENSE", "Credits - For Sharing.txt" "$out/Docs"
           Compress-Archive -Path $out -DestinationPath "Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip"
 
       - name: Assemble package (Linux)
@@ -69,7 +71,9 @@ jobs:
           mkdir -p "$out"
           cp "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool" "$out/Cloud UI Recolour Tool"
           cp -r "Base UI" "$out/Base UI"
-          cp "UI_Preview.svg" "PinkPlumbob.ico" "README.md" "LICENSE" "Credits - For Sharing.txt" "$out/"
+          cp "UI_Preview.svg" "README.md" "$out/"
+          mkdir -p "$out/Docs"
+          cp "LICENSE" "Credits - For Sharing.txt" "$out/Docs/"
           cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-${{ matrix.label }}.zip" "Cloud UI Recolour Tool"
 
       - uses: actions/upload-artifact@v4
@@ -108,7 +112,9 @@ jobs:
           mkdir -p "$out"
           cp "tauri-app/src-tauri/target/release/cloud-ui-recolour-tool" "$out/Cloud UI Recolour Tool"
           cp -r "Base UI" "$out/Base UI"
-          cp "UI_Preview.svg" "PinkPlumbob.ico" "README.md" "LICENSE" "Credits - For Sharing.txt" "$out/"
+          cp "UI_Preview.svg" "README.md" "$out/"
+          mkdir -p "$out/Docs"
+          cp "LICENSE" "Credits - For Sharing.txt" "$out/Docs/"
           cd package && zip -r "../Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip" "Cloud UI Recolour Tool"
 
       - uses: actions/upload-artifact@v4
@@ -197,7 +203,7 @@ jobs:
           found = sorted(path.name for path in artifacts.glob("*.zip"))
           if found != sorted(expected):
               raise SystemExit(f"Expected exactly {expected}, found {found}")
-          target = "Cloud UI Recolour Tool/CHANGELOG.md"
+          target = "Cloud UI Recolour Tool/Docs/CHANGELOG.md"
           for name in expected:
               path = artifacts / name
               tmp = artifacts / (name + ".tmp")
@@ -234,7 +240,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("version=" + version + chr(10))
               output.write("tag=" + tag + chr(10))
-          print(f"Prepared {tag} with CHANGELOG.md injected into {len(expected)} zips and update-manifest.json")
+          print(f"Prepared {tag} with Docs/CHANGELOG.md injected into {len(expected)} zips and update-manifest.json")
           PY
 
       - name: Publish or update GitHub Release
@@ -350,7 +356,7 @@ jobs:
           root = Path.cwd(); artifacts = root / "artifacts"
           changelog = (root / "CHANGELOG.md").read_bytes()
           macos = artifacts / "Cloud-UI-Recolour-Tool-tauri-macos-arm64.zip"
-          target = "Cloud UI Recolour Tool/CHANGELOG.md"
+          target = "Cloud UI Recolour Tool/Docs/CHANGELOG.md"
           tmp = artifacts / (macos.name + ".tmp")
           with zipfile.ZipFile(macos) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
               for info in src.infolist():
