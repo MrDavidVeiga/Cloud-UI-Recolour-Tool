@@ -252,6 +252,17 @@ test("contrast checker flags invisible text and passes readable pairs", () => {
   assert.ok(warnings[0].ratio < 1.2);
   assert.ok(warnings.some((w) => w.label.includes("HUD Background 1")));
   // Dark keeps white hover/selected and the #141414 pressed inverse.
+  // Ocean/Forest sit on Colourful with a near-white Main Font:
+  // selected/pressed text follows Dark logic, not strengthened
+  // near-white on the Light Accent fill.
+  for (const name of ["Ocean", "Forest"]) {
+    const gallery = GALLERY_PRESETS.find((g) => g.name === name).colours;
+    const checks = contrastChecks(gallery, "Colourful");
+    const sel = checks.find((c) => c.label.startsWith("Selected tab"));
+    assert.equal(sel.foreground, "#ffffff", name);
+    const pressed = checks.find((c) => c.label.startsWith("Pressed"));
+    assert.ok(pressed.ratio > 3, `${name} pressed ratio ${pressed.ratio}`);
+  }
   const darkChecks = contrastChecks(PRISM_GREEN_DARK, "Dark");
   assert.equal(darkChecks.find((c) => c.label.startsWith("Hover")).foreground, "#ffffff");
   assert.equal(darkChecks.find((c) => c.label.startsWith("Pressed")).foreground, "#141414");

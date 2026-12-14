@@ -94,6 +94,24 @@ fn darken_hex(hex_color: &str, factor: f64) -> String {
     format!("#{:02x}{:02x}{:02x}", channel(0), channel(2), channel(4))
 }
 
+/// Relative luminance of a hex colour. Gallery palettes such as
+/// Ocean and Forest sit on the Colourful base but carry a near-white
+/// Main Font on dark surfaces; their glyph/text states must follow
+/// the Dark logic (hover white, pressed inverse) or the strengthened
+/// near-white font vanishes on the Light Accent fill. The deciding
+/// factor is the font colour itself, not only the mode.
+fn is_light_colour(hex_color: &str) -> bool {
+    let h = hex_color.trim_start_matches('#');
+    if h.len() != 6 {
+        return false;
+    }
+    let channel = |i: usize| {
+        let v = u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0) as f64 / 255.0;
+        if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4) > 0.35
+}
+
 /// One replacement: (source pattern, replacement, require non-digit after match).
 pub type Replacement = (String, String, bool);
 
@@ -117,7 +135,7 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
     let opacity = get("Opacity");
     // Pie-menu highlighted text (#141414, inverse of the Dark Main
     // Font) follows the layout logic in the atlases too.
-    let pie = if preset == "Dark" {
+    let pie = if preset == "Dark" || is_light_colour(&get("Main Font")) {
         invert_hex(&get("Main Font"))
     } else {
         get("Main Font")
@@ -189,8 +207,27 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("rgb(191,191,191)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("rgb(201,201,201)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("rgb(62,62,62)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("#666666", &get("Main Font")), // secondary text grey
-        rep("rgb(102,102,102)", &hex_to_rgb_string(&get("Main Font"))),
+        // #666666 is an icon/border grey beside #444444 in every
+        // SVG context (Options icon dot, notification border), never
+        // text, so it follows HUD Accent Dark instead of brightening
+        // to the Main Font in Dark.
+        rep("#666666", &get("HUD Accent Dark")),
+        rep("rgb(102,102,102)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        // Second heavy sweep: remaining role greys beside the
+        // #444444 static-button colour and grey flood/shadow colours
+        // that stayed Green Dark grey in Light/Colourful/Rose.
+        rep("#4d4d4d", &get("HUD Accent Dark")),
+        rep("#575757", &get("HUD Accent Dark")),
+        rep("#3d3d3d", &get("HUD Accent Dark")),
+        rep("#414141", &get("HUD Accent Dark")),
+        rep("#9b9b9b", &get("HUD Accent Dark")),
+        rep("#e8e8e8", &get("Main Font")), // progress-meter near-white
+        rep("rgb(89,87,87)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(101,101,101)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(104,102,102)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(122,122,122)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(121,118,118)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(163,163,163)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("#fffdfd", &get("HUD Accent Light")),
         rep("#fffcff", &get("HUD Accent Light")),
         rep("#faffff", &get("HUD Accent Light")),
@@ -246,7 +283,8 @@ pub fn replacements_layout(
     let font_main = get("Main Font");
     // Pie menu highlighted text: Main Font in Light/Colourful,
     // inverse of Main Font in Dark.
-    let pie = if preset == "Dark" {
+    let dark_logic = preset == "Dark" || is_light_colour(&font_main);
+    let pie = if dark_logic {
         invert_hex(&font_main).replace('#', "0x??")
     } else {
         font_main.replace('#', "0x??")
@@ -255,12 +293,12 @@ pub fn replacements_layout(
     // placeholder sources never occur in the Base UI; the layout
     // role sentinels restore through them. Dark keeps Green Dark
     // exactly: hover #ffffff, pressed #141414 (the pie inverse).
-    let font_bright = if preset == "Dark" {
+    let font_bright = if dark_logic {
         "0x??ffffff".to_string()
     } else {
         darken_hex(&font_main, 0.75).replace('#', "0x??")
     };
-    let font_dark = if preset == "Dark" {
+    let font_dark = if dark_logic {
         pie.clone()
     } else {
         darken_hex(&font_main, 0.75).replace('#', "0x??")
@@ -268,7 +306,7 @@ pub fn replacements_layout(
     // A pressed/selected state that is itself #ebebeb (not #141414)
     // stays the Main Font in Dark, so Green Dark is exact; in
     // Light/Colourful it strengthens like the other pressed states.
-    let font_dark_eb = if preset == "Dark" {
+    let font_dark_eb = if dark_logic {
         font_main.replace('#', "0x??")
     } else {
         darken_hex(&font_main, 0.75).replace('#', "0x??")
@@ -325,6 +363,20 @@ pub fn replacements_layout(
         rep("0x??e5ffff", &layout_value("Main Accent")),
         rep("0x??d2eaff", &layout_value("Main Accent")),
         rep("0x??d8e9fc", &layout_value("Main Font")),
+        // Second heavy sweep (layout): role greys and the original
+        // blue glow colour beside the Dark Accent glow, which stayed
+        // blue/grey in every palette.
+        rep("0x??4d4d4d", &layout_value("HUD Accent Dark")),
+        rep("0x??575757", &layout_value("HUD Accent Dark")),
+        rep("0x??3d3d3d", &layout_value("HUD Accent Dark")),
+        rep("0x??414141", &layout_value("HUD Accent Dark")),
+        rep("0x??9b9b9b", &layout_value("HUD Accent Dark")),
+        rep("0x??e8e8e8", &layout_value("Main Font")),
+        rep("0x??7999d3", &layout_value("Dark Accent")), // original glow blue
+        rep("0x??fffefe", &layout_value("HUD Accent Light")),
+        rep("0x??bdbdbd", &layout_value("HUD Accent Dark")), // alternate row
+        rep("0x??2f2b2b", &layout_value("HUD Background 1")), // alternate row
+        rep("0x??aca899", &layout_value("HUD Accent Dark")),
         // Loading progress bars (AppLoading, launcher, Game/NewGame/
         // Travel) were recoded to this placeholder in the Base UI
         // layouts so they can be coloured independently of Main Accent.
@@ -1354,9 +1406,19 @@ mod tests {
                 apply_replacements(sample, &replacements_svg(preset, &colours)),
                 dark
             );
+            // With the Dark palette's near-white font the pie
+            // highlight keeps its inverse in every mode; with the
+            // Light/Colourful #545354 font it is the font itself.
             assert_eq!(
                 apply_replacements("#ebebeb #141414", &replacements_svg(preset, &colours)),
-                "#ebebeb #ebebeb"
+                "#ebebeb #141414"
+            );
+            assert_eq!(
+                apply_replacements(
+                    "#ebebeb #141414",
+                    &replacements_svg(preset, &colours_for(preset))
+                ),
+                "#545354 #545354"
             );
         }
         assert_eq!(
@@ -1896,5 +1958,64 @@ mod tests {
             apply_replacements("0xff7f7f7f 0xff909090 0xfffcfcfc", &layout),
             "0xffd98aa3 0xffd98aa3 0xff5a3542"
         );
+    }
+    #[test]
+    fn second_heavy_sweep_greys_and_light_font_logic() {
+        // Remaining role greys follow HUD Accent Dark; #666666 is an
+        // icon/border grey, not text, so it no longer brightens to
+        // the Main Font in Dark. The original blue glow follows Dark
+        // Accent in layouts.
+        let mut rose = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#5a3542"),
+            ("Dark Accent", "#d95d82"),
+            ("HUD Background 1", "#fff5f7"),
+            ("HUD Accent Light", "#ffffff"),
+            ("HUD Accent Dark", "#d98aa3"),
+        ] {
+            rose.insert(key.to_string(), value.to_string());
+        }
+        let svg = replacements_svg("Colourful", &rose);
+        assert_eq!(
+            apply_replacements(
+                "#666666 #4d4d4d #575757 #3d3d3d #414141 #9b9b9b #e8e8e8 rgb(89,87,87) rgb(163,163,163)",
+                &svg
+            ),
+            "#d98aa3 #d98aa3 #d98aa3 #d98aa3 #d98aa3 #d98aa3 #5a3542 rgb(217,138,163) rgb(217,138,163)"
+        );
+        let layout = replacements_layout("Colourful", &rose);
+        assert_eq!(
+            apply_replacements("0x947999d3 0x66fffefe 0xffbdbdbd 0xff2f2b2b", &layout),
+            "0x94d95d82 0x66ffffff 0xffd98aa3 0xfffff5f7"
+        );
+        // Ocean sits on Colourful with a near-white Main Font: glyph
+        // states follow Dark logic (hover white, pressed inverse),
+        // not the strengthened near-white that vanished on the Light
+        // Accent fill.
+        let mut ocean = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#eaf4ff"),
+            ("Main Accent", "#1f8ac0"),
+            ("Light Accent", "#5db9e8"),
+        ] {
+            ocean.insert(key.to_string(), value.to_string());
+        }
+        let shop = "<prop name=\"CaptionColors\" count=\"8\">\
+            <value>0xffebebeb</value><value>0xff444444</value>\
+            <value>0xffffffff</value><value>0xff141414</value>\
+            <value>0xffffffff</value><value>0xff444444</value>\
+            <value>0xffffffff</value><value>0xff141414</value></prop>";
+        let out = apply_replacements_original_aware(
+            shop,
+            &replacements_layout("Colourful", &ocean),
+            true,
+        );
+        assert!(out.contains("0xffeaf4ff"), "{out}");
+        assert!(out.contains("0xffffffff"), "{out}");
+        assert!(out.contains("0xff150b00"), "{out}");
+        assert!(!out.contains("0xffb0b7bf"), "{out}");
+        // Pie highlight in SVG follows the same light-font logic.
+        let pie = apply_replacements("#141414", &replacements_svg("Colourful", &ocean));
+        assert_eq!(pie, "#150b00");
     }
 }

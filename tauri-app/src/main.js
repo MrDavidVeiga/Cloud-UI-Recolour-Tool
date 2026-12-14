@@ -14,6 +14,7 @@ import {
   invertHex,
   regenerateFromAccent,
   contrastWarnings,
+  isLightColour,
   PaletteHistory,
 } from "./colours.js";
 import { StartupUpdateGate } from "./update-gate.js";
@@ -221,7 +222,9 @@ function previewReplacements() {
   // of the Dark Main Font) follows the layout logic: Main Font itself
   // in Light/Colourful, inverse of Main Font in Dark.
   const pie =
-    state.preset === "Dark" ? invertHex(c["Main Font"]) : c["Main Font"];
+    state.preset === "Dark" || isLightColour(c["Main Font"])
+      ? invertHex(c["Main Font"])
+      : c["Main Font"];
   return [
     ["#435c17", c["Darkest Accent"]],
     ["#ff5599", c["Darkest Accent"]],
@@ -272,8 +275,20 @@ function previewReplacements() {
     ["rgb(191,191,191)", hexToRgbString(c["HUD Accent Dark"])],
     ["rgb(201,201,201)", hexToRgbString(c["HUD Accent Dark"])],
     ["rgb(62,62,62)", hexToRgbString(c["HUD Accent Dark"])],
-    ["#666666", c["Main Font"]],
-    ["rgb(102,102,102)", hexToRgbString(c["Main Font"])],
+    ["#666666", c["HUD Accent Dark"]],
+    ["rgb(102,102,102)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#4d4d4d", c["HUD Accent Dark"]],
+    ["#575757", c["HUD Accent Dark"]],
+    ["#3d3d3d", c["HUD Accent Dark"]],
+    ["#414141", c["HUD Accent Dark"]],
+    ["#9b9b9b", c["HUD Accent Dark"]],
+    ["#e8e8e8", c["Main Font"]],
+    ["rgb(89,87,87)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(101,101,101)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(104,102,102)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(122,122,122)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(121,118,118)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(163,163,163)", hexToRgbString(c["HUD Accent Dark"])],
     ["#fffdfd", c["HUD Accent Light"]],
     ["#fffcff", c["HUD Accent Light"]],
     ["#faffff", c["HUD Accent Light"]],

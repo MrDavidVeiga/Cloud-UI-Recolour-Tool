@@ -380,12 +380,21 @@ export function contrastRatio(foreground, background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+// Gallery palettes such as Ocean and Forest sit on the Colourful
+// base but carry a near-white Main Font on dark surfaces; their
+// glyph/text states follow the Dark logic (hover white, pressed
+// inverse), decided by the font colour itself. Mirrors colours.rs.
+export function isLightColour(hex) {
+  return relativeLuminance(hex) > 0.35;
+}
+
 export function contrastChecks(colours, mode) {
   const mainFont = colours["Main Font"];
   const strengthened = strengthenHex(mainFont);
-  const hoverText = mode === "Dark" ? "#ffffff" : strengthened;
-  const selectedText = mode === "Dark" ? "#ffffff" : strengthened;
-  const pressedText = mode === "Dark" ? invertHex(mainFont) : strengthened;
+  const darkLogic = mode === "Dark" || isLightColour(mainFont);
+  const hoverText = darkLogic ? "#ffffff" : strengthened;
+  const selectedText = darkLogic ? "#ffffff" : strengthened;
+  const pressedText = darkLogic ? invertHex(mainFont) : strengthened;
   const pairs = [
     ["Main Font on HUD Background 1", mainFont, colours["HUD Background 1"]],
     ["Main Font on HUD Background 2", mainFont, colours["HUD Background 2"]],
