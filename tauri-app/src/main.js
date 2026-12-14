@@ -665,6 +665,17 @@ function updatePresetDropdown() {
   document.querySelectorAll("#preset-dropdown-menu button").forEach((btn) => {
     btn.setAttribute("aria-checked", btn.dataset.presetPalette === state.selectedPreset ? "true" : "false");
   });
+  // Save preset is only for a new preset: while an existing preset
+  // (built-in or saved) is selected unmodified it stays disabled,
+  // and it enables once the colours/mode are edited into a Custom
+  // palette.
+  const saveBtn = $("save-preset-btn");
+  if (saveBtn) {
+    saveBtn.disabled = state.selectedPreset !== "Custom";
+    saveBtn.title = saveBtn.disabled
+      ? "Edit a colour to save it as a new preset"
+      : "Save the current colours as a new preset";
+  }
   // Only user-saved presets can be deleted; the built-in palettes
   // (PrismUI Green and the gallery) never can.
   const deleteBtn = $("delete-preset-btn");
@@ -961,6 +972,12 @@ function applyPreset(preset) {
       : coloursForMode(state.colours, preset);
   for (const key of COLOUR_KEYS) setColour(key, transformed[key], false);
   setOpacity(MODE_OPACITY[preset], false);
+  // Transforming a gallery or saved palette into another mode makes
+  // it a new (Custom) palette, so Save preset enables; the base
+  // preset's modes are existing presets and stay unmodified.
+  if (state.selectedPreset !== BASE_PRESET.name) {
+    state.selectedPreset = "Custom";
+  }
   updatePresetDropdown();
   schedulePreview();
 }
@@ -1045,6 +1062,7 @@ function wireOpacity() {
     state.opacity = val;
     number.value = val;
     syncOpacitySliderFill(val);
+    markPresetCustom();
     schedulePreview();
   });
 
@@ -1056,6 +1074,7 @@ function wireOpacity() {
       state.opacity = val;
       slider.value = String(num);
       syncOpacitySliderFill(val);
+      markPresetCustom();
       schedulePreview();
     }
   });
@@ -1202,6 +1221,8 @@ $("import-btn").addEventListener("click", async () => {
     setColour("Loading Bar", result.values["Main Accent"], false, true);
   }
   if (result.preset) setPresetRadioOnly(result.preset);
+  // Imported colours are a new palette until saved as a preset.
+  markPresetCustom();
   schedulePreview();
 
   let message = "Your saved colours have been applied.";
