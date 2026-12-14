@@ -252,6 +252,26 @@ function previewReplacements() {
     ["#404040", c["HUD Accent Dark"]],
     ["rgb(64,64,64)", hexToRgbString(c["HUD Accent Dark"])],
     ["#cac9c9", c["HUD Accent Dark"]],
+    // Full Base UI colour sweep (mirrors the Rust backend map).
+    ["#fcfcfc", c["Main Font"]],
+    ["rgb(252,252,252)", hexToRgbString(c["Main Font"])],
+    ["#b3b3b3", c["HUD Accent Dark"]],
+    ["rgb(179,179,179)", hexToRgbString(c["HUD Accent Dark"])],
+    ["#f9f9f9", c["HUD Background 2"]],
+    ["#999999", c["HUD Accent Dark"]],
+    ["#808080", c["HUD Accent Dark"]],
+    ["#ececec", c["HUD Accent Dark"]],
+    ["#7fae2d", c["Main Accent"]],
+    ["#121212", c["HUD Background 1"]],
+    ["#101010", c["HUD Background 1"]],
+    ["#151515", c["HUD Accent Light"]],
+    ["#919191", c["HUD Accent Dark"]],
+    ["#585858", c["Main Accent"]],
+    ["#595959", c["Main Accent"]],
+    ["rgb(151,151,151)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(191,191,191)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(201,201,201)", hexToRgbString(c["HUD Accent Dark"])],
+    ["rgb(62,62,62)", hexToRgbString(c["HUD Accent Dark"])],
     ["#666666", c["Main Font"]],
     ["rgb(102,102,102)", hexToRgbString(c["Main Font"])],
     ["#fffdfd", c["HUD Accent Light"]],
@@ -313,7 +333,10 @@ function rewriteColourMatrices(text, replacements) {
   }
   if (!map.size) return text;
   return text.replace(/values="([^"]+)"/g, (whole, values) => {
-    const parts = values.trim().split(/\s+/);
+    const parts = values
+      .replace(/&#10;|&#xA;|&#xa;/g, " ")
+      .trim()
+      .split(/\s+/);
     if (parts.length !== 20) return whole;
     const nums = parts.map(Number);
     if (nums.some(Number.isNaN)) return whole;

@@ -159,6 +159,36 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("#404040", &get("HUD Accent Dark")),
         rep("rgb(64,64,64)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("#cac9c9", &get("HUD Accent Dark")), // disabled-state grey
+        // Full Base UI colour sweep: near-role sources that carried
+        // a palette role but were not identified, so they stayed
+        // Green Dark grey/near-white in Light, Colourful and Rose.
+        // #fcfcfc is the tick/cross glyph and progress-meter white;
+        // #b3b3b3/#f9f9f9/#999999/#808080/#ececec are the original
+        // HUD Accent Dark / HUD Background 2 sources, now mapped in
+        // every file instead of only original-detected ones (white
+        // itself stays original-only: it is artwork/no-tint in
+        // David's files). #7fae2d is a Main Accent typo beside
+        // #7fad2d strokes. The grey flood colours are shadow/glow
+        // greys beside the #444444 static-button role.
+        rep("#fcfcfc", &get("Main Font")),
+        rep("rgb(252,252,252)", &hex_to_rgb_string(&get("Main Font"))),
+        rep("#b3b3b3", &get("HUD Accent Dark")),
+        rep("rgb(179,179,179)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("#f9f9f9", &get("HUD Background 2")),
+        rep("#999999", &get("HUD Accent Dark")),
+        rep("#808080", &get("HUD Accent Dark")),
+        rep("#ececec", &get("HUD Accent Dark")),
+        rep("#7fae2d", &get("Main Accent")),
+        rep("#121212", &get("HUD Background 1")),
+        rep("#101010", &get("HUD Background 1")),
+        rep("#151515", &get("HUD Accent Light")),
+        rep("#919191", &get("HUD Accent Dark")), // deselected duochrome grey
+        rep("#585858", &get("Main Accent")), // pie-menu hover fill
+        rep("#595959", &get("Main Accent")),
+        rep("rgb(151,151,151)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(191,191,191)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(201,201,201)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep("rgb(62,62,62)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         rep("#666666", &get("Main Font")), // secondary text grey
         rep("rgb(102,102,102)", &hex_to_rgb_string(&get("Main Font"))),
         rep("#fffdfd", &get("HUD Accent Light")),
@@ -276,6 +306,18 @@ pub fn replacements_layout(
         rep("0x??141414", &pie),
         rep("0x??404040", &layout_value("HUD Accent Dark")),
         rep("0x??cac9c9", &layout_value("HUD Accent Dark")),
+        // Full layout colour sweep: grey FillColor/BackgroundFillColor
+        // defaults and disabled/text greys that carried the static
+        // button role but were not identified.
+        rep("0x??7f7f7f", &layout_value("HUD Accent Dark")),
+        rep("0x??807f7f", &layout_value("HUD Accent Dark")),
+        rep("0x??909090", &layout_value("HUD Accent Dark")),
+        rep("0x??878787", &layout_value("HUD Accent Dark")),
+        rep("0x??676767", &layout_value("HUD Accent Dark")),
+        rep("0x??7a7a7a", &layout_value("HUD Accent Dark")),
+        rep("0x??585858", &layout_value("HUD Accent Dark")),
+        rep("0x??b3b3b3", &layout_value("HUD Accent Dark")),
+        rep("0x??fcfcfc", &layout_value("Main Font")),
         rep("0x??666666", &layout_value("Main Font")),
         rep("0x??fffdfd", &layout_value("HUD Accent Light")),
         rep("0x??fffcff", &layout_value("HUD Accent Light")),
@@ -330,7 +372,14 @@ fn rewrite_colour_matrices<'a>(text: &'a str, replacements: &[Replacement]) -> C
             break;
         };
         let values = &rest[start..start + end_rel];
-        let numbers: Vec<&str> = values.split_whitespace().collect();
+        // Inkscape also writes matrix rows separated by XML entities
+        // (&#10; / &#xA;) with no whitespace, which glued two numbers
+        // into one token and left those matrices unrecoloured.
+        let values_owned = values
+            .replace("&#10;", " ")
+            .replace("&#xA;", " ")
+            .replace("&#xa;", " ");
+        let numbers: Vec<&str> = values_owned.split_whitespace().collect();
         let mut rewritten: Option<String> = None;
         if numbers.len() == 20 {
             let parsed: Option<Vec<f64>> =
@@ -878,6 +927,7 @@ fn layout_role_sentinel(
         // drawable, not hover fills; only grey glows follow HUD
         // Accent Dark and accent shades follow their accent role.
         "GlowColor" => match rgb {
+            "ffffff" | "fffdff" | "f7fcff" => Some(LAYOUT_ROLE_IDENTITY_WHITE),
             "404040" | "585858" | "7a7a7a" => Some(LAYOUT_ROLE_HUD_DARK),
             "ebebeb" => Some(LAYOUT_ROLE_IDENTITY_EB),
             _ => None,
@@ -1808,6 +1858,43 @@ mod tests {
         assert_eq!(
             apply_replacements("0xffcccccc 0xff5c5c5c", &layout),
             "0xff111111 0xff111111"
+        );
+    }
+
+    #[test]
+    fn colour_sweep_near_role_sources() {
+        // Rose in Colourful: every near-role source identified by
+        // the full Base UI sweep follows its palette role, including
+        // the Grid outer rect once recoded to the Main Accent source
+        // in Build/Buy, alpha-hex suffixes, and feColorMatrix rows
+        // separated by XML entities.
+        let mut rose = colours_for("Colourful");
+        for (key, value) in [
+            ("Main Font", "#5a3542"),
+            ("Main Accent", "#f28bab"),
+            ("Light Accent", "#ffc2d4"),
+            ("HUD Background 1", "#fff5f7"),
+            ("HUD Background 2", "#ffe0e9"),
+            ("HUD Accent Light", "#ffffff"),
+            ("HUD Accent Dark", "#d98aa3"),
+        ] {
+            rose.insert(key.to_string(), value.to_string());
+        }
+        let svg = replacements_svg("Colourful", &rose);
+        assert_eq!(
+            apply_replacements(
+                "#fcfcfc #b3b3b3 #f9f9f9 #7fae2d #121212 #151515 #919191ff #585858 rgb(151,151,151)",
+                &svg
+            ),
+            "#5a3542 #d98aa3 #ffe0e9 #f28bab #fff5f7 #ffffff #d98aa3ff #f28bab rgb(217,138,163)"
+        );
+        let matrix = "values=\"0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 1 0\" feColorMatrix";
+        let out = apply_replacements(matrix, &svg);
+        assert!(out.contains("0.850980392"), "{out}");
+        let layout = replacements_layout("Colourful", &rose);
+        assert_eq!(
+            apply_replacements("0xff7f7f7f 0xff909090 0xfffcfcfc", &layout),
+            "0xffd98aa3 0xffd98aa3 0xff5a3542"
         );
     }
 }
