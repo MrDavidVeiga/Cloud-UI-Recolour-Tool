@@ -1162,7 +1162,7 @@ $("save-preset-btn").addEventListener("click", async () => {
     state.selectedPreset !== "Custom" &&
     state.savedPresets.some((preset) => preset.name === state.selectedPreset)
       ? state.selectedPreset
-      : $("ui-name").value.trim();
+      : normalizedUiName();
   const name = await askPresetName(suggested);
   if (!name) return;
   const payload = {
@@ -1367,6 +1367,21 @@ $("toggle-detailed").addEventListener("click", () => {
 
 // ---------- Validation (ported from validate_all_inputs) ----------
 
+// Windows silently strips trailing spaces and dots from folder and
+// file names, so "Rose UI " used to reach the backend verbatim and
+// creating Creations/Rose UI /Processing failed with os error 3.
+// Normalize once here (and again in the backend) so the field, the
+// existing-UI check, generation and the auto-saved preset all use
+// exactly the same name.
+function normalizedUiName(value = $("ui-name").value) {
+  return value.trim().replace(/[. ]+$/, "");
+}
+
+$("ui-name").addEventListener("blur", () => {
+  const normalized = normalizedUiName();
+  if (normalized) $("ui-name").value = normalized;
+});
+
 function validateAllInputs() {
   const invalid = [];
   for (const key of COLOUR_KEYS) {
@@ -1378,10 +1393,16 @@ function validateAllInputs() {
   if (opacityVal === "" || Number.isNaN(parseFloat(opacityVal)) || parseFloat(opacityVal) < 0 || parseFloat(opacityVal) > 1) {
     invalid.push("Opacity (must be a number between 0 and 1)");
   }
-  const uiName = $("ui-name").value.trim();
+  const uiName = normalizedUiName();
   const invalidChars = '<>:"/\\|?*';
-  if ([...uiName].some((ch) => invalidChars.includes(ch))) {
+  if (!uiName) {
+    invalid.push("UI Name (cannot be blank)");
+  } else if ([...uiName].some((ch) => invalidChars.includes(ch) || ch.charCodeAt(0) < 32)) {
     invalid.push(`UI Name (contains invalid characters: ${invalidChars})`);
+  } else if (
+    /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)/i.test(uiName)
+  ) {
+    invalid.push(`UI Name ("${uiName}" is a reserved file name on Windows)`);
   }
   if (invalid.length) {
     showMessage("Invalid Input", "Please fix the following field(s):\n\n" + invalid.join("\n"));
@@ -1675,11 +1696,14 @@ $("create-btn").addEventListener("click", async () => {
     return;
   }
 
+  const uiName = normalizedUiName();
+  $("ui-name").value = uiName;
+
   // Ask before replacing an existing UI with the same name.
   try {
-    const exists = await invoke("check_existing_ui", { uiName: $("ui-name").value });
+    const exists = await invoke("check_existing_ui", { uiName });
     if (exists) {
-      const replace = await askReplaceExisting($("ui-name").value.trim());
+      const replace = await askReplaceExisting(uiName);
       if (!replace) return;
     }
   } catch (e) {
@@ -1697,7 +1721,7 @@ $("create-btn").addEventListener("click", async () => {
   try {
     await invoke("generate_ui", {
       request: {
-        ui_name: $("ui-name").value,
+        ui_name: uiName,
         preset: state.preset,
         colours,
         inkscape_path: state.inkscapePath,
@@ -1725,7 +1749,7 @@ async function wireGenerateEvents() {
     finishProgressPopup("Done!", event.payload.message, 100);
     // The generated colours were saved automatically to the Presets
     // folder under the UI name: refresh the dropdown and select it.
-    refreshSavedPresets($("ui-name").value.trim()).catch(() => {});
+    refreshSavedPresets(normalizedUiName()).catch(() => {});
   });
   await listen("generate-error", (event) => {
     state.generating = false;

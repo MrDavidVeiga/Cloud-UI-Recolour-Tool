@@ -11,7 +11,7 @@ use colours::{
     infer_preset, is_valid_hex, is_valid_opacity, parse_colour_selections, replacements_layout,
     replacements_svg, COLOUR_KEYS, PRESETS,
 };
-use recolour::{run_recolour, GenerateRequest};
+use recolour::{normalize_ui_name, run_recolour, GenerateRequest};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -288,6 +288,11 @@ struct MessagePayload {
 
 #[tauri::command]
 fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String> {
+    // Normalize before anything uses the name (output folders,
+    // package names and the auto-saved preset), so a trailing
+    // space or dot typed in the field cannot break path creation
+    // on Windows.
+    let ui_name = normalize_ui_name(&request.ui_name)?;
     let base = base_path();
     if !base.join("Base UI").is_dir() {
         return Err(
@@ -300,7 +305,7 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
         let svg_replacements = replacements_svg(&request.preset, &request.colours);
         let layout_replacements = replacements_layout(&request.preset, &request.colours);
         let generate_request = GenerateRequest {
-            ui_name: request.ui_name.clone(),
+            ui_name: ui_name.clone(),
             preset: request.preset.clone(),
             colours: request.colours.clone(),
             inkscape_path: request.inkscape_path.clone(),
@@ -346,7 +351,7 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
                 // failure here never fails the generation itself.
                 let auto_save_warning = presets::save_preset(
                     &base,
-                    &request.ui_name,
+                    &ui_name,
                     &request.preset,
                     &request.colours,
                     true,
@@ -418,7 +423,9 @@ fn delete_preset(name: String) -> Result<(), String> {
 /// frontend can ask before replacing it.
 #[tauri::command]
 fn check_existing_ui(ui_name: String) -> bool {
-    let folder = base_path().join("Creations").join(ui_name.trim());
+    let folder = base_path()
+        .join("Creations")
+        .join(normalize_ui_name(&ui_name).unwrap_or_else(|_| ui_name.trim().to_string()));
     folder.is_dir()
         && fs::read_dir(&folder)
             .map(|entries| {

@@ -56,7 +56,10 @@ pub fn presets_dir(base: &Path) -> PathBuf {
 /// escape the folder or break on Windows is rejected outright
 /// instead of being silently rewritten.
 pub fn validate_preset_name(name: &str) -> Result<String, String> {
-    let name = name.trim();
+    // Same normalization as UI names: Windows strips trailing
+    // spaces and dots, so remove them instead of rejecting a name
+    // like "Rose UI " that generation itself now accepts.
+    let name = name.trim().trim_end_matches([' ', '.']);
     if name.is_empty() {
         return Err("Enter a name for the preset.".to_string());
     }
@@ -71,9 +74,6 @@ pub fn validate_preset_name(name: &str) -> Result<String, String> {
         return Err(format!(
             "Preset names cannot contain any of these characters: {INVALID}"
         ));
-    }
-    if name.ends_with('.') || name.ends_with(' ') {
-        return Err("Preset names cannot end with a dot or a space.".to_string());
     }
     let stem = name.split('.').next().unwrap_or(name).to_uppercase();
     const WINDOWS_RESERVED: [&str; 22] = [
@@ -389,7 +389,6 @@ mod tests {
             "C:\\evil",
             "",
             "   ",
-            "name.",
             "CON",
             "Rose",
             "mono",
@@ -402,6 +401,18 @@ mod tests {
             );
             assert!(delete_preset(&base, bad).is_err(), "{bad:?} delete");
         }
+        assert!(list_saved_presets(&base).is_empty());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn preset_names_are_trimmed_like_ui_names() {
+        let base = temp_base("trim");
+        let colours = sample_colours();
+        let result = save_preset(&base, "  Rose UI. ", "Colourful", &colours, true).unwrap();
+        assert_eq!(result.name, "Rose UI");
+        assert!(base.join("Presets").join("Rose UI.txt").is_file());
+        delete_preset(&base, "Rose UI ").unwrap();
         assert!(list_saved_presets(&base).is_empty());
         let _ = fs::remove_dir_all(&base);
     }

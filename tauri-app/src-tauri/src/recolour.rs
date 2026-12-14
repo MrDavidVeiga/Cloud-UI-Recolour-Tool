@@ -28,6 +28,46 @@ pub struct GenerateOutcome {
     pub warnings: Vec<String>,
 }
 
+/// Normalize a UI name before it becomes a folder or package name.
+///
+/// Windows strips trailing spaces and dots from path components, so
+/// a name typed as "Rose UI " made `Creations/Rose UI /Processing`
+/// fail to create with os error 3 ("path not found"). Leading and
+/// trailing whitespace and trailing dots are removed here, in the
+/// frontend and for the auto-saved preset alike, so every use of
+/// the name agrees. Names that are empty afterwards, contain
+/// characters Windows forbids, or are reserved device names are
+/// rejected with a clear message instead of a path error.
+pub fn normalize_ui_name(name: &str) -> Result<String, String> {
+    let normalized = name.trim().trim_end_matches([' ', '.']);
+    if normalized.is_empty() {
+        return Err("Enter a name for the UI.".to_string());
+    }
+    const INVALID: &str = "<>:\"/\\|?*";
+    if normalized
+        .chars()
+        .any(|ch| INVALID.contains(ch) || ch.is_control())
+    {
+        return Err(format!(
+            "UI names cannot contain any of these characters: {INVALID}"
+        ));
+    }
+    let stem = normalized.split('.').next().unwrap_or(normalized);
+    const WINDOWS_RESERVED: [&str; 22] = [
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
+        "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    ];
+    if WINDOWS_RESERVED
+        .iter()
+        .any(|reserved| reserved.eq_ignore_ascii_case(stem))
+    {
+        return Err(format!(
+            "\"{normalized}\" is a reserved file name on Windows. Choose another UI name."
+        ));
+    }
+    Ok(normalized.to_string())
+}
+
 fn collect_by_extension(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
     if let Ok(entries) = fs::read_dir(dir) {
         for entry in entries.flatten() {
@@ -716,8 +756,9 @@ pub fn run_recolour(
     let start = Instant::now();
     let mut warnings: Vec<String> = Vec::new();
 
+    let ui_name = normalize_ui_name(&request.ui_name)?;
     let input_path = base_path.join("Base UI");
-    let ui_folder = base_path.join("Creations").join(&request.ui_name);
+    let ui_folder = base_path.join("Creations").join(&ui_name);
     let processing_folder = ui_folder.join("Processing");
     let svg_path = processing_folder.join("SVG Files");
     let output_path = processing_folder.join("Output Files");
@@ -905,7 +946,7 @@ pub fn run_recolour(
     log("- Runtime Palette included in the UI package");
     let output_package = ui_folder.join(format!(
         "{}_CloudUI{}.package",
-        request.ui_name.replace(' ', ""),
+        ui_name.replace(' ', ""),
         cloud_ui_version
     ));
     if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
@@ -1060,7 +1101,7 @@ pub fn run_recolour(
             let resource_data = read_resources(&temp);
             let output_package = logo_packages.join(format!(
                 "{}_languageLogos_{}.package",
-                request.ui_name.replace(' ', ""),
+                ui_name.replace(' ', ""),
                 lang_code
             ));
             if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
@@ -1193,7 +1234,7 @@ pub fn run_recolour(
             let resource_data = read_resources(folder_processing);
             let output_package = folder_output.join(format!(
                 "addon_{}_{}.package",
-                request.ui_name.replace(' ', ""),
+                ui_name.replace(' ', ""),
                 folder_name.replace(' ', "")
             ));
             if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
@@ -1426,6 +1467,21 @@ mod tests {
         export_png_short_path(fake.to_str().unwrap(), &input, &output).unwrap();
         assert!(is_valid_png(&output));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ui_name_trailing_space_and_dots_are_normalized() {
+        // Regression: "Rose UI " reached the backend verbatim and
+        // creating Creations/Rose UI /Processing failed on Windows
+        // with os error 3.
+        assert_eq!(normalize_ui_name("Rose UI ").unwrap(), "Rose UI");
+        assert_eq!(normalize_ui_name("  Rose UI  ").unwrap(), "Rose UI");
+        assert_eq!(normalize_ui_name("Rose UI.").unwrap(), "Rose UI");
+        assert_eq!(normalize_ui_name("Rose UI . . ").unwrap(), "Rose UI");
+        assert_eq!(normalize_ui_name("My Custom UI").unwrap(), "My Custom UI");
+        for bad in ["", "   ", "...", " . ", "CON", "con.txt", "LPT1", "a/b", "a\\b"] {
+            assert!(normalize_ui_name(bad).is_err(), "{bad:?} must be rejected");
+        }
     }
 
     #[test]
