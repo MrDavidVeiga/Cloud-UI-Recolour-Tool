@@ -247,7 +247,7 @@
    clip-path="url(#clipPath4)" />
     <path
    id="path4"
-   style="display:inline;opacity:11;fill:#111111;fill-rule:evenodd;stroke-width:1.17158"
+   style="display:inline;opacity:0.801;fill:#111111;fill-rule:evenodd;stroke-width:1.17158"
    inkscape:label="Main - New"
    d="M -0.26367188,57.380897 C -0.10470411,58.324475 0,59.284563 0,60.272683 V 195.40824 h 11.667969 c 6.071926,0 10.960937,-4.70654 10.960937,-10.55183 V 67.930841 c 0,-5.845293 -4.88901,-10.549944 -10.960937,-10.549944 z" />
     <rect
