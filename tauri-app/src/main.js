@@ -299,6 +299,11 @@ function previewReplacements() {
     ["rgb(164,164,164)", hexToRgbString(c["HUD Accent Dark"])],
     ["rgb(169,167,167)", hexToRgbString(c["HUD Accent Dark"])],
     ["rgb(132,132,132)", hexToRgbString(c["HUD Accent Dark"])],
+    // Residual rgb() floods from the final sweep: Main Font
+    // duochrome flood, residual pink and duochrome secondary grey.
+    ["rgb(84,83,84)", hexToRgbString(c["Main Font"])],
+    ["rgb(255,116,172)", hexToRgbString(c["Dark Accent"])],
+    ["rgb(169,168,168)", hexToRgbString(c["HUD Accent Dark"])],
     ["#97c93d", c["Light Accent"]],
     ["#80aa2b", c["Main Accent"]],
     ["#3c4f1a", c["Darkest Accent"]],
