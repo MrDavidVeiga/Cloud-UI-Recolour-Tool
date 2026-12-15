@@ -205,6 +205,12 @@ pub fn blob_sha_bytes(content: &[u8]) -> String {
 /// hash or its CRLF-normalized hash matches. Binary files (for
 /// example .stbl) are hashed exactly as they are.
 fn is_text_file(path: &Path) -> bool {
+    // LICENSE is shipped text without an extension; without this,
+    // the CRLF copy from the Windows zip never hashes like the
+    // repository blob and migration treats it as an edited file.
+    if path.file_name().and_then(|name| name.to_str()) == Some("LICENSE") {
+        return true;
+    }
     matches!(
         path.extension()
             .and_then(|e| e.to_str())
@@ -747,22 +753,204 @@ pub fn acknowledge_check(base: &Path, shown: bool) {
 
 // ---------- Apply ----------
 
-fn local_path(base: &Path, repo_path: &str) -> PathBuf {
-    // Shipped documents install into Docs/; their repository paths
-    // (and baseline keys) stay at the root.
-    if let Some(doc) = crate::layout::doc_path(base, repo_path) {
-        return doc;
-    }
-    let mut path = base.to_path_buf();
+/// Join a repository-relative path under a root without applying
+/// the local Docs/ layout mapping. Staging, install sources and
+/// backups all use this one helper, so a downloaded document can
+/// never be staged in one place and looked for in another.
+fn repo_path_join(root: &Path, repo_path: &str) -> PathBuf {
+    let mut path = root.to_path_buf();
     for part in repo_path.split('/') {
         path.push(part);
     }
     path
 }
 
+fn local_path(base: &Path, repo_path: &str) -> PathBuf {
+    // Shipped documents install into Docs/; their repository paths
+    // (and baseline keys) stay at the root.
+    if let Some(doc) = crate::layout::doc_path(base, repo_path) {
+        return doc;
+    }
+    repo_path_join(base, repo_path)
+}
+
+fn partial_install_error(error: String, installed: usize, total: usize) -> String {
+    if installed == 0 {
+        format!(
+            "{error}\n\nNo files were installed. You can keep using the tool and try again next time it opens."
+        )
+    } else {
+        format!(
+            "{error}\n\n{installed} of {total} files were installed before the failure and stay installed. The remaining files will be offered again next time the tool opens."
+        )
+    }
+}
+
+/// Back a stray copy up under a name that cannot overwrite an
+/// earlier backup, then remove it. Nothing is removed unless the
+/// backup copy succeeded.
+fn backup_and_remove_stray(
+    backup_root: &Path,
+    repo_path: &str,
+    stray_copy: &Path,
+    suffix: &str,
+) {
+    if !stray_copy.is_file() {
+        return;
+    }
+    let mut backup = repo_path_join(backup_root, &format!("{repo_path}.{suffix}"));
+    let mut attempt = 1;
+    while backup.exists() {
+        backup = repo_path_join(
+            backup_root,
+            &format!("{repo_path}.{suffix}-{attempt}"),
+        );
+        attempt += 1;
+    }
+    if let Some(parent) = backup.parent() {
+        if fs::create_dir_all(parent).is_err() {
+            return;
+        }
+    }
+    if fs::copy(stray_copy, &backup).is_ok() {
+        let _ = fs::remove_file(stray_copy);
+    }
+}
+
+/// Clean up a root LICENSE left behind by the old layout even when
+/// LICENSE itself is not part of this update. Only the recorded
+/// synced copy is touched: it is installed into Docs/ when that
+/// copy is missing, backed up, and then removed from the root. An
+/// edited or unknown root copy stays exactly where it is.
+fn cleanup_stray_root_license(
+    base: &Path,
+    backup_root: &Path,
+    baseline_before_apply: &BTreeMap<String, String>,
+    baseline_after_apply: &BTreeMap<String, String>,
+) {
+    let root_copy = base.join("LICENSE");
+    if !root_copy.is_file() {
+        return;
+    }
+    let known: Vec<&str> = [
+        baseline_after_apply.get("LICENSE"),
+        baseline_before_apply.get("LICENSE"),
+    ]
+    .into_iter()
+    .flatten()
+    .map(String::as_str)
+    .filter(|sha| !sha.is_empty())
+    .collect();
+    if known.is_empty() {
+        return;
+    }
+    let Some(candidates) = blob_sha_file(&root_copy) else {
+        return;
+    };
+    if !candidates.iter().any(|sha| known.contains(&sha.as_str())) {
+        return;
+    }
+    let docs_copy = base.join("Docs").join("LICENSE");
+    if !docs_copy.is_file() {
+        if let Some(parent) = docs_copy.parent() {
+            if fs::create_dir_all(parent).is_err() {
+                return;
+            }
+        }
+        // Install the known copy into Docs/ and verify it before
+        // the root copy is backed up and removed.
+        let Ok(bytes) = fs::read(&root_copy) else {
+            return;
+        };
+        if fs::write(&docs_copy, &bytes).is_err()
+            || fs::read(&docs_copy).map(|copied| copied != bytes).unwrap_or(true)
+        {
+            let _ = fs::remove_file(&docs_copy);
+            return;
+        }
+    }
+    backup_and_remove_stray(backup_root, "LICENSE", &root_copy, "root-copy");
+}
+
+/// Install already-downloaded, verified files from the staging
+/// folder. Downloads are staged by repository path (see
+/// repo_path_join); destinations apply the local Docs/ mapping.
+/// On failure the error says how many files were already
+/// installed, because earlier files in the set stay in place.
+fn install_downloaded_files(
+    base: &Path,
+    temp_root: &Path,
+    files: &[RemoteFile],
+    baseline_before_apply: &BTreeMap<String, String>,
+    baseline_after_apply: &BTreeMap<String, String>,
+) -> Result<usize, String> {
+    let total = files.len();
+    let backup_root = crate::layout::file_backups_dir(base);
+    let mut installed = 0usize;
+    for file in files {
+        let destination = local_path(base, &file.path);
+        if destination.is_file() {
+            let backup = repo_path_join(&backup_root, &file.path);
+            if let Some(parent) = backup.parent() {
+                fs::create_dir_all(parent).map_err(|e| {
+                    partial_install_error(e.to_string(), installed, total)
+                })?;
+            }
+            fs::copy(&destination, &backup).map_err(|e| {
+                partial_install_error(e.to_string(), installed, total)
+            })?;
+        }
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent).map_err(|e| {
+                partial_install_error(e.to_string(), installed, total)
+            })?;
+        }
+        let downloaded = repo_path_join(temp_root, &file.path);
+        // rename can fail across filesystems; the temp folder sits
+        // beside the destination, so this is normally a plain move.
+        if fs::rename(&downloaded, &destination).is_err() {
+            fs::copy(&downloaded, &destination).map_err(|e| {
+                partial_install_error(e.to_string(), installed, total)
+            })?;
+            let _ = fs::remove_file(&downloaded);
+        }
+        installed += 1;
+    }
+    // A changelog/licence that still had a root copy (unmigrated
+    // or edited) now lives in Docs/, and a credits file that still
+    // had a Docs/ copy now lives in the root; back the stray copy
+    // up and remove it so each file has one home. Nothing is
+    // deleted without a backup.
+    for file in files {
+        let stray = if crate::layout::doc_path(base, &file.path).is_some() {
+            Some((base.join(&file.path), "root-copy"))
+        } else if file.path == crate::layout::CREDITS_FILE {
+            Some((base.join("Docs").join(&file.path), "docs-copy"))
+        } else {
+            None
+        };
+        if let Some((stray_copy, suffix)) = stray {
+            backup_and_remove_stray(&backup_root, &file.path, &stray_copy, suffix);
+        }
+    }
+    // LICENSE rarely changes, so it is usually absent from the
+    // update set; clean its stray root copy up anyway.
+    if !files.iter().any(|file| file.path == "LICENSE") {
+        cleanup_stray_root_license(
+            base,
+            &backup_root,
+            baseline_before_apply,
+            baseline_after_apply,
+        );
+    }
+    Ok(installed)
+}
+
 /// Download every pending file to a temporary folder, verify each
 /// blob SHA, back up the files being replaced and move the new ones
-/// into place. Nothing is replaced unless every download succeeds.
+/// into place. Nothing is replaced unless every download succeeds;
+/// if installing fails part-way, the error reports how many files
+/// were already installed.
 pub fn apply(
     base: &Path,
     progress: &mut dyn FnMut(u32, &str),
@@ -780,7 +968,10 @@ pub fn apply(
     let temp_root = crate::layout::update_temp_dir(base);
     let _ = fs::remove_dir_all(&temp_root);
 
-    // Download and verify everything first.
+    // Download and verify everything first. Staging uses the
+    // repository path, exactly where install_downloaded_files
+    // looks for it; the Docs/ mapping applies only to the final
+    // destination.
     let total = files.len();
     for (index, file) in files.iter().enumerate() {
         let percent = ((index as u32) * 90) / (total as u32);
@@ -808,82 +999,38 @@ pub fn apply(
                 file.path
             ));
         }
-        let target = local_path(&temp_root, &file.path);
+        let target = repo_path_join(&temp_root, &file.path);
         if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            fs::create_dir_all(parent).map_err(|e| {
+                let _ = fs::remove_dir_all(&temp_root);
+                e.to_string()
+            })?;
         }
-        fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+        fs::write(&target, &bytes).map_err(|e| {
+            let _ = fs::remove_dir_all(&temp_root);
+            e.to_string()
+        })?;
     }
 
     // Back up replaced files, then move the new ones into place.
     progress(95, "Installing updated files...");
-    let backup_root = crate::layout::file_backups_dir(base);
-    for file in &files {
-        let destination = local_path(base, &file.path);
-        if destination.is_file() {
-            let backup = {
-                let mut path = backup_root.clone();
-                for part in file.path.split('/') {
-                    path.push(part);
-                }
-                path
-            };
-            if let Some(parent) = backup.parent() {
-                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            fs::copy(&destination, &backup).map_err(|e| e.to_string())?;
+    let installed = match install_downloaded_files(
+        base,
+        &temp_root,
+        &files,
+        &pending.baseline_before_apply,
+        &pending.baseline_after_apply,
+    ) {
+        Ok(installed) => installed,
+        Err(error) => {
+            let _ = fs::remove_dir_all(&temp_root);
+            return Err(error);
         }
-        if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let downloaded = {
-            // Downloads are staged by repository path, without the
-            // Docs/ local mapping.
-            let mut staged = temp_root.clone();
-            for part in file.path.split('/') {
-                staged.push(part);
-            }
-            staged
-        };
-        // rename can fail across filesystems; the temp folder sits
-        // beside the destination, so this is normally a plain move.
-        if fs::rename(&downloaded, &destination).is_err() {
-            fs::copy(&downloaded, &destination).map_err(|e| e.to_string())?;
-            let _ = fs::remove_file(&downloaded);
-        }
-    }
-    // A changelog/licence that still had a root copy (unmigrated
-    // or edited) now lives in Docs/, and a credits file that still
-    // had a Docs/ copy now lives in the root; back the stray copy
-    // up and remove it so each file has one home. Nothing is
-    // deleted without a backup.
-    for file in &files {
-        let stray = if crate::layout::doc_path(base, &file.path).is_some() {
-            Some((base.join(&file.path), "root-copy"))
-        } else if file.path == crate::layout::CREDITS_FILE {
-            Some((base.join("Docs").join(&file.path), "docs-copy"))
-        } else {
-            None
-        };
-        if let Some((stray_copy, suffix)) = stray {
-            if stray_copy.is_file() {
-                let mut backup = backup_root.join(&file.path);
-                if backup.exists() {
-                    backup = backup_root.join(format!("{}.{suffix}", file.path));
-                }
-                if let Some(parent) = backup.parent() {
-                    let _ = fs::create_dir_all(parent);
-                }
-                if fs::copy(&stray_copy, &backup).is_ok() {
-                    let _ = fs::remove_file(&stray_copy);
-                }
-            }
-        }
-    }
+    };
     let _ = fs::remove_dir_all(&temp_root);
     save_baseline(base, &pending.baseline_after_apply, pending.recovery_decided);
     progress(100, "Update complete.");
-    Ok(total)
+    Ok(installed)
 }
 
 #[cfg(test)]
@@ -951,6 +1098,11 @@ mod tests {
         assert_eq!(normalize_crlf(b"a\rb\r\n"), b"a\rb\n".to_vec());
         assert!(is_text_file(Path::new("Base UI/atlas.svg")));
         assert!(is_text_file(Path::new("Base UI/panel.layout")));
+        // Extensionless shipped licence: CRLF zip copy hashes like
+        // the repository blob, so migration recognizes it.
+        assert!(is_text_file(Path::new("LICENSE")));
+        assert!(blob_sha_candidates(Path::new("LICENSE"), b"one\r\ntwo\r\n")
+            .contains(&blob_sha_bytes(b"one\ntwo\n")));
         assert!(!is_text_file(Path::new("Base UI/strings.stbl")));
     }
 
@@ -1209,6 +1361,179 @@ mod tests {
         assert!(local
             .get("Credits - For Sharing.txt")
             .is_some_and(|shas| shas.contains(&blob_sha_bytes(b"credits"))));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    fn install_test_base(name: &str) -> PathBuf {
+        let base = std::env::temp_dir().join(format!(
+            "cloud-ui-update-install-{name}-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        base
+    }
+
+    fn write_test_file(path: &Path, content: &str) {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).unwrap();
+        }
+        fs::write(path, content).unwrap();
+    }
+
+    #[test]
+    fn staging_path_matches_install_source_for_documents() {
+        let temp = Path::new("temp-root");
+        for path in [
+            "CHANGELOG.md",
+            "LICENSE",
+            "Credits - For Sharing.txt",
+            "Base UI/HUD - Live Mode/atlas.svg",
+        ] {
+            // The download staging target and the install source
+            // are the same repo_path_join; the Docs/ mapping only
+            // applies to the final destination.
+            assert_eq!(
+                repo_path_join(temp, path),
+                temp.join(path.replace('/', std::path::MAIN_SEPARATOR_STR))
+            );
+        }
+        assert_eq!(
+            local_path(Path::new("tool"), "CHANGELOG.md"),
+            Path::new("tool").join("Docs").join("CHANGELOG.md")
+        );
+        assert_eq!(
+            repo_path_join(temp, "CHANGELOG.md"),
+            temp.join("CHANGELOG.md")
+        );
+    }
+
+    #[test]
+    fn install_old_layout_27_files_changelog_docs_and_license_cleanup() {
+        // Reproduces the reported update: 25 Base UI files plus
+        // CHANGELOG.md and README.md, staged by repository path,
+        // on an old-layout folder whose root LICENSE is the CRLF
+        // shipped copy and is not part of the update set.
+        let base = install_test_base("old-layout-27");
+        let temp_root = base.join(".cloud-ui/update/temp");
+        let mut files = Vec::new();
+        for index in 0..25 {
+            let path = format!("Base UI/folder-{index}/atlas-{index}.svg");
+            write_test_file(&repo_path_join(&base, &path), "old");
+            write_test_file(&repo_path_join(&temp_root, &path), "new");
+            files.push(remote(&path, "new"));
+        }
+        write_test_file(&base.join("CHANGELOG.md"), "# old changelog\n");
+        write_test_file(&temp_root.join("CHANGELOG.md"), "# new changelog\n");
+        files.push(remote("CHANGELOG.md", "new"));
+        write_test_file(&base.join("README.md"), "old readme\n");
+        write_test_file(&temp_root.join("README.md"), "new readme\n");
+        files.push(remote("README.md", "new"));
+        assert_eq!(files.len(), 27);
+
+        let license_lf = "licence line one\nlicence line two\n";
+        write_test_file(
+            &base.join("LICENSE"),
+            &license_lf.replace('\n', "\r\n"),
+        );
+        let baseline: BTreeMap<String, String> = [(
+            "LICENSE".to_string(),
+            blob_sha_bytes(license_lf.as_bytes()),
+        )]
+        .into_iter()
+        .collect();
+
+        let installed = install_downloaded_files(
+            &base,
+            &temp_root,
+            &files,
+            &baseline,
+            &baseline,
+        )
+        .expect("install succeeds");
+        assert_eq!(installed, 27);
+        assert_eq!(
+            fs::read_to_string(base.join("Docs/CHANGELOG.md")).unwrap(),
+            "# new changelog\n"
+        );
+        assert!(!base.join("CHANGELOG.md").exists());
+        assert_eq!(
+            fs::read_to_string(base.join("README.md")).unwrap(),
+            "new readme\n"
+        );
+        assert_eq!(
+            fs::read_to_string(
+                base.join(".cloud-ui/update/backups/files/CHANGELOG.md.root-copy")
+            )
+            .unwrap(),
+            "# old changelog\n"
+        );
+        // Known root LICENSE: installed into Docs/, backed up,
+        // removed from the root, even though it was not updated.
+        assert_eq!(
+            fs::read_to_string(base.join("Docs/LICENSE")).unwrap(),
+            license_lf.replace('\n', "\r\n")
+        );
+        assert!(!base.join("LICENSE").exists());
+        assert_eq!(
+            fs::read_to_string(
+                base.join(".cloud-ui/update/backups/files/LICENSE.root-copy")
+            )
+            .unwrap(),
+            license_lf.replace('\n', "\r\n")
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn install_failure_reports_partial_count() {
+        let base = install_test_base("partial");
+        let temp_root = base.join(".cloud-ui/update/temp");
+        write_test_file(&base.join("Base UI/atlas.svg"), "old");
+        write_test_file(&temp_root.join("Base UI/atlas.svg"), "new");
+        // CHANGELOG.md is missing from staging, like the old bug.
+        let files = vec![
+            remote("Base UI/atlas.svg", "new"),
+            remote("CHANGELOG.md", "new"),
+        ];
+        let baseline = BTreeMap::new();
+        let error = install_downloaded_files(
+            &base,
+            &temp_root,
+            &files,
+            &baseline,
+            &baseline,
+        )
+        .expect_err("missing staged file fails");
+        assert!(error.contains("1 of 2 files were installed"), "{error}");
+        assert_eq!(
+            fs::read_to_string(base.join("Base UI/atlas.svg")).unwrap(),
+            "new"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn edited_root_license_is_preserved() {
+        let base = install_test_base("edited-license");
+        let temp_root = base.join(".cloud-ui/update/temp");
+        write_test_file(&base.join("README.md"), "old");
+        write_test_file(&temp_root.join("README.md"), "new");
+        write_test_file(&base.join("LICENSE"), "my edited licence\n");
+        let baseline: BTreeMap<String, String> = [(
+            "LICENSE".to_string(),
+            blob_sha_bytes(b"shipped licence\n"),
+        )]
+        .into_iter()
+        .collect();
+        let files = vec![remote("README.md", "new")];
+        install_downloaded_files(&base, &temp_root, &files, &baseline, &baseline)
+            .expect("install succeeds");
+        assert_eq!(
+            fs::read_to_string(base.join("LICENSE")).unwrap(),
+            "my edited licence\n"
+        );
+        assert!(!base.join("Docs/LICENSE").exists());
         let _ = fs::remove_dir_all(&base);
     }
 

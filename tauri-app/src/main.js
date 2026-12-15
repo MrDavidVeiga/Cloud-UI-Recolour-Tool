@@ -1906,7 +1906,7 @@ async function wireUpdateEvents() {
     const detail =
       updateMode === "app"
         ? "The current executable was not replaced. You can keep using the tool and try again next time it opens."
-        : "No files were replaced. You can keep using the tool and try again next time it opens.";
+        : "You can keep using the tool.";
     finishUpdatePopup(
       "Update failed",
       `${event.payload.message}\n\n${detail}`,
