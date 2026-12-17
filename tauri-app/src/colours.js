@@ -22,7 +22,16 @@ export const COLOUR_KEYS = [
   "HUD Accent Light",
   "HUD Accent Dark",
   "Loading Bar",
+  "Needs Bar Background",
 ];
+
+// The background behind the in-game needs bars. It is not derived
+// from the accent: every built-in palette defaults it to white and
+// accent regeneration / mode transforms preserve the chosen value.
+export const NEEDS_BAR_BACKGROUND_DEFAULT = "#ffffff";
+// The fixed green fill of the needs bars themselves, used by the
+// contrast checker against the chosen background.
+export const NEEDS_FILL = "#8cff5c";
 
 export const PRESETS = ["Light", "Colourful", "Dark"];
 
@@ -51,6 +60,7 @@ export const PRISM_GREEN_DARK = {
   "HUD Accent Light": "#171717",
   "HUD Accent Dark": "#444444",
   "Loading Bar": "#7fad2d",
+  "Needs Bar Background": "#ffffff",
 };
 
 // The original Cloud UI Light palette, replicated into the Dark
@@ -73,6 +83,7 @@ export const ORIGINAL_LIGHT = {
   "HUD Accent Light": "#ffffff",
   "HUD Accent Dark": "#b3b3b3",
   "Loading Bar": "#dbb6ff",
+  "Needs Bar Background": "#ffffff",
 };
 
 // The original Cloud UI Colourful palette, replicated the same way:
@@ -91,6 +102,7 @@ export const ORIGINAL_COLOURFUL = {
   "HUD Accent Light": "#f7f0ff",
   "HUD Accent Dark": "#c398ff",
   "Loading Bar": "#d4b6ff",
+  "Needs Bar Background": "#ffffff",
 };
 
 // The base preset in each mode, exactly as defined: green only in
@@ -118,32 +130,32 @@ export const GALLERY_PRESETS = [
     "Main Font": "#eaf4ff", "Darkest Accent": "#0b3d66", "Dark Accent": "#14639e",
     "Main Accent": "#1f8ac0", "Light Accent": "#5db9e8", "Background Light": "#16324a",
     "Background Dark": "#102636", "HUD Background 1": "#0a1a28", "HUD Background 2": "#14334d",
-    "HUD Accent Light": "#1b425f", "HUD Accent Dark": "#3d6a8a", "Loading Bar": "#1f8ac0" } },
+    "HUD Accent Light": "#1b425f", "HUD Accent Dark": "#3d6a8a", "Loading Bar": "#1f8ac0", "Needs Bar Background": "#ffffff" } },
   { name: "Rose", base: "Colourful", opacity: "0.75", colours: {
     "Main Font": "#5a3542", "Darkest Accent": "#b23a5e", "Dark Accent": "#d95d82",
     "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
     "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
-    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab" } },
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab", "Needs Bar Background": "#ffffff" } },
   { name: "Sunset", base: "Colourful", opacity: "0.80", colours: {
     "Main Font": "#5c3320", "Darkest Accent": "#b34a12", "Dark Accent": "#e06a1f",
     "Main Accent": "#f59a3c", "Light Accent": "#ffc46b", "Background Light": "#ffe3ba",
     "Background Dark": "#ffd29a", "HUD Background 1": "#ffb877", "HUD Background 2": "#ffcf9e",
-    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#e08a4c", "Loading Bar": "#f59a3c" } },
+    "HUD Accent Light": "#fff1de", "HUD Accent Dark": "#e08a4c", "Loading Bar": "#f59a3c", "Needs Bar Background": "#ffffff" } },
   { name: "Forest", base: "Colourful", opacity: "1", colours: {
     "Main Font": "#e8f5e9", "Darkest Accent": "#123d2a", "Dark Accent": "#1d5c3d",
     "Main Accent": "#2e8b57", "Light Accent": "#66c48a", "Background Light": "#1c3328",
     "Background Dark": "#15291f", "HUD Background 1": "#0d1f16", "HUD Background 2": "#1e3a2c",
-    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#4a7a5f", "Loading Bar": "#2e8b57" } },
+    "HUD Accent Light": "#274a38", "HUD Accent Dark": "#4a7a5f", "Loading Bar": "#2e8b57", "Needs Bar Background": "#ffffff" } },
   { name: "Lavender", base: "Colourful", opacity: "0.75", colours: {
     "Main Font": "#463a5e", "Darkest Accent": "#6d4fa1", "Dark Accent": "#8f6fc4",
     "Main Accent": "#b79ce0", "Light Accent": "#d9c8f5", "Background Light": "#ece4fa",
     "Background Dark": "#ddcff5", "HUD Background 1": "#f7f3ff", "HUD Background 2": "#e9e0fa",
-    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#a68fc9", "Loading Bar": "#b79ce0" } },
+    "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#a68fc9", "Loading Bar": "#b79ce0", "Needs Bar Background": "#ffffff" } },
   { name: "Mono", base: "Dark", opacity: "1", colours: {
     "Main Font": "#f0f0f0", "Darkest Accent": "#3a3a3a", "Dark Accent": "#5a5a5a",
     "Main Accent": "#8a8a8a", "Light Accent": "#c4c4c4", "Background Light": "#2e2e2e",
     "Background Dark": "#262626", "HUD Background 1": "#141414", "HUD Background 2": "#242424",
-    "HUD Accent Light": "#333333", "HUD Accent Dark": "#666666", "Loading Bar": "#8a8a8a" } },
+    "HUD Accent Light": "#333333", "HUD Accent Dark": "#666666", "Loading Bar": "#8a8a8a", "Needs Bar Background": "#ffffff" } },
 ];
 
 // The Light/Colourful/Dark tabs are the defaults (PrismUI Green
@@ -304,6 +316,10 @@ export function generateSurfaceColours(mainAccent, mode) {
 export function coloursForMode(colours, mode) {
   return {
     ...colours,
+    // Not accent- or mode-derived: preserved exactly (old palettes
+    // without the key fall back to the white default).
+    "Needs Bar Background":
+      colours["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT,
     "Main Font": mode === "Dark" ? "#ebebeb" : "#545354",
     ...generateSurfaceColours(colours["Main Accent"], mode),
   };
@@ -331,8 +347,8 @@ export const DEFAULT_COLOURS = (() => {
 // control): the accent family and the mode's surfaces follow the new
 // accent, so no surface keeps the previous palette's hue. Colours the
 // user edited explicitly in the detailed controls (customKeys) are
-// preserved; the Main Font and a custom Loading Bar are preserved
-// too. The Loading Bar follows the accent only while it still equals
+// preserved; the Main Font, a custom Loading Bar and the Needs Bar
+// Background (never accent-derived) are preserved too. The Loading Bar follows the accent only while it still equals
 // the previous Main Accent.
 export function regenerateFromAccent(colours, mainAccent, mode, customKeys = new Set()) {
   const shades = generateShades(mainAccent);
@@ -344,6 +360,9 @@ export function regenerateFromAccent(colours, mainAccent, mode, customKeys = new
   const surfaces = generateSurfaceColours(mainAccent, mode);
   for (const key of SURFACE_KEYS) {
     if (!customKeys.has(key)) next[key] = surfaces[key];
+  }
+  if (!next["Needs Bar Background"]) {
+    next["Needs Bar Background"] = NEEDS_BAR_BACKGROUND_DEFAULT;
   }
   if (
     !customKeys.has("Loading Bar") &&
@@ -407,13 +426,23 @@ export function contrastChecks(colours, mode) {
     ["Hover text on Main Accent", hoverText, colours["Main Accent"]],
     ["Selected tab text on Light Accent", selectedText, colours["Light Accent"]],
     ["Pressed text on Light Accent", pressedText, colours["Light Accent"]],
+    // The needs bars fill with a fixed green on a track that is
+    // white by default (1.27:1, the original look), so this pair
+    // only warns when the chosen background approaches the fill
+    // colour itself and the fill would disappear.
+    [
+      "Needs fill on Needs Bar Background",
+      NEEDS_FILL,
+      colours["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT,
+      1.15,
+    ],
   ];
-  return pairs.map(([label, foreground, background]) => {
+  return pairs.map(([label, foreground, background, floor = 3]) => {
     const ratio = contrastRatio(foreground, background);
     // 3:1 is the floor for the large/bold UI captions checked
     // here; the original Light/Colourful palettes sit above it,
     // while white-on-light-accent invisible text falls well below.
-    return { label, foreground, background, ratio, ok: ratio >= 3 };
+    return { label, foreground, background, ratio, ok: ratio >= floor };
   });
 }
 

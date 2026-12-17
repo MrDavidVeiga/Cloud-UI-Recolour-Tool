@@ -15,6 +15,7 @@ import {
   regenerateFromAccent,
   contrastWarnings,
   isLightColour,
+  NEEDS_BAR_BACKGROUND_DEFAULT,
   PaletteHistory,
 } from "./colours.js";
 import { StartupUpdateGate } from "./update-gate.js";
@@ -75,6 +76,7 @@ const state = {
   baseUiExists: false,
   previewSvg: null,
   generating: false,
+  cancelling: false,
   // Colours edited explicitly in the detailed controls (or imported).
   // Accent regeneration preserves them; reapplying a mode or a
   // gallery palette clears the set and regenerates everything.
@@ -110,11 +112,173 @@ const paletteHistory = new PaletteHistory(paletteSnapshot());
 function recordHistory(coalesceKey = null) {
   paletteHistory.push(paletteSnapshot(), { coalesceKey });
   updateFooterStatus();
+  scheduleSessionSave();
 }
 
 function replaceHistorySelection() {
   paletteHistory.replaceCurrent(paletteSnapshot());
   updateFooterStatus();
+  scheduleSessionSave();
+}
+
+// ---------- Last-session restore ----------
+// The current palette/mode/name/selection is saved (debounced) on
+// every change and restored silently on the next start, so closing
+// the tool never loses work in progress. Saving only starts after
+// the restore attempt in init(), so the defaults can never overwrite
+// a saved session before it has been read.
+
+let sessionReady = false;
+let restoringSession = false;
+let sessionSaveTimer = null;
+
+function currentSession() {
+  return {
+    preset: state.preset,
+    colours: { ...state.colours },
+    customKeys: [...state.customColourKeys],
+    opacity: state.opacity,
+    uiName: $("ui-name")?.value ?? "My Custom UI",
+    selectedPreset: state.selectedPreset,
+  };
+}
+
+function scheduleSessionSave() {
+  if (!sessionReady || restoringSession) return;
+  if (sessionSaveTimer) clearTimeout(sessionSaveTimer);
+  sessionSaveTimer = setTimeout(() => {
+    sessionSaveTimer = null;
+    invoke("save_session", { session: currentSession() }).catch(() => {});
+  }, 400);
+}
+
+const HEX_COLOUR_RE = /^#[0-9a-fA-F]{6}$/;
+function validSessionColour(value) {
+  return typeof value === "string" && HEX_COLOUR_RE.test(value.trim())
+    ? value.trim().toLowerCase()
+    : null;
+}
+
+function paletteMatches(colours, opacity, presetColours, presetOpacity) {
+  if (String(opacity) !== String(presetOpacity)) return false;
+  return COLOUR_KEYS.every((key) => {
+    const expected =
+      presetColours?.[key] ||
+      (key === "Needs Bar Background" ? NEEDS_BAR_BACKGROUND_DEFAULT : null);
+    return (
+      expected &&
+      String(colours[key]).toLowerCase() === String(expected).toLowerCase()
+    );
+  });
+}
+
+// Apply a loaded session field by field: anything missing or
+// corrupt falls back to that field's default instead of discarding
+// the whole session. Returns false when there was no usable
+// session object at all.
+function applySession(session) {
+  if (!session || typeof session !== "object" || Array.isArray(session)) {
+    return false;
+  }
+  restoringSession = true;
+  try {
+    const mode = [session.preset, session.mode, session.colourMode, session.colorMode]
+      .find((value) => ["Light", "Colourful", "Dark"].includes(value));
+    if (mode) setPresetRadioOnly(mode);
+
+    const savedColours =
+      session.colours && typeof session.colours === "object"
+        ? session.colours
+        : session.colors && typeof session.colors === "object"
+          ? session.colors
+          : {};
+    for (const key of COLOUR_KEYS) {
+      const value = validSessionColour(savedColours[key]);
+      setColour(key, value || DEFAULT_COLOURS[key][state.preset], false);
+    }
+
+    const customKeys =
+      session.customKeys ?? session.customColourKeys ??
+      session.custom_keys ?? session.custom_colour_keys;
+    state.customColourKeys = new Set(
+      Array.isArray(customKeys)
+        ? customKeys.filter((key) => COLOUR_KEYS.includes(key))
+        : [],
+    );
+
+    const rawOpacity = session.opacity ?? savedColours["Opacity"];
+    const opacity = Number(rawOpacity);
+    setOpacity(
+      rawOpacity !== undefined &&
+        rawOpacity !== null &&
+        rawOpacity !== "" &&
+        Number.isFinite(opacity) &&
+        opacity >= 0 &&
+        opacity <= 1
+        ? String(rawOpacity)
+        : MODE_OPACITY[state.preset],
+      false,
+    );
+
+    const uiName = session.uiName ?? session.ui_name;
+    if (typeof uiName === "string" && normalizedUiName(uiName)) {
+      $("ui-name").value = normalizedUiName(uiName);
+    }
+
+    // The selected preset name only sticks when it still exists and
+    // the restored palette still matches it; otherwise the restored
+    // palette is an unsaved Custom one (Save preset enabled) --
+    // unless it exactly matches a saved preset, which is then
+    // selected instead.
+    const wanted =
+      session.selectedPreset ?? session.selected_preset ??
+      session.selectedPresetName ?? session.presetName;
+    const savedMatch = state.savedPresets.find((preset) =>
+      paletteMatches(state.colours, state.opacity, preset.colours, preset.opacity) &&
+      (!preset.base || preset.base === state.preset),
+    );
+    if (wanted === BASE_PRESET.name) {
+      state.selectedPreset = paletteMatches(
+        state.colours, state.opacity,
+        basePaletteForMode(state.preset), MODE_OPACITY[state.preset],
+      ) ? BASE_PRESET.name : (savedMatch ? savedMatch.name : "Custom");
+    } else if (PRESET_PALETTES.some((preset) => preset.name === wanted)) {
+      const gallery = PRESET_PALETTES.find((preset) => preset.name === wanted);
+      state.selectedPreset = paletteMatches(
+        state.colours, state.opacity, gallery.colours, gallery.opacity,
+      ) && gallery.base === state.preset
+        ? gallery.name
+        : (savedMatch ? savedMatch.name : "Custom");
+    } else if (state.savedPresets.some((preset) => preset.name === wanted)) {
+      state.selectedPreset =
+        savedMatch && savedMatch.name === wanted ? wanted : "Custom";
+    } else if (wanted === "Custom" || typeof wanted === "string") {
+      state.selectedPreset = savedMatch ? savedMatch.name : "Custom";
+    }
+    // No usable selection field: keep the default selection only
+    // when the palette is still the default one.
+    if (typeof wanted !== "string" && state.selectedPreset === BASE_PRESET.name &&
+        !paletteMatches(state.colours, state.opacity,
+          basePaletteForMode(state.preset), MODE_OPACITY[state.preset])) {
+      state.selectedPreset = savedMatch ? savedMatch.name : "Custom";
+    }
+  } finally {
+    restoringSession = false;
+  }
+  buildPresetMenu();
+  updatePresetDropdown();
+  updateFooterStatus();
+  return true;
+}
+
+async function restoreSession() {
+  let session = null;
+  try {
+    session = await invoke("load_session");
+  } catch (e) {
+    return; // No session support / unreadable: open with defaults.
+  }
+  if (session) applySession(session);
 }
 
 function updateFooterStatus() {
@@ -176,6 +340,7 @@ function applyPaletteSnapshot(snapshot) {
   buildPresetMenu();
   updatePresetDropdown();
   updateFooterStatus();
+  scheduleSessionSave();
   schedulePreview();
 }
 
@@ -339,6 +504,9 @@ function previewReplacements() {
     // the preview file itself keeps their #7fad2d source fill.
     ["#00e5ff", c["Loading Bar"]],
     ["rgb(0,229,255)", hexToRgbString(c["Loading Bar"])],
+    // Internal placeholder for the needs-bar background elements.
+    ["#e500ff", c["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT],
+    ["rgb(229,0,255)", hexToRgbString(c["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT)],
     ["#141414", pie],
     ["rgb(20,20,20)", hexToRgbString(pie)],
     ["opacity:0.801", `opacity:${opacity}`, true],
@@ -777,7 +945,7 @@ function setColour(key, value, updatePreview = true, custom = false) {
 const DETAILED_GROUPS = [
   ["Accents", ["Darkest Accent", "Dark Accent", "Main Accent", "Light Accent"]],
   ["Surfaces", ["Background Light", "Background Dark", "HUD Background 1", "HUD Background 2", "HUD Accent Light", "HUD Accent Dark"]],
-  ["Text and Loading", ["Main Font", "Loading Bar"]],
+  ["Text, Loading and Needs", ["Main Font", "Loading Bar", "Needs Bar Background"]],
 ];
 
 function baselinePalette() {
@@ -785,7 +953,16 @@ function baselinePalette() {
     (preset) => preset.name === state.selectedPreset,
   );
   if (selected) {
-    return { colours: selected.colours, opacity: selected.opacity };
+    return {
+      colours: {
+        ...selected.colours,
+        // Saved presets from before this control existed have no
+        // Needs Bar Background: their baseline is the white default.
+        "Needs Bar Background":
+          selected.colours["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT,
+      },
+      opacity: selected.opacity,
+    };
   }
   return {
     colours: basePaletteForMode(state.preset),
@@ -807,9 +984,12 @@ function resetDetailedGroup(groupName) {
   if (!group) return;
   let changed = false;
   for (const key of group[1]) {
-    if (state.colours[key] !== baseline.colours[key]) changed = true;
+    const baselineValue =
+      baseline.colours[key] ||
+      (key === "Needs Bar Background" ? NEEDS_BAR_BACKGROUND_DEFAULT : state.colours[key]);
+    if (state.colours[key] !== baselineValue) changed = true;
     state.customColourKeys.delete(key);
-    setColour(key, baseline.colours[key], false);
+    setColour(key, baselineValue, false);
   }
   if (!changed) return;
   if (state.selectedPreset !== "Custom") markPresetCustom();
@@ -973,10 +1153,19 @@ function updatePresetDropdown() {
   // Only user-saved presets can be deleted; the built-in palettes
   // (PrismUI Green and the gallery) never can.
   const deleteBtn = $("delete-preset-btn");
-  if (deleteBtn) {
-    deleteBtn.disabled = !state.savedPresets.some(
-      (preset) => preset.name === state.selectedPreset,
-    );
+  const isSavedSelected = state.savedPresets.some(
+    (preset) => preset.name === state.selectedPreset,
+  );
+  if (deleteBtn) deleteBtn.disabled = !isSavedSelected;
+  // Rename/duplicate likewise only apply to user-saved presets; the
+  // built-in palettes (PrismUI Green and the gallery) are protected.
+  for (const [id, verb] of [["rename-preset-btn", "rename"], ["duplicate-preset-btn", "duplicate"]]) {
+    const btn = $(id);
+    if (!btn) continue;
+    btn.disabled = !isSavedSelected;
+    btn.title = isSavedSelected
+      ? `${verb[0].toUpperCase()}${verb.slice(1)} the saved preset "${state.selectedPreset}"`
+      : `Select a saved preset to ${verb} it`;
   }
   updateFooterStatus();
 }
@@ -1035,6 +1224,10 @@ function applySavedPreset(saved) {
   setPresetRadioOnly(saved.base);
   for (const key of COLOUR_KEYS) {
     if (saved.colours[key]) setColour(key, saved.colours[key], false);
+    // Presets saved before this control existed default to white.
+    else if (key === "Needs Bar Background") {
+      setColour(key, NEEDS_BAR_BACKGROUND_DEFAULT, false);
+    }
   }
   setOpacity(saved.opacity, false);
   buildPresetMenu();
@@ -1186,9 +1379,13 @@ function buildPresetDropdown() {
 
 // ---------- Save / delete user presets (Presets folder) ----------
 
-function askPresetName(defaultName) {
+function askPresetName(defaultName, options = {}) {
   return new Promise((resolve) => {
     const input = $("preset-name-input");
+    $("preset-name-title").textContent = options.title || "Save preset";
+    $("preset-name-body").textContent =
+      options.body || "Save the current colours as a preset in the Presets folder.";
+    $("preset-name-confirm").textContent = options.confirmLabel || "Save";
     input.value = defaultName;
     $("preset-name-backdrop").hidden = false;
     input.focus({ preventScroll: true });
@@ -1233,7 +1430,7 @@ $("save-preset-btn").addEventListener("click", async () => {
   };
   try {
     let result = await invoke("save_preset", { ...payload, overwrite: false });
-    if (result.exists) {
+    if (result.exists || result.status === "exists") {
       const replace = await askConfirm(
         "Replace saved preset?",
         `A saved preset named "${result.name}" already exists in the Presets folder. Replace it with the current colours?`,
@@ -1272,6 +1469,58 @@ $("delete-preset-btn").addEventListener("click", async () => {
     showMessage("Could not delete preset", String(e));
   }
 });
+
+// Rename / duplicate a user-saved preset. The backend result
+// mirrors save_preset: { name, exists } (or a status field), where
+// exists means the target name is taken and nothing was changed
+// until the user confirms the overwrite.
+let presetActionBusy = false;
+async function renameOrDuplicatePreset(kind) {
+  const name = state.selectedPreset;
+  if (presetActionBusy) return;
+  if (!state.savedPresets.some((preset) => preset.name === name)) return;
+  const isRename = kind === "rename";
+  const verb = isRename ? "Rename" : "Duplicate";
+  const newName = await askPresetName(isRename ? name : `${name} copy`, {
+    title: `${verb} preset`,
+    body: isRename
+      ? `Rename the saved preset "${name}" in the Presets folder.`
+      : `Save a copy of the saved preset "${name}" under a new name in the Presets folder.`,
+    confirmLabel: verb,
+  });
+  if (!newName || (isRename && newName === name)) return;
+  presetActionBusy = true;
+  try {
+    const command = isRename ? "rename_preset" : "duplicate_preset";
+    let result = await invoke(command, { name, newName, overwrite: false });
+    if (result?.exists || result?.status === "exists") {
+      const replace = await askConfirm(
+        "Replace saved preset?",
+        `A saved preset named "${result.name || newName}" already exists in the Presets folder. Replace it?`,
+        "Replace",
+      );
+      if (!replace) return;
+      result = await invoke(command, { name, newName, overwrite: true });
+    }
+    const resultName = result?.name || result?.newName || newName;
+    await refreshSavedPresets(resultName);
+    replaceHistorySelection();
+    showMessage(
+      isRename ? "Preset renamed" : "Preset duplicated",
+      isRename
+        ? `"${name}" was renamed to "${resultName}" in the Presets folder.`
+        : `"${name}" was duplicated as "${resultName}" in the Presets folder.`,
+    );
+  } catch (e) {
+    showMessage(`Could not ${verb.toLowerCase()} preset`, String(e));
+  } finally {
+    presetActionBusy = false;
+    updatePresetDropdown();
+  }
+}
+
+$("rename-preset-btn").addEventListener("click", () => renameOrDuplicatePreset("rename"));
+$("duplicate-preset-btn").addEventListener("click", () => renameOrDuplicatePreset("duplicate"));
 
 function applyPreset(preset) {
   state.preset = preset;
@@ -1438,9 +1687,11 @@ function normalizedUiName(value = $("ui-name").value) {
   return value.trim().replace(/[. ]+$/, "");
 }
 
+$("ui-name").addEventListener("input", scheduleSessionSave);
 $("ui-name").addEventListener("blur", () => {
   const normalized = normalizedUiName();
   if (normalized) $("ui-name").value = normalized;
+  scheduleSessionSave();
 });
 
 function validateAllInputs() {
@@ -1567,6 +1818,11 @@ $("import-btn").addEventListener("click", async () => {
   if (!("Loading Bar" in result.values) && result.values["Main Accent"]) {
     setColour("Loading Bar", result.values["Main Accent"], false, true);
   }
+  // Older Colour_Selections.txt files have no Needs Bar Background:
+  // it defaults to white.
+  if (!("Needs Bar Background" in result.values)) {
+    setColour("Needs Bar Background", NEEDS_BAR_BACKGROUND_DEFAULT, false, true);
+  }
   if (result.preset) setPresetRadioOnly(result.preset);
   // Imported colours are a new palette until saved as a preset.
   markPresetCustom();
@@ -1683,6 +1939,10 @@ function openProgressPopup() {
   $("progress-detail").hidden = true;
   $("progress-detail").textContent = "";
   $("progress-close").hidden = true;
+  const cancelBtn = $("progress-cancel");
+  cancelBtn.hidden = false;
+  cancelBtn.disabled = false;
+  cancelBtn.textContent = "Cancel";
   setProgress(0, "Starting...");
   $("progress-backdrop").hidden = false;
   document.querySelector(".progress-modal").focus({ preventScroll: true });
@@ -1690,12 +1950,36 @@ function openProgressPopup() {
 
 function finishProgressPopup(title, message, percent) {
   $("progress-title").textContent = title;
-  setProgress(percent, title === "Done!" ? "Done!" : "Failed.");
+  setProgress(
+    percent,
+    title === "Done!" ? "Done!" : title === "Cancelled" ? "Cancelled." : "Failed.",
+  );
+  // The Done message includes the multiline validation report; the
+  // detail element preserves line breaks and scrolls (style.css).
   $("progress-detail").textContent = message || "";
   $("progress-detail").hidden = !message;
+  $("progress-cancel").hidden = true;
   $("progress-close").hidden = false;
   $("progress-close").focus({ preventScroll: true });
 }
+
+$("progress-cancel").addEventListener("click", async () => {
+  if (!state.generating || state.cancelling) return;
+  state.cancelling = true;
+  const cancelBtn = $("progress-cancel");
+  cancelBtn.disabled = true;
+  cancelBtn.textContent = "Cancelling...";
+  try {
+    await invoke("cancel_generation");
+    // The generate-cancelled event resets the popup.
+  } catch (e) {
+    state.cancelling = false;
+    cancelBtn.disabled = false;
+    cancelBtn.textContent = "Cancel";
+    $("progress-detail").textContent = `Could not cancel generation.\n\n${e}`;
+    $("progress-detail").hidden = false;
+  }
+});
 
 $("progress-close").addEventListener("click", () => {
   if (!state.generating) $("progress-backdrop").hidden = true;
@@ -1776,6 +2060,7 @@ $("create-btn").addEventListener("click", async () => {
   colours["Opacity"] = $("opacity-number").value.trim();
 
   state.generating = true;
+  state.cancelling = false;
   $("create-btn").disabled = true;
   openProgressPopup();
 
@@ -1793,8 +2078,12 @@ $("create-btn").addEventListener("click", async () => {
     });
   } catch (e) {
     state.generating = false;
+    state.cancelling = false;
     $("create-btn").disabled = false;
-    finishProgressPopup("Error", String(e), 0);
+    // A cancellation already reported via generate-cancelled wins.
+    if ($("progress-title").textContent !== "Cancelled") {
+      finishProgressPopup("Error", String(e), 0);
+    }
   }
 });
 
@@ -1806,6 +2095,7 @@ async function wireGenerateEvents() {
   });
   await listen("generate-done", (event) => {
     state.generating = false;
+    state.cancelling = false;
     $("create-btn").disabled = false;
     finishProgressPopup("Done!", event.payload.message, 100);
     // The generated colours were saved automatically to the Presets
@@ -1814,8 +2104,20 @@ async function wireGenerateEvents() {
   });
   await listen("generate-error", (event) => {
     state.generating = false;
+    state.cancelling = false;
     $("create-btn").disabled = false;
     finishProgressPopup("Error", event.payload.message, $("progress-track").getAttribute("aria-valuenow"));
+  });
+  await listen("generate-cancelled", (event) => {
+    state.generating = false;
+    state.cancelling = false;
+    $("create-btn").disabled = false;
+    // No preset refresh: a cancelled generation saved nothing.
+    finishProgressPopup(
+      "Cancelled",
+      event.payload?.message || "Generation was cancelled.",
+      $("progress-track").getAttribute("aria-valuenow"),
+    );
   });
 }
 
@@ -1829,6 +2131,19 @@ let updating = false;
 let updateMode = "files";
 let updateListenersReady = false;
 let updateCheckStarted = false;
+// Manual ("Check for updates" button) checks are user-initiated:
+// they bypass the startup interaction gate and always report their
+// outcome in the footer status line instead of failing silently.
+let manualUpdateChecking = false;
+let updatePromptManual = false;
+
+function setUpdateCheckStatus(text, isError = false) {
+  const status = $("update-check-status");
+  if (!status) return;
+  status.textContent = text;
+  status.title = text;
+  status.classList.toggle("is-error", isError);
+}
 
 function formatBytes(bytes) {
   if (!bytes) return "";
@@ -1846,16 +2161,24 @@ function setUpdateProgress(percent, message) {
 function closeUpdatePopup() {
   if (updating) return;
   $("update-backdrop").hidden = true;
+  const wasManual = updatePromptManual;
+  updatePromptManual = false;
   // Declining or closing the executable prompt still allows the
   // Base UI file check to run.
   if (updateMode === "app") {
     updateMode = "files";
-    updateGate.beginFollowUpCheck();
-    checkForFileUpdates()
-      .then((shown) => {
-        if (!shown) updateGate.finishCheck();
-      })
-      .catch(() => updateGate.finishCheck());
+    if (wasManual) {
+      // User-initiated: the follow-up file check also bypasses the
+      // startup gate and reports in the footer status line.
+      void manualFileCheckAfterAppPrompt();
+    } else {
+      updateGate.beginFollowUpCheck();
+      checkForFileUpdates()
+        .then((shown) => {
+          if (!shown) updateGate.finishCheck();
+        })
+        .catch(() => updateGate.finishCheck());
+    }
   } else {
     updateGate.finishCheck();
   }
@@ -1863,6 +2186,11 @@ function closeUpdatePopup() {
 
 function finishUpdatePopup(title, message, percent) {
   updating = false;
+  $("check-updates-btn").disabled = false;
+  setUpdateCheckStatus(
+    title === "Update complete" ? "You're up to date." : "Update failed.",
+    title !== "Update complete",
+  );
   $("update-title").textContent = title;
   $("update-body").textContent = message;
   setUpdateProgress(percent, title === "Update complete" ? "Done!" : "Failed.");
@@ -1883,6 +2211,8 @@ document.addEventListener("keydown", (event) => {
 $("update-now").addEventListener("click", () => {
   if (updating) return;
   updating = true;
+  $("check-updates-btn").disabled = true;
+  setUpdateCheckStatus("Updating...");
   $("update-now").disabled = true;
   $("update-later").disabled = true;
   $("update-progress-wrap").hidden = false;
@@ -1945,23 +2275,27 @@ async function acknowledgeFileCheck(shown) {
   } catch (e) { /* Older backend: nothing to acknowledge. */ }
 }
 
-async function checkForFileUpdates() {
+async function checkForFileUpdates({ manual = false } = {}) {
   let result;
   try {
     result = await invoke("check_updates");
   } catch (e) {
-    return false; // No internet or GitHub unreachable: open silently.
+    // Startup: no internet or GitHub unreachable, open silently.
+    // Manual: surface the error to the caller for the status line.
+    if (manual) throw e;
+    return false;
   }
   if (!result || !result.count) {
     await acknowledgeFileCheck(true);
     return false;
   }
-  if (!updateGate.canShowPrompt()) {
+  if (!manual && !updateGate.canShowPrompt()) {
     await acknowledgeFileCheck(false);
     updateGate.finishCheck();
     return false;
   }
   updateMode = "files";
+  updatePromptManual = manual;
   const size = formatBytes(result.total_bytes);
   showUpdatePopup(
     "Update available",
@@ -1972,6 +2306,86 @@ async function checkForFileUpdates() {
   await acknowledgeFileCheck(true);
   return true;
 }
+
+function showAppUpdatePopup(appResult, manual = false) {
+  updateMode = "app";
+  updatePromptManual = manual;
+  const size = formatBytes(appResult.total_bytes);
+  const build = appResult.build_id ? ` (build ${String(appResult.build_id).slice(0, 7)})` : "";
+  showUpdatePopup(
+    "Tool update available",
+    `A newer Cloud UI Recolour Tool executable is available on GitHub: version ${appResult.version}${build}${size ? ` (${size})` : ""}. Download it now? The download is verified, the current executable is backed up to the .cloud-ui/update/backups folder, and the tool restarts with the new executable. Base UI files are checked separately after the restart.`
+  );
+}
+
+async function manualFileCheckAfterAppPrompt() {
+  if (manualUpdateChecking || updating) return;
+  manualUpdateChecking = true;
+  $("check-updates-btn").disabled = true;
+  setUpdateCheckStatus("Checking for updates...");
+  try {
+    const shown = await checkForFileUpdates({ manual: true });
+    setUpdateCheckStatus(shown ? "Update available." : "You're up to date.");
+  } catch (e) {
+    setUpdateCheckStatus(`Could not check for updates: ${e}`, true);
+  } finally {
+    manualUpdateChecking = false;
+    $("check-updates-btn").disabled = updating;
+    updateGate.finishCheck();
+  }
+}
+
+// The footer "Check for updates" button: executable check first,
+// then the Base UI file check, prompting immediately when either
+// finds something. Concurrent checks and checks while an update is
+// being applied (or its popup is open) are ignored.
+async function manualCheckForUpdates() {
+  if (manualUpdateChecking || updating) return;
+  if (!$("update-backdrop").hidden) return;
+  manualUpdateChecking = true;
+  $("check-updates-btn").disabled = true;
+  setUpdateCheckStatus("Checking for updates...");
+  try {
+    await wireUpdateEvents();
+    let appResult = null;
+    let appError = null;
+    try {
+      appResult = await invoke("check_app_update");
+    } catch (e) {
+      appError = e;
+    }
+    let fileChecked = false;
+    // After an executable update the Base UI file check goes first,
+    // mirroring the startup order.
+    if (appResult && appResult.file_check_first) {
+      fileChecked = true;
+      if (await checkForFileUpdates({ manual: true })) {
+        setUpdateCheckStatus("Update available.");
+        return;
+      }
+    }
+    if (appResult && appResult.available) {
+      showAppUpdatePopup(appResult, true);
+      setUpdateCheckStatus("Update available.");
+      return;
+    }
+    if (!fileChecked && (await checkForFileUpdates({ manual: true }))) {
+      setUpdateCheckStatus("Update available.");
+      return;
+    }
+    if (appError) throw appError;
+    setUpdateCheckStatus("You're up to date.");
+  } catch (e) {
+    setUpdateCheckStatus(`Could not check for updates: ${e}`, true);
+  } finally {
+    manualUpdateChecking = false;
+    $("check-updates-btn").disabled = updating;
+  }
+}
+
+$("check-updates-btn").addEventListener("click", () => {
+  void manualCheckForUpdates();
+});
 
 async function checkForUpdates() {
   if (updateCheckStarted) return;
@@ -1995,13 +2409,7 @@ async function checkForUpdates() {
       updateGate.finishCheck();
       return;
     }
-    updateMode = "app";
-    const size = formatBytes(appResult.total_bytes);
-    const build = appResult.build_id ? ` (build ${String(appResult.build_id).slice(0, 7)})` : "";
-    showUpdatePopup(
-      "Tool update available",
-      `A newer Cloud UI Recolour Tool executable is available on GitHub: version ${appResult.version}${build}${size ? ` (${size})` : ""}. Download it now? The download is verified, the current executable is backed up to the .cloud-ui/update/backups folder, and the tool restarts with the new executable. Base UI files are checked separately after the restart.`
-    );
+    showAppUpdatePopup(appResult);
     return;
   }
 
@@ -2048,12 +2456,18 @@ document.addEventListener("keydown", (event) => {
 async function init() {
   buildColourRows();
   buildPresetDropdown();
-  refreshSavedPresets().catch(() => {});
   wireMainAccent();
   wireOpacity();
   setPresetRadioOnly(state.preset);
+  // Saved presets first (the restored selection is validated
+  // against them), then the last session; undo history starts at
+  // the restored state and session saving starts only afterwards.
+  await refreshSavedPresets().catch(() => {});
+  await restoreSession();
   paletteHistory.replaceCurrent(paletteSnapshot());
+  updatePresetDropdown();
   updateFooterStatus();
+  sessionReady = true;
   await wireGenerateEvents();
 
   try {

@@ -1116,7 +1116,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffe500ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="BG Fill"/>
@@ -2057,7 +2057,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffe500ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="BG Fill"/>
@@ -2910,7 +2910,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffe500ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="BG Fill"/>
@@ -3763,7 +3763,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffe500ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="BG Fill"/>
@@ -4826,7 +4826,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffe500ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="BG Fill"/>
@@ -5629,7 +5629,7 @@
                         <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff"/>
                       </object>
                     </prop>
-                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff"/>
+                    <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffe500ff"/>
                     <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0"/>
                     <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1"/>
                     <prop name="Comment" propid="Comment" type="string" value="BG Fill"/>

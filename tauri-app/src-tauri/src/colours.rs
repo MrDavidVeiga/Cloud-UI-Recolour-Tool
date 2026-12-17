@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 pub const PRESETS: [&str; 3] = ["Light", "Colourful", "Dark"];
 
-pub const COLOUR_KEYS: [&str; 12] = [
+pub const COLOUR_KEYS: [&str; 13] = [
     "Main Font",
     "Darkest Accent",
     "Dark Accent",
@@ -21,17 +21,19 @@ pub const COLOUR_KEYS: [&str; 12] = [
     "HUD Accent Light",
     "HUD Accent Dark",
     "Loading Bar",
+    "Needs Bar Background",
 ];
 
 pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'static str>> {
     let mut map = BTreeMap::new();
-    let mut add = |key: &'static str, light: &'static str, colourful: &'static str, dark: &'static str| {
-        let mut presets = BTreeMap::new();
-        presets.insert("Light", light);
-        presets.insert("Colourful", colourful);
-        presets.insert("Dark", dark);
-        map.insert(key, presets);
-    };
+    let mut add =
+        |key: &'static str, light: &'static str, colourful: &'static str, dark: &'static str| {
+            let mut presets = BTreeMap::new();
+            presets.insert("Light", light);
+            presets.insert("Colourful", colourful);
+            presets.insert("Dark", dark);
+            map.insert(key, presets);
+        };
     // The base preset replicated in three modes: Dark is the
     // PrismUI Green Dark palette exactly (green accents), and
     // Light/Colourful are that same structure with the original
@@ -55,6 +57,10 @@ pub fn default_colours() -> BTreeMap<&'static str, BTreeMap<&'static str, &'stat
     add("HUD Accent Dark", "#b3b3b3", "#c398ff", "#444444");
     // Loading Bar defaults to the Main Accent of each mode.
     add("Loading Bar", "#dbb6ff", "#d4b6ff", "#7fad2d");
+    // Needs Bar Background is white in every mode until the user
+    // picks another colour; older palettes without the key mean
+    // white too (see the replacement maps below).
+    add("Needs Bar Background", "#ffffff", "#ffffff", "#ffffff");
     add("Opacity", "0.75", "0.80", "1");
     map
 }
@@ -107,7 +113,11 @@ fn is_light_colour(hex_color: &str) -> bool {
     }
     let channel = |i: usize| {
         let v = u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0) as f64 / 255.0;
-        if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4) > 0.35
 }
@@ -132,6 +142,14 @@ fn rep(pattern: &str, value: &str) -> Replacement {
 /// converts to the chosen Main Font (#545354 in Light/Colourful).
 pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec<Replacement> {
     let get = |key: &str| colours.get(key).cloned().unwrap_or_default();
+    // Palettes saved before this control existed have no Needs Bar
+    // Background entry; they mean the white default, never an
+    // empty replacement.
+    let needs_bar_background = colours
+        .get("Needs Bar Background")
+        .filter(|value| is_valid_hex(value))
+        .cloned()
+        .unwrap_or_else(|| "#ffffff".to_string());
     let opacity = get("Opacity");
     // Pie-menu highlighted text (#141414, inverse of the Dark Main
     // Font) follows the layout logic in the atlases too.
@@ -160,15 +178,27 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("rgb(51,51,51)", &hex_to_rgb_string(&get("Background Dark"))),
         rep("#111111", &get("HUD Background 1")),
         rep("#222222", &get("HUD Background 2")),
-        rep("rgb(34,34,34)", &hex_to_rgb_string(&get("HUD Background 2"))),
+        rep(
+            "rgb(34,34,34)",
+            &hex_to_rgb_string(&get("HUD Background 2")),
+        ),
         rep("#171717", &get("HUD Accent Light")),
-        rep("rgb(23,23,23)", &hex_to_rgb_string(&get("HUD Accent Light"))),
+        rep(
+            "rgb(23,23,23)",
+            &hex_to_rgb_string(&get("HUD Accent Light")),
+        ),
         // Near-identical variants in a few atlases (e.g. the dotted
         // grip in HUDRelationshipsPanel) follow the same control.
         rep("#181818", &get("HUD Accent Light")),
-        rep("rgb(24,24,24)", &hex_to_rgb_string(&get("HUD Accent Light"))),
+        rep(
+            "rgb(24,24,24)",
+            &hex_to_rgb_string(&get("HUD Accent Light")),
+        ),
         rep("#191919", &get("HUD Accent Light")),
-        rep("rgb(25,25,25)", &hex_to_rgb_string(&get("HUD Accent Light"))),
+        rep(
+            "rgb(25,25,25)",
+            &hex_to_rgb_string(&get("HUD Accent Light")),
+        ),
         rep("#444444", &get("HUD Accent Dark")), // static buttons
         rep("rgb(68,68,68)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         // Near-colours of the Green Dark roles found in the full
@@ -194,7 +224,10 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("#fcfcfc", &get("Main Font")),
         rep("rgb(252,252,252)", &hex_to_rgb_string(&get("Main Font"))),
         rep("#b3b3b3", &get("HUD Accent Dark")),
-        rep("rgb(179,179,179)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep(
+            "rgb(179,179,179)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
         rep("#f9f9f9", &get("HUD Background 2")),
         rep("#999999", &get("HUD Accent Dark")),
         rep("#808080", &get("HUD Accent Dark")),
@@ -204,18 +237,30 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("#101010", &get("HUD Background 1")),
         rep("#151515", &get("HUD Accent Light")),
         rep("#919191", &get("HUD Accent Dark")), // deselected duochrome grey
-        rep("#585858", &get("Main Accent")), // pie-menu hover fill
+        rep("#585858", &get("Main Accent")),     // pie-menu hover fill
         rep("#595959", &get("Main Accent")),
-        rep("rgb(151,151,151)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(191,191,191)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(201,201,201)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep(
+            "rgb(151,151,151)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(191,191,191)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(201,201,201)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
         rep("rgb(62,62,62)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
         // #666666 is an icon/border grey beside #444444 in every
         // SVG context (Options icon dot, notification border), never
         // text, so it follows HUD Accent Dark instead of brightening
         // to the Main Font in Dark.
         rep("#666666", &get("HUD Accent Dark")),
-        rep("rgb(102,102,102)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep(
+            "rgb(102,102,102)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
         // Second heavy sweep: remaining role greys beside the
         // #444444 static-button colour and grey flood/shadow colours
         // that stayed Green Dark grey in Light/Colourful/Rose.
@@ -226,37 +271,70 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         rep("#9b9b9b", &get("HUD Accent Dark")),
         rep("#e8e8e8", &get("Main Font")), // progress-meter near-white
         rep("rgb(89,87,87)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(101,101,101)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(104,102,102)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(122,122,122)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(121,118,118)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(163,163,163)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep(
+            "rgb(101,101,101)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(104,102,102)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(122,122,122)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(121,118,118)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(163,163,163)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
         // Semantic audit: exact rgb() forms of the disabled grey
         // #cac9c9 and the equivalent duochrome secondary greys were
         // not identified (only the hex form was), so those floods
         // stayed grey in every palette. Near-accent typos and stray
         // plumbob facets beside their exact role colours follow the
         // same accent role.
-        rep("rgb(202,201,201)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep(
+            "rgb(202,201,201)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
         rep("#c9c9c9", &get("HUD Accent Dark")), // hex form of rgb(201,201,201)
-        rep("rgb(197,197,197)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(164,164,164)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(169,167,167)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(132,132,132)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
+        rep(
+            "rgb(197,197,197)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(164,164,164)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(169,167,167)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(132,132,132)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
         rep("#97c93d", &get("Light Accent")), // pressed Sell stroke typo
-        rep("#80aa2b", &get("Main Accent")), // InGameWall panel stroke typo
+        rep("#80aa2b", &get("Main Accent")),  // InGameWall panel stroke typo
         rep("#3c4f1a", &get("Darkest Accent")), // stray plumbob facet
-        rep("#536e22", &get("Dark Accent")), // stray plumbob facet
-        rep("#5b7c20", &get("Dark Accent")), // stray plumbob facet
+        rep("#536e22", &get("Dark Accent")),  // stray plumbob facet
+        rep("#5b7c20", &get("Dark Accent")),  // stray plumbob facet
         rep("#fffdfd", &get("HUD Accent Light")),
         rep("#fffcff", &get("HUD Accent Light")),
         rep("#faffff", &get("HUD Accent Light")),
         rep("#e5ffff", &get("Main Accent")), // hover tint near-white
         rep("#d2eaff", &get("Main Accent")), // hover tint near-white
-        rep("#d8e9fc", &get("Main Font")), // hover caption near-white
+        rep("#d8e9fc", &get("Main Font")),   // hover caption near-white
         rep("#5c5c5c", &get("HUD Background 1")), // former MISC source
         rep("#cccccc", &get("HUD Background 1")), // residual former MISC
-        rep("rgb(204,204,204)", &hex_to_rgb_string(&get("HUD Background 1"))),
+        rep(
+            "rgb(204,204,204)",
+            &hex_to_rgb_string(&get("HUD Background 1")),
+        ),
         rep("#ebebeb", &get("Main Font")),
         rep("rgb(235,235,235)", &hex_to_rgb_string(&get("Main Font"))),
         rep("rgb(67,92,23)", &hex_to_rgb_string(&get("Darkest Accent"))),
@@ -271,45 +349,82 @@ pub fn replacements_svg(preset: &str, colours: &BTreeMap<String, String>) -> Vec
         // pixels of the same colours are untouched.
         rep("rgb(84,83,84)", &hex_to_rgb_string(&get("Main Font"))),
         rep("rgb(255,116,172)", &hex_to_rgb_string(&get("Dark Accent"))),
-        rep("rgb(169,168,168)", &hex_to_rgb_string(&get("HUD Accent Dark"))),
-        rep("rgb(53,53,53)", &hex_to_rgb_string(&get("Background Light"))),
+        rep(
+            "rgb(169,168,168)",
+            &hex_to_rgb_string(&get("HUD Accent Dark")),
+        ),
+        rep(
+            "rgb(53,53,53)",
+            &hex_to_rgb_string(&get("Background Light")),
+        ),
         rep("#fafafa", &get("Background Light")), // residual original
         rep("#fde7f0", &get("Background Light")), // residual original
-        rep("#ebc7d0", &get("Background Dark")), // residual original
-        rep("#ffdbe9", &get("Background Dark")), // residual original
-        rep("rgb(17,17,17)", &hex_to_rgb_string(&get("HUD Background 1"))),
+        rep("#ebc7d0", &get("Background Dark")),  // residual original
+        rep("#ffdbe9", &get("Background Dark")),  // residual original
+        rep(
+            "rgb(17,17,17)",
+            &hex_to_rgb_string(&get("HUD Background 1")),
+        ),
         rep("#f2f2f2", &get("HUD Background 1")), // residual original
-        rep("rgb(92,92,92)", &hex_to_rgb_string(&get("HUD Background 1"))),
+        rep(
+            "rgb(92,92,92)",
+            &hex_to_rgb_string(&get("HUD Background 1")),
+        ),
         rep("#e6e6e6", &get("HUD Background 1")), // residual original
         rep("#141414", &pie),
         rep("rgb(20,20,20)", &hex_to_rgb_string(&pie)),
         // Loading-bar placeholder (preview; harmless in atlases).
         rep("#00e5ff", &get("Loading Bar")),
         rep("rgb(0,229,255)", &hex_to_rgb_string(&get("Loading Bar"))),
+        // Needs-bar background placeholder in the Base UI artwork.
+        rep("#e500ff", &needs_bar_background),
+        rep("rgb(229,0,255)", &hex_to_rgb_string(&needs_bar_background)),
         // Longest first with a digit boundary, otherwise 0.801 is
         // matched as 0.80/0.8 and ends up as e.g. opacity:0.8551
-        ("opacity:0.801".to_string(), format!("opacity:{opacity}"), true),
-        ("opacity:0.80".to_string(), format!("opacity:{opacity}"), true),
-        ("opacity:0.75".to_string(), format!("opacity:{opacity}"), true),
-        ("opacity:0.8".to_string(), format!("opacity:{opacity}"), true),
+        (
+            "opacity:0.801".to_string(),
+            format!("opacity:{opacity}"),
+            true,
+        ),
+        (
+            "opacity:0.80".to_string(),
+            format!("opacity:{opacity}"),
+            true,
+        ),
+        (
+            "opacity:0.75".to_string(),
+            format!("opacity:{opacity}"),
+            true,
+        ),
+        (
+            "opacity:0.8".to_string(),
+            format!("opacity:{opacity}"),
+            true,
+        ),
     ]
 }
 
 /// Preview replacements: SVG map plus #545354 -> Main Font
 /// (kept preview-only, as in the Python tool).
-pub fn replacements_svg_preview(preset: &str, colours: &BTreeMap<String, String>) -> Vec<Replacement> {
+pub fn replacements_svg_preview(
+    preset: &str,
+    colours: &BTreeMap<String, String>,
+) -> Vec<Replacement> {
     let mut replacements = replacements_svg(preset, colours);
     let font_main = colours.get("Main Font").cloned().unwrap_or_default();
     replacements.push(rep("#545354", &font_main));
     replacements
 }
 
-pub fn replacements_layout(
-    preset: &str,
-    colours: &BTreeMap<String, String>,
-) -> Vec<Replacement> {
+pub fn replacements_layout(preset: &str, colours: &BTreeMap<String, String>) -> Vec<Replacement> {
     let get = |key: &str| colours.get(key).cloned().unwrap_or_default();
     let layout_value = |key: &str| get(key).replace('#', "0x??");
+    // Missing from older palettes: white, as in replacements_svg.
+    let needs_bar_background = colours
+        .get("Needs Bar Background")
+        .filter(|value| is_valid_hex(value))
+        .map(|value| value.replace('#', "0x??"))
+        .unwrap_or_else(|| "0x??ffffff".to_string());
     let font_main = get("Main Font");
     // Pie menu highlighted text: Main Font in Light/Colourful,
     // inverse of Main Font in Dark.
@@ -347,7 +462,6 @@ pub fn replacements_layout(
         rep("0x??ff80b2", &layout_value("Dark Accent")),
         rep("0x??ff6699", &layout_value("Dark Accent")), // residual Edit Town pink
         rep("0x??618422", &layout_value("Dark Accent")),
-        
         rep("0x??ffaacc", &layout_value("Main Accent")),
         rep("0x??7fad2d", &layout_value("Main Accent")),
         rep("0x??ffd5e5", &layout_value("Light Accent")),
@@ -419,6 +533,9 @@ pub fn replacements_layout(
         // Travel) were recoded to this placeholder in the Base UI
         // layouts so they can be coloured independently of Main Accent.
         rep("0x??00e5ff", &layout_value("Loading Bar")),
+        // Needs-bar background placeholder (0x??e500ff) in the
+        // Base UI layouts, coloured independently of the bar fill.
+        rep("0x??e500ff", &needs_bar_background),
         rep("0x??f0f0f1", &font_bright),
         rep("0x??f0f0f2", &font_dark),
         rep("0x??f0f0f3", &font_dark_eb),
@@ -472,8 +589,7 @@ fn rewrite_colour_matrices<'a>(text: &'a str, replacements: &[Replacement]) -> C
         let numbers: Vec<&str> = values_owned.split_whitespace().collect();
         let mut rewritten: Option<String> = None;
         if numbers.len() == 20 {
-            let parsed: Option<Vec<f64>> =
-                numbers.iter().map(|n| n.parse::<f64>().ok()).collect();
+            let parsed: Option<Vec<f64>> = numbers.iter().map(|n| n.parse::<f64>().ok()).collect();
             if let Some(nums) = parsed {
                 let constant = nums[0..4].iter().all(|n| *n == 0.0)
                     && nums[5..9].iter().all(|n| *n == 0.0)
@@ -487,7 +603,9 @@ fn rewrite_colour_matrices<'a>(text: &'a str, replacements: &[Replacement]) -> C
                     if let Some((_, chosen)) = map.iter().find(|(src, _)| *src == source) {
                         let mut parts: Vec<String> =
                             numbers.iter().map(|n| n.to_string()).collect();
-                        for (slot, channel) in [(4usize, chosen[0]), (9, chosen[1]), (14, chosen[2])] {
+                        for (slot, channel) in
+                            [(4usize, chosen[0]), (9, chosen[1]), (14, chosen[2])]
+                        {
                             parts[slot] = format!("{:.9}", channel as f64 / 255.0);
                         }
                         rewritten = Some(parts.join(" "));
@@ -541,8 +659,7 @@ fn base64_decode(input: &str) -> Option<Vec<u8>> {
 }
 
 fn base64_encode(data: &[u8]) -> String {
-    const ALPHABET: &[u8] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
     for chunk in data.chunks(3) {
         let n = chunk.len();
@@ -782,7 +899,6 @@ fn apply_replacements_raster(
     String::from_utf8_lossy(&out).into_owned()
 }
 
-
 const MOOD_METER_BASE_WHITE: &str = "\u{E000}mood-meter-base-white\u{E001}";
 
 /// The Mood Meter Base (`rect2` / `rect2-8`) must stay white and
@@ -887,8 +1003,6 @@ fn protect_progress_meters(text: &str) -> String {
     }
     out
 }
-
-
 
 /// Tick/Cross glyphs are #fcfcfc (Main Font) in David's atlases,
 /// but a few original/patch copies author them #ffffff, which is
@@ -1064,7 +1178,6 @@ fn protect_drop_shadow_floods(text: &str) -> String {
     out
 }
 
-
 const FLOOD_WHITE_PROTECTED: &str = "\u{E027}flood-white\u{E028}";
 const MATRIX_PROTECTED: &str = "\u{E029}";
 
@@ -1086,10 +1199,13 @@ fn protect_duochrome_floods(text: &str) -> String {
     let mut rest = text;
     let mut rest_lower = lower.as_str();
     loop {
-        let next = ["inkscape:label=\"duochrome\"", "inkscape:label=\"colorize\""]
-            .iter()
-            .filter_map(|needle| rest_lower.find(needle))
-            .min();
+        let next = [
+            "inkscape:label=\"duochrome\"",
+            "inkscape:label=\"colorize\"",
+        ]
+        .iter()
+        .filter_map(|needle| rest_lower.find(needle))
+        .min();
         let Some(label_rel) = next else {
             out.push_str(rest);
             break;
@@ -1236,8 +1352,7 @@ fn layout_role_sentinel(
     ) && (prop == "CaptionColors" || foreground_palette);
     let near_white = matches!(
         rgb,
-        "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "d8e9fc" | "fffdfd"
-            | "faffff" | "f7fcff"
+        "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "d8e9fc" | "fffdfd" | "faffff" | "f7fcff"
     );
     match prop {
         "StateColors" => {
@@ -1276,19 +1391,11 @@ fn layout_role_sentinel(
                 // which stay exact below. Dark is exact either way:
                 // eb/white/#444444 are its Main Font/bright/HUD
                 // Accent Dark values.
-                if neutral_glyph
-                    && matches!(regular.as_str(), "ebebeb" | "545354")
-                {
+                if neutral_glyph && matches!(regular.as_str(), "ebebeb" | "545354") {
                     return match (index, rgb) {
-                        (1 | 5, "444444" | "cac9c9" | "808080") => {
-                            Some(LAYOUT_ROLE_HUD_DARK)
-                        }
-                        (2 | 3 | 4 | 6 | 7, "ffffff") => {
-                            Some(LAYOUT_ROLE_FONT_BRIGHT)
-                        }
-                        (3 | 7, "ebebeb" | "545354") => {
-                            Some(LAYOUT_ROLE_FONT_DARK_EB)
-                        }
+                        (1 | 5, "444444" | "cac9c9" | "808080") => Some(LAYOUT_ROLE_HUD_DARK),
+                        (2 | 3 | 4 | 6 | 7, "ffffff") => Some(LAYOUT_ROLE_FONT_BRIGHT),
+                        (3 | 7, "ebebeb" | "545354") => Some(LAYOUT_ROLE_FONT_DARK_EB),
                         _ => None,
                     };
                 }
@@ -1317,39 +1424,64 @@ fn layout_role_sentinel(
                 && rgb == "ffffff"
                 && matches!(
                     regular.as_str(),
-                    "ffffff" | "7fad2d" | "9acd3f" | "618422" | "435c17"
-                        | "ffaacc" | "ff80b2" | "ffd5e5" | "ff6699" | "a4d4ff"
-                        | "111111" | "002d74" | "000000"
+                    "ffffff"
+                        | "7fad2d"
+                        | "9acd3f"
+                        | "618422"
+                        | "435c17"
+                        | "ffaacc"
+                        | "ff80b2"
+                        | "ffd5e5"
+                        | "ff6699"
+                        | "a4d4ff"
+                        | "111111"
+                        | "002d74"
+                        | "000000"
                 )
             {
                 return Some(LAYOUT_ROLE_FONT_BRIGHT);
             }
             match index {
-                1 | 5 if matches!(
-                    rgb,
-                    "ffffff" | "cac9c9" | "545354" | "808fa9" | "6b798f"
-                        | "7a89a2" | "bfdaff" | "808080" | "718aad" | "80beff"
-                        | "3c4355"
-                ) =>
+                1 | 5
+                    if matches!(
+                        rgb,
+                        "ffffff"
+                            | "cac9c9"
+                            | "545354"
+                            | "808fa9"
+                            | "6b798f"
+                            | "7a89a2"
+                            | "bfdaff"
+                            | "808080"
+                            | "718aad"
+                            | "80beff"
+                            | "3c4355"
+                    ) =>
                 {
                     Some(LAYOUT_ROLE_HUD_DARK)
                 }
                 2 | 6 if glyph_text && near_white => Some(LAYOUT_ROLE_FONT_BRIGHT),
                 2 | 6 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
                 2 | 6 if glyph_text && matches!(rgb, "ebebeb" | "545354") => None,
-                3 | 4 | 7 if glyph_text && rgb == "ffffff" => {
-                    Some(LAYOUT_ROLE_FONT_BRIGHT)
-                }
+                3 | 4 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
                 3 | 4 | 7 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
-                3 | 7 if matches!(rgb, "ebebeb" | "545354") => {
-                    Some(LAYOUT_ROLE_FONT_DARK_EB)
-                }
+                3 | 7 if matches!(rgb, "ebebeb" | "545354") => Some(LAYOUT_ROLE_FONT_DARK_EB),
                 4 if matches!(rgb, "ebebeb" | "545354") => None,
-                2 | 6 if matches!(
-                    rgb,
-                    "ffffff" | "e5ffff" | "d2eaff" | "cee5ff" | "ffd5e5"
-                        | "ff80b2" | "ffaacc" | "444444" | "cac9c9" | "e6e6e6" | "4c69c4"
-                ) =>
+                2 | 6
+                    if matches!(
+                        rgb,
+                        "ffffff"
+                            | "e5ffff"
+                            | "d2eaff"
+                            | "cee5ff"
+                            | "ffd5e5"
+                            | "ff80b2"
+                            | "ffaacc"
+                            | "444444"
+                            | "cac9c9"
+                            | "e6e6e6"
+                            | "4c69c4"
+                    ) =>
                 {
                     Some(LAYOUT_ROLE_MAIN_ACCENT)
                 }
@@ -1361,9 +1493,7 @@ fn layout_role_sentinel(
         }
         "CaptionColors" => match index {
             _ if rgb == "111111" => Some(LAYOUT_ROLE_FONT_DARK),
-            0 | 4 if matches!(rgb, "666666" | "676767" | "878787") => {
-                Some(LAYOUT_ROLE_MAIN_FONT)
-            }
+            0 | 4 if matches!(rgb, "666666" | "676767" | "878787") => Some(LAYOUT_ROLE_MAIN_FONT),
             1 | 5 if matches!(rgb, "ffffff" | "545354" | "808fa9" | "4c69c4") => {
                 Some(LAYOUT_ROLE_HUD_DARK)
             }
@@ -1379,8 +1509,9 @@ fn layout_role_sentinel(
             // is white there.
             3 | 4 | 7 if glyph_text && rgb == "ffffff" => Some(LAYOUT_ROLE_FONT_BRIGHT),
             3 | 4 | 7 if glyph_text && rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
-            3 | 7 if glyph_text
-                && matches!(rgb, "ebebeb" | "545354" | "666666" | "676767" | "878787") =>
+            3 | 7
+                if glyph_text
+                    && matches!(rgb, "ebebeb" | "545354" | "666666" | "676767" | "878787") =>
             {
                 Some(LAYOUT_ROLE_FONT_DARK_EB)
             }
@@ -1407,9 +1538,7 @@ fn layout_role_sentinel(
         },
         "Colors" => match index {
             2 | 4 if rgb == "141414" => Some(LAYOUT_ROLE_FONT_DARK),
-            2 | 4 if matches!(rgb, "ffffff" | "ebebeb" | "545354") => {
-                Some(LAYOUT_ROLE_PIE)
-            }
+            2 | 4 if matches!(rgb, "ffffff" | "ebebeb" | "545354") => Some(LAYOUT_ROLE_PIE),
             1 if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_LIGHT),
             3 if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
             5 | 7 if rgb == "ffffff" => Some(LAYOUT_ROLE_LIGHT_ACCENT),
@@ -1445,35 +1574,32 @@ fn layout_role_sentinel(
         },
         "ShadeColor" => match rgb {
             "ebebeb" => Some(LAYOUT_ROLE_IDENTITY_EB),
-            "ffffff" | "fffcff" | "fffdfd" | "faffff" => {
-                Some(LAYOUT_ROLE_IDENTITY_WHITE)
-            }
+            "ffffff" | "fffcff" | "fffdfd" | "faffff" => Some(LAYOUT_ROLE_IDENTITY_WHITE),
             _ => None,
         },
-        "HighlightColor" if matches!(
-            rgb,
-            "ffffff" | "c0f8ff" | "f3fcff" | "ffd5e5" | "ffaacc"
-        ) =>
-        {
+        "HighlightColor" if matches!(rgb, "ffffff" | "c0f8ff" | "f3fcff" | "ffd5e5" | "ffaacc") => {
             Some(LAYOUT_ROLE_MAIN_ACCENT)
         }
-        "SelectionColor" if matches!(
-            rgb,
-            "ffffff" | "d2f0f4" | "ffaacc" | "ff80b2" | "ebebeb" | "545354"
-                | "fcffe2" | "ffffd9"
-        ) =>
+        "SelectionColor"
+            if matches!(
+                rgb,
+                "ffffff"
+                    | "d2f0f4"
+                    | "ffaacc"
+                    | "ff80b2"
+                    | "ebebeb"
+                    | "545354"
+                    | "fcffe2"
+                    | "ffffd9"
+            ) =>
         {
             Some(LAYOUT_ROLE_LIGHT_ACCENT)
         }
         "DisabledColor" if matches!(rgb, "cac9c9" | "ffffff" | "718aad") => {
             Some(LAYOUT_ROLE_HUD_DARK)
         }
-        "OutlineColor" | "ColumnGridColor" if rgb == "ffffff" => {
-            Some(LAYOUT_ROLE_MAIN_ACCENT)
-        }
-        "FillColor" | "BackgroundColor" if rgb == "ffffff" => {
-            Some(LAYOUT_ROLE_HUD_LIGHT)
-        }
+        "OutlineColor" | "ColumnGridColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_MAIN_ACCENT),
+        "FillColor" | "BackgroundColor" if rgb == "ffffff" => Some(LAYOUT_ROLE_HUD_LIGHT),
         "TextColor" if matches!(rgb, "ffffff" | "666666" | "474747" | "3f3f3f") => {
             Some(LAYOUT_ROLE_MAIN_FONT)
         }
@@ -1489,8 +1615,7 @@ fn layout_role_sentinel(
     }
 }
 
-const LAYOUT_ARRAY_PROPS: [&str; 4] =
-    ["StateColors", "CaptionColors", "Colors", "Text Colors"];
+const LAYOUT_ARRAY_PROPS: [&str; 4] = ["StateColors", "CaptionColors", "Colors", "Text Colors"];
 const LAYOUT_SCALAR_PROPS: [&str; 16] = [
     "ShadeColor",
     "GlowColor",
@@ -1585,13 +1710,28 @@ fn protect_layout_roles(text: &str) -> String {
                 !comment.is_empty()
                     && !matches!(
                         comment,
-                        "Like" | "Dislike" | "Magic Icon" | "Drag Here Window"
-                            | "CellWindow" | "Twitter Settings Button"
-                            | "Facebook Settings Button" | "Platinum Badges"
-                            | "Gold Badges" | "Silver Badges" | "Bronze Badges"
-                            | "Neck" | "Upper Back" | "Full Back" | "Lower Back"
-                            | "Wrist" | "Forearm" | "Bicep" | "Shoulder"
-                            | "Belly Button" | "Remove" | "Install"
+                        "Like"
+                            | "Dislike"
+                            | "Magic Icon"
+                            | "Drag Here Window"
+                            | "CellWindow"
+                            | "Twitter Settings Button"
+                            | "Facebook Settings Button"
+                            | "Platinum Badges"
+                            | "Gold Badges"
+                            | "Silver Badges"
+                            | "Bronze Badges"
+                            | "Neck"
+                            | "Upper Back"
+                            | "Full Back"
+                            | "Lower Back"
+                            | "Wrist"
+                            | "Forearm"
+                            | "Bicep"
+                            | "Shoulder"
+                            | "Belly Button"
+                            | "Remove"
+                            | "Install"
                     )
             };
             let mut block = &rest[idx..block_end];
@@ -1603,9 +1743,7 @@ fn protect_layout_roles(text: &str) -> String {
                 };
                 let value = &block[value_start..value_start + vend_rel];
                 out.push_str(&block[..value_start]);
-                let sentinel = if value.len() == 10
-                    && value[..2].eq_ignore_ascii_case("0x")
-                {
+                let sentinel = if value.len() == 10 && value[..2].eq_ignore_ascii_case("0x") {
                     layout_role_sentinel(name, index, &value[4..], &values, neutral_glyph)
                 } else {
                     None
@@ -1685,10 +1823,8 @@ fn protect_layout_roles(text: &str) -> String {
                                 // Sort prefixes; a prefix match would
                                 // catch Small Panel / Long panels.
                                 following.contains(&format!("value=\"{comment}\""))
-                                    || following
-                                        .contains(&format!("value=\"{comment} -"))
-                                    || following
-                                        .contains(&format!("value=\"{comment} ("))
+                                    || following.contains(&format!("value=\"{comment} -"))
+                                    || following.contains(&format!("value=\"{comment} ("))
                             })
                         });
                 let sentinel = if age_icon {
@@ -1727,7 +1863,9 @@ pub fn apply_replacements_original_aware(
     let protected = if is_layout {
         protect_layout_roles(text)
     } else {
-        protect_duochrome_floods(&protect_drop_shadow_floods(&protect_progress_meters(&protect_mood_meter_base(&recode_tick_cross_white(text)))))
+        protect_duochrome_floods(&protect_drop_shadow_floods(&protect_progress_meters(
+            &protect_mood_meter_base(&recode_tick_cross_white(text)),
+        )))
     };
     let text = &protected;
     // Hover sentinels restore to the chosen Main Accent (drawable)
@@ -1802,7 +1940,10 @@ pub fn apply_replacements_original_aware(
         extended.push(rep("0x??ececec", &chosen("0x??444444")));
     } else {
         extended.push(rep("#ffffff", &chosen("#171717")));
-        extended.push(rep("rgb(255,255,255)", &hex_to_rgb_string(&chosen("#171717"))));
+        extended.push(rep(
+            "rgb(255,255,255)",
+            &hex_to_rgb_string(&chosen("#171717")),
+        ));
         extended.push(rep("#f9f9f9", &chosen("#222222")));
         extended.push(rep("#b3b3b3", &chosen("#444444")));
         extended.push(rep("#999999", &chosen("#444444")));
@@ -1863,6 +2004,11 @@ pub fn infer_preset(choices: &BTreeMap<String, String>) -> Option<&'static str> 
     let mut discriminating: BTreeMap<&str, i32> = PRESETS.iter().map(|p| (*p, 0)).collect();
 
     for (key, preset_defaults) in &defaults {
+        // White in every preset, so it can never identify one;
+        // ignore it instead of scoring every preset equally.
+        if *key == "Needs Bar Background" {
+            continue;
+        }
         let Some(imported_raw) = choices.get(*key) else {
             continue;
         };
@@ -1896,9 +2042,7 @@ pub fn infer_preset(choices: &BTreeMap<String, String>) -> Option<&'static str> 
 }
 
 pub fn is_valid_hex(value: &str) -> bool {
-    value.len() == 7
-        && value.starts_with('#')
-        && value[1..].chars().all(|c| c.is_ascii_hexdigit())
+    value.len() == 7 && value.starts_with('#') && value[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
 pub fn is_valid_opacity(value: &str) -> bool {
@@ -1961,7 +2105,8 @@ mod tests {
         assert_eq!(defaults["Main Font"]["Colourful"], "#545354");
         assert_eq!(defaults["Main Font"]["Dark"], "#ebebeb");
         let colours = colours_for("Dark");
-        let sample = "#435c17 #618422 #7fad2d #9acd3f #353535 #333333 #111111 #222222 #171717 #444444";
+        let sample =
+            "#435c17 #618422 #7fad2d #9acd3f #353535 #333333 #111111 #222222 #171717 #444444";
         let dark = apply_replacements(sample, &replacements_svg("Dark", &colours));
         for preset in ["Light", "Colourful"] {
             assert_eq!(
@@ -2020,8 +2165,7 @@ mod tests {
         for preset in ["Light", "Colourful"] {
             for key in COLOUR_KEYS {
                 assert!(
-                    !["#435c17", "#618422", "#7fad2d", "#9acd3f"]
-                        .contains(&defaults[key][preset]),
+                    !["#435c17", "#618422", "#7fad2d", "#9acd3f"].contains(&defaults[key][preset]),
                     "{preset} {key} keeps green {}",
                     defaults[key][preset]
                 );
@@ -2039,7 +2183,6 @@ mod tests {
             "opacity:0.85;opacity:0.85;opacity:0.85"
         );
     }
-
 
     #[test]
     fn layout_all_state_roles_light_colourful_and_rose() {
@@ -2187,9 +2330,15 @@ mod tests {
     #[test]
     fn layout_pie_menu_dark_inverts() {
         let replacements = replacements_layout("Dark", &colours_for("Dark"));
-        assert_eq!(apply_replacements("0xff545355", &replacements), "0xff141414");
+        assert_eq!(
+            apply_replacements("0xff545355", &replacements),
+            "0xff141414"
+        );
         let replacements = replacements_layout("Light", &colours_for("Light"));
-        assert_eq!(apply_replacements("0xff545355", &replacements), "0xff545354");
+        assert_eq!(
+            apply_replacements("0xff545355", &replacements),
+            "0xff545354"
+        );
     }
 
     #[test]
@@ -2241,7 +2390,10 @@ mod tests {
         let svg = "<feColorMatrix type=\"matrix\" values=\"0 0 0 0 0.380392157 0 0 0 0 0.517647059 0 0 0 0 0.133333333 0 0 0 1 0\"/>";
         let out = apply_replacements(svg, &replacements);
         assert!(!out.contains("0.380392157"), "{out}");
-        assert!(out.contains(&format!("{:.9}", 0xc3 as f64 / 255.0)), "{out}");
+        assert!(
+            out.contains(&format!("{:.9}", 0xc3 as f64 / 255.0)),
+            "{out}"
+        );
         // Non-constant matrices are left alone.
         let other = "<feColorMatrix values=\"1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0\"/>";
         assert_eq!(apply_replacements(other, &replacements), other);
@@ -2277,15 +2429,10 @@ mod tests {
         // Original layout likewise, alpha preserved.
         let layout = replacements_layout("Dark", &colours_for("Dark"));
         assert_eq!(
-            apply_replacements_original_aware(
-                "0xffffaacc 0xb3ffffff 0xfff9f9f9",
-                &layout,
-                true
-            ),
+            apply_replacements_original_aware("0xffffaacc 0xb3ffffff 0xfff9f9f9", &layout, true),
             "0xff7fad2d 0xb3171717 0xff222222"
         );
     }
-
 
     #[test]
     fn mood_meter_base_stays_white_everywhere() {
@@ -2315,7 +2462,10 @@ mod tests {
             "0xb3c398ff 0x00c398ff 0xffdbb6ff"
         );
         let svg = replacements_svg("Dark", &colours_for("Dark"));
-        assert_eq!(apply_replacements("#141414 #00e5ff", &svg), "#141414 #7fad2d");
+        assert_eq!(
+            apply_replacements("#141414 #00e5ff", &svg),
+            "#141414 #7fad2d"
+        );
         let svg = replacements_svg("Light", &colours);
         assert_eq!(apply_replacements("#141414", &svg), "#545354");
     }
@@ -2355,7 +2505,6 @@ mod tests {
             "0xffebebeb 0xffebebeb 0xb3444444"
         );
     }
-
 
     #[test]
     fn glyph_ebebeb_white_141414_states() {
@@ -2609,12 +2758,12 @@ mod tests {
             <rect style=\"opacity:0.5;fill:#e6e6e6\" inkscape:label=\"Progress meter background\" />\
             <rect style=\"fill:#e8e8e8\" inkscape:label=\"Coloured progress meter\" />\
             <path style=\"fill:#fcfcfc\" />";
-        let out = apply_replacements_original_aware(
-            atlas,
-            &replacements_svg("Colourful", &rose),
-            false,
+        let out =
+            apply_replacements_original_aware(atlas, &replacements_svg("Colourful", &rose), false);
+        assert!(
+            out.contains("fill:#fcfcfc\" inkscape:label=\"Coloured"),
+            "{out}"
         );
-        assert!(out.contains("fill:#fcfcfc\" inkscape:label=\"Coloured"), "{out}");
         assert!(out.contains("fill:#e6e6e6"), "{out}");
         assert!(out.contains("fill:#e8e8e8"), "{out}");
         // The unlabelled tick/cross glyph still follows Main Font.
@@ -2857,7 +3006,12 @@ mod tests {
             <prop name=\"Comment\" value=\"Small Panel\" />";
         for (preset, colours, font, track) in [
             ("Light", colours_for("Light"), "0xff545354", "0xfff9f9f9"),
-            ("Colourful", colours_for("Colourful"), "0xff545354", "0xffe7d6ff"),
+            (
+                "Colourful",
+                colours_for("Colourful"),
+                "0xff545354",
+                "0xffe7d6ff",
+            ),
             ("Dark", colours_for("Dark"), "0xffebebeb", "0xff222222"),
         ] {
             let out = apply_replacements_original_aware(
@@ -2865,11 +3019,19 @@ mod tests {
                 &replacements_layout(preset, &colours),
                 true,
             );
-            assert_eq!(out.matches(font).count(), if preset == "Dark" { 4 } else { 3 }, "{preset}: {out}");
+            assert_eq!(
+                out.matches(font).count(),
+                if preset == "Dark" { 4 } else { 3 },
+                "{preset}: {out}"
+            );
             assert!(out.contains("0xff8cff5c"), "{preset}: {out}");
             assert!(out.contains(track), "{preset}: {out}");
             // Panel ShadeColor #ebebeb stays identity.
-            assert_eq!(out.matches("0xffebebeb").count(), if preset == "Dark" { 4 } else { 1 }, "{preset}: {out}");
+            assert_eq!(
+                out.matches("0xffebebeb").count(),
+                if preset == "Dark" { 4 } else { 1 },
+                "{preset}: {out}"
+            );
         }
         let mut rose = colours_for("Colourful");
         rose.insert("Main Font".to_string(), "#5a3542".to_string());
@@ -2900,25 +3062,22 @@ mod tests {
             ("Dark", "#171717", "#ebebeb", "#111111", "opacity:1"),
         ] {
             let colours = colours_for(preset);
-            let out = apply_replacements_original_aware(
-                svg,
-                &replacements_svg(preset, &colours),
-                false,
-            );
+            let out =
+                apply_replacements_original_aware(svg, &replacements_svg(preset, &colours), false);
             assert_eq!(out.matches(font).count(), 2, "{preset}: {out}");
             assert!(out.contains(&format!("fill:{surface}")), "{preset}: {out}");
-            assert!(out.contains(&format!("{opacity};fill:{bg}")), "{preset}: {out}");
+            assert!(
+                out.contains(&format!("{opacity};fill:{bg}")),
+                "{preset}: {out}"
+            );
         }
         let mut rose = colours_for("Colourful");
         rose.insert("Main Font".to_string(), "#5a3542".to_string());
         rose.insert("HUD Accent Light".to_string(), "#ffffff".to_string());
         rose.insert("HUD Background 1".to_string(), "#fff5f7".to_string());
         rose.insert("Opacity".to_string(), "0.75".to_string());
-        let out = apply_replacements_original_aware(
-            svg,
-            &replacements_svg("Colourful", &rose),
-            false,
-        );
+        let out =
+            apply_replacements_original_aware(svg, &replacements_svg("Colourful", &rose), false);
         assert_eq!(out.matches("#5a3542").count(), 2, "{out}");
         assert!(out.contains("opacity:0.75;fill:#fff5f7"), "{out}");
     }
@@ -3041,4 +3200,49 @@ mod tests {
         assert!(out.contains("0.26666667"), "{out}");
     }
 
+    #[test]
+    fn needs_bar_background_placeholder_and_white_default() {
+        assert_eq!(COLOUR_KEYS.len(), 13);
+        assert_eq!(COLOUR_KEYS[12], "Needs Bar Background");
+        for preset in PRESETS {
+            assert_eq!(default_colours()["Needs Bar Background"][preset], "#ffffff");
+        }
+        // Chosen colour reaches both placeholder forms, alpha kept.
+        let mut colours = colours_for("Dark");
+        colours.insert("Needs Bar Background".to_string(), "#123abc".to_string());
+        assert_eq!(
+            apply_replacements(
+                "fill:#e500ff;flood:rgb(229,0,255)",
+                &replacements_svg("Dark", &colours)
+            ),
+            "fill:#123abc;flood:rgb(18,58,188)"
+        );
+        assert_eq!(
+            apply_replacements(
+                "0xffe500ff 0x80E500FF",
+                &replacements_layout("Dark", &colours)
+            ),
+            "0xff123abc 0x80123abc"
+        );
+        // A palette saved before the control existed (key absent)
+        // means white, never an empty replacement.
+        colours.remove("Needs Bar Background");
+        assert_eq!(
+            apply_replacements("fill:#e500ff", &replacements_svg("Dark", &colours)),
+            "fill:#ffffff"
+        );
+        assert_eq!(
+            apply_replacements("0xffe500ff", &replacements_layout("Dark", &colours)),
+            "0xffffffff"
+        );
+        // Inference ignores the key: white (or any value) for it
+        // alone identifies no preset, and it does not disturb a
+        // palette that otherwise matches one.
+        let mut only_needs = BTreeMap::new();
+        only_needs.insert("Needs Bar Background".to_string(), "#ffffff".to_string());
+        assert_eq!(infer_preset(&only_needs), None);
+        let mut dark = colours_for("Dark");
+        dark.insert("Needs Bar Background".to_string(), "#123abc".to_string());
+        assert_eq!(infer_preset(&dark), Some("Dark"));
+    }
 }

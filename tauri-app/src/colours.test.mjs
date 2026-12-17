@@ -20,6 +20,8 @@ import {
   contrastChecks,
   contrastWarnings,
   PaletteHistory,
+  NEEDS_BAR_BACKGROUND_DEFAULT,
+  NEEDS_FILL,
 } from "./colours.js";
 
 const GREEN_ACCENTS = ["#435c17", "#618422", "#7fad2d", "#9acd3f"];
@@ -51,6 +53,7 @@ test("Light and Colourful replicate Dark with the original lilac values exactly"
     "HUD Accent Light": "#ffffff",
     "HUD Accent Dark": "#b3b3b3",
     "Loading Bar": "#dbb6ff",
+    "Needs Bar Background": "#ffffff",
   });
   assert.deepEqual(modeDefaults("Colourful"), {
     "Main Font": "#545354",
@@ -65,6 +68,7 @@ test("Light and Colourful replicate Dark with the original lilac values exactly"
     "HUD Accent Light": "#f7f0ff",
     "HUD Accent Dark": "#c398ff",
     "Loading Bar": "#d4b6ff",
+    "Needs Bar Background": "#ffffff",
   });
   assert.equal(DEFAULT_COLOURS["Opacity"]["Light"], "0.75");
   assert.equal(DEFAULT_COLOURS["Opacity"]["Colourful"], "0.80");
@@ -200,6 +204,7 @@ test("gallery palettes keep their exact curated colours and base modes", () => {
     "Main Accent": "#f28bab", "Light Accent": "#ffc2d4", "Background Light": "#ffe5ec",
     "Background Dark": "#ffd0dd", "HUD Background 1": "#fff5f7", "HUD Background 2": "#ffe0e9",
     "HUD Accent Light": "#ffffff", "HUD Accent Dark": "#ffa7c3", "Loading Bar": "#f28bab",
+    "Needs Bar Background": "#ffffff",
   });
   // Original first-made HUD Accent Dark values for the other palettes.
   const byName = Object.fromEntries(GALLERY_PRESETS.map((g) => [g.name, g.colours]));
@@ -300,4 +305,73 @@ test("palette history undo/redo, coalescing and redo invalidation", () => {
   history.replaceCurrent(snap("#555555", "My Saved"));
   assert.equal(history.current.selectedPreset, "My Saved");
   assert.equal(history.undo().colours["Main Accent"], "#111111");
+});
+
+test("Needs Bar Background defaults to white everywhere and is preserved", () => {
+  // Listed right after Loading Bar in the detailed controls order.
+  assert.equal(
+    COLOUR_KEYS.indexOf("Needs Bar Background"),
+    COLOUR_KEYS.indexOf("Loading Bar") + 1,
+  );
+  assert.equal(NEEDS_BAR_BACKGROUND_DEFAULT, "#ffffff");
+  for (const mode of ["Light", "Colourful", "Dark"]) {
+    assert.equal(DEFAULT_COLOURS["Needs Bar Background"][mode], "#ffffff", mode);
+    assert.equal(basePaletteForMode(mode)["Needs Bar Background"], "#ffffff", mode);
+  }
+  for (const gallery of GALLERY_PRESETS) {
+    assert.equal(gallery.colours["Needs Bar Background"], "#ffffff", gallery.name);
+  }
+  // Not accent-derived: regeneration preserves a chosen value even
+  // when it was not marked as an explicit detailed edit, and old
+  // palettes without the key fall back to white.
+  const chosen = { ...modeDefaults("Dark"), "Needs Bar Background": "#223344" };
+  assert.equal(
+    regenerateFromAccent(chosen, "#f28bab", "Dark")["Needs Bar Background"],
+    "#223344",
+  );
+  assert.equal(
+    regenerateFromAccent(chosen, "#f28bab", "Dark", new Set(["Needs Bar Background"]))["Needs Bar Background"],
+    "#223344",
+  );
+  const legacy = { ...modeDefaults("Light") };
+  delete legacy["Needs Bar Background"];
+  assert.equal(
+    regenerateFromAccent(legacy, "#f28bab", "Light")["Needs Bar Background"],
+    "#ffffff",
+  );
+  // Mode transforms preserve it too.
+  assert.equal(coloursForMode(chosen, "Light")["Needs Bar Background"], "#223344");
+  assert.equal(coloursForMode(legacy, "Dark")["Needs Bar Background"], "#ffffff");
+});
+
+test("contrast checker covers the needs fill on its background", () => {
+  assert.equal(NEEDS_FILL, "#8cff5c");
+  const checks = contrastChecks(modeDefaults("Dark"), "Dark");
+  const needs = checks.find((c) => c.label === "Needs fill on Needs Bar Background");
+  assert.ok(needs);
+  assert.equal(needs.foreground, "#8cff5c");
+  assert.equal(needs.background, "#ffffff");
+  // Green on the white default track is the original look
+  // (1.27:1) and must not warn; only a background approaching
+  // the fill colour itself warns.
+  assert.ok(needs.ratio < 1.5, `needs ratio ${needs.ratio}`);
+  assert.equal(needs.ok, true);
+  const vanished = contrastChecks(
+    { ...modeDefaults("Dark"), "Needs Bar Background": "#8cff5c" },
+    "Dark",
+  ).find((c) => c.label.startsWith("Needs fill"));
+  assert.equal(vanished.ok, false);
+  const dark = contrastChecks(
+    { ...modeDefaults("Dark"), "Needs Bar Background": "#111111" },
+    "Dark",
+  ).find((c) => c.label.startsWith("Needs fill"));
+  assert.ok(dark.ratio > 10, `dark needs ratio ${dark.ratio}`);
+  assert.ok(dark.ok);
+  // Palettes from before the control existed check against white.
+  const legacy = { ...modeDefaults("Light") };
+  delete legacy["Needs Bar Background"];
+  assert.equal(
+    contrastChecks(legacy, "Light").find((c) => c.label.startsWith("Needs fill")).background,
+    "#ffffff",
+  );
 });

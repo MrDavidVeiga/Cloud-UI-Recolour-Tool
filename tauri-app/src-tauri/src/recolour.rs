@@ -3,13 +3,15 @@
 // export helpers from utils.py.
 
 use crate::colours::{apply_replacements_original_aware, Replacement};
-use crate::dbpf::{create_dbpf_package, read_resources};
+use crate::dbpf::{create_dbpf_package, read_resources, Resource};
 use crate::runtime_palette::runtime_palette_resources;
+use serde::Serialize;
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Instant;
 
 pub struct GenerateRequest {
@@ -22,10 +24,170 @@ pub struct GenerateRequest {
     pub delete_processing: bool,
 }
 
+#[derive(Debug)]
 pub struct GenerateOutcome {
     pub ui_folder: PathBuf,
     pub elapsed_str: String,
     pub warnings: Vec<String>,
+    /// Validation report: one entry per .package written, in
+    /// creation order (main UI first, then logos, then patches).
+    pub packages: Vec<PackageReport>,
+}
+
+/// Resource counts for one generated .package, for the validation
+/// report shown when generation finishes and written to the log.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct PackageReport {
+    /// Package file name, e.g. `RoseUI_CloudUI2.0.package`.
+    pub name: String,
+    /// Total resources in the package, including the generated
+    /// _KEY name map when one was added.
+    pub resources: usize,
+    /// Resource names stored in the _KEY name map.
+    pub key_names: usize,
+}
+
+/// Why generation did not produce a UI. Cancellation is kept
+/// distinct from failure so the frontend can show it as a
+/// cancellation (no auto-saved preset, no error dialog).
+#[derive(Debug)]
+pub enum GenerateError {
+    Cancelled,
+    Failed(String),
+}
+
+impl From<String> for GenerateError {
+    fn from(message: String) -> Self {
+        GenerateError::Failed(message)
+    }
+}
+
+impl std::fmt::Display for GenerateError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            GenerateError::Cancelled => write!(f, "Generation cancelled."),
+            GenerateError::Failed(message) => write!(f, "{message}"),
+        }
+    }
+}
+
+fn check_cancel(cancel: &AtomicBool) -> Result<(), GenerateError> {
+    if cancel.load(Ordering::Relaxed) {
+        Err(GenerateError::Cancelled)
+    } else {
+        Ok(())
+    }
+}
+
+/// _KEY name map type id, mirroring dbpf.rs.
+const NAME_MAP_TYPE_ID: u32 = 0x0166038C;
+
+/// The name dbpf.rs derives for the _KEY map from a resource name:
+/// strip the `S3_<type>_<group>_<instance>_` prefix and the
+/// `%%+TAG.ext` suffix. Mirrored here so the validation report
+/// counts exactly the names the package writer stores.
+fn derived_key_name(filename: &str) -> Option<String> {
+    let base = filename.rsplit(['/', '\\']).next().unwrap_or(filename);
+    let bytes = base.as_bytes();
+    let has_s3_prefix = base.len() > 38
+        && base.starts_with("S3_")
+        && bytes.get(11) == Some(&b'_')
+        && bytes.get(20) == Some(&b'_')
+        && bytes.get(37) == Some(&b'_')
+        && base[3..11].chars().all(|c| c.is_ascii_hexdigit())
+        && base[12..20].chars().all(|c| c.is_ascii_hexdigit())
+        && base[21..37].chars().all(|c| c.is_ascii_hexdigit());
+    let rest = if has_s3_prefix { &base[38..] } else { base };
+    let name = match rest.find("%%") {
+        Some(idx) => &rest[..idx],
+        None => match rest.rfind('.') {
+            Some(idx) if idx > 0 => &rest[..idx],
+            _ => rest,
+        },
+    };
+    let name = name.trim();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
+/// Count the resources a package built from `resources` will
+/// contain and the names its _KEY map will hold, following the
+/// same rules as the package writer: an existing _KEY resource is
+/// kept as-is (its stored name count is read back), otherwise a
+/// name map is generated from the first name per instance id.
+pub fn package_report(name: &str, resources: &[Resource]) -> PackageReport {
+    if let Some(existing) = resources.iter().find(|r| r.type_id == NAME_MAP_TYPE_ID) {
+        let key_names = if existing.data.len() >= 8 {
+            u32::from_le_bytes(existing.data[4..8].try_into().unwrap()) as usize
+        } else {
+            0
+        };
+        return PackageReport {
+            name: name.to_string(),
+            resources: resources.len(),
+            key_names,
+        };
+    }
+    let mut seen: HashSet<u64> = HashSet::new();
+    let mut key_names = 0usize;
+    for resource in resources {
+        if derived_key_name(&resource.name).is_some() && seen.insert(resource.instance_id) {
+            key_names += 1;
+        }
+    }
+    PackageReport {
+        name: name.to_string(),
+        // The generated _KEY map is one extra resource.
+        resources: resources.len() + usize::from(key_names > 0),
+        key_names,
+    }
+}
+
+/// The validation report as plain-text lines, shared by the
+/// generation log and the completion message so both say the
+/// same thing.
+pub fn format_validation_report(packages: &[PackageReport]) -> String {
+    if packages.is_empty() {
+        return "Validation: no packages were created.".to_string();
+    }
+    let mut lines = vec!["Validation:".to_string()];
+    for package in packages {
+        lines.push(format!(
+            "- {}: {} resource(s), {} _KEY name(s)",
+            package.name, package.resources, package.key_names
+        ));
+    }
+    lines.join("\n")
+}
+
+/// Warnings for resources that would go into a package empty, so
+/// they are listed in the validation report instead of failing
+/// silently in game.
+fn empty_resource_warning(package_name: &str, resources: &[Resource]) -> Option<String> {
+    let empty = resources.iter().filter(|r| r.data.is_empty()).count();
+    (empty > 0).then(|| {
+        format!(
+            "{package_name}: {empty} resource(s) are empty and were written as 0-byte resources."
+        )
+    })
+}
+
+fn count_files(dir: &Path) -> usize {
+    let mut count = 0;
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                count += count_files(&path);
+            } else if path.is_file() {
+                count += 1;
+            }
+        }
+    }
+    count
 }
 
 /// Normalize a UI name before it becomes a folder or package name.
@@ -54,8 +216,8 @@ pub fn normalize_ui_name(name: &str) -> Result<String, String> {
     }
     let stem = normalized.split('.').next().unwrap_or(normalized);
     const WINDOWS_RESERVED: [&str; 22] = [
-        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
-        "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+        "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
     ];
     if WINDOWS_RESERVED
         .iter()
@@ -130,12 +292,18 @@ fn has_part(path: &Path, part: &str) -> bool {
 /// Run `work` over every item on a pool of worker threads fed by a
 /// shared queue, so a few large files cannot strand one static chunk
 /// while the other threads sit idle. Results keep input order.
-fn parallel_map<T, R, F>(items: &[T], work: F) -> Vec<R>
+///
+/// With a cancel flag, workers check it before starting each item
+/// and stop taking new work once it is set; items already running
+/// finish (an Inkscape export is never killed mid-write), and
+/// items that never started come back as `None`.
+fn parallel_map<T, R, F>(items: &[T], cancel: Option<&AtomicBool>, work: F) -> Vec<Option<R>>
 where
     T: Sync,
     R: Send,
     F: Fn(&T) -> R + Sync,
 {
+    let cancelled = || cancel.is_some_and(|flag| flag.load(Ordering::Relaxed));
     if items.is_empty() {
         return Vec::new();
     }
@@ -144,7 +312,10 @@ where
         .unwrap_or(4)
         .min(items.len());
     if threads <= 1 {
-        return items.iter().map(&work).collect();
+        return items
+            .iter()
+            .map(|item| if cancelled() { None } else { Some(work(item)) })
+            .collect();
     }
     let next = AtomicUsize::new(0);
     let partials: Vec<Vec<(usize, R)>> = std::thread::scope(|scope| {
@@ -153,6 +324,9 @@ where
                 scope.spawn(|| {
                     let mut done = Vec::new();
                     loop {
+                        if cancelled() {
+                            break;
+                        }
                         let index = next.fetch_add(1, Ordering::Relaxed);
                         if index >= items.len() {
                             break;
@@ -171,7 +345,7 @@ where
             results[index] = Some(value);
         }
     }
-    results.into_iter().map(|r| r.unwrap()).collect()
+    results
 }
 
 /// Recolour many files in parallel; the first error in input order
@@ -180,21 +354,23 @@ fn recolour_files(
     files: &[PathBuf],
     replacements: &[Replacement],
     output_dir: &Path,
-) -> Result<(), String> {
-    let results = parallel_map(files, |file| {
-        recolour_file(file, replacements, &output_dir.join(file.file_name().unwrap()))
+    cancel: &AtomicBool,
+) -> Result<(), GenerateError> {
+    let results = parallel_map(files, Some(cancel), |file| {
+        recolour_file(
+            file,
+            replacements,
+            &output_dir.join(file.file_name().unwrap()),
+        )
     });
-    for result in results {
+    check_cancel(cancel)?;
+    for result in results.into_iter().flatten() {
         result?;
     }
     Ok(())
 }
 
-fn recolour_file(
-    input: &Path,
-    replacements: &[Replacement],
-    output: &Path,
-) -> Result<(), String> {
+fn recolour_file(input: &Path, replacements: &[Replacement], output: &Path) -> Result<(), String> {
     let contents = fs::read_to_string(input)
         .map_err(|e| format!("Could not read {}: {e}", input.display()))?;
     let is_layout = input
@@ -203,8 +379,7 @@ fn recolour_file(
         .map(|e| e.eq_ignore_ascii_case("layout"))
         .unwrap_or(false);
     let recoloured = apply_replacements_original_aware(&contents, replacements, is_layout);
-    fs::write(output, recoloured)
-        .map_err(|e| format!("Could not write {}: {e}", output.display()))
+    fs::write(output, recoloured).map_err(|e| format!("Could not write {}: {e}", output.display()))
 }
 
 /// Export PNG from SVG with Inkscape (utils.py export_png).
@@ -233,7 +408,11 @@ fn export_cache_key(exporter: &str, svg_bytes: &[u8]) -> String {
     hasher.update(b"cloud-ui-export-cache-v2\0");
     hasher.update(env!("CARGO_PKG_VERSION").as_bytes());
     hasher.update(b"\0");
-    hasher.update(option_env!("CLOUD_UI_BUILD_ID").unwrap_or("unknown").as_bytes());
+    hasher.update(
+        option_env!("CLOUD_UI_BUILD_ID")
+            .unwrap_or("unknown")
+            .as_bytes(),
+    );
     hasher.update(b"\0");
     hasher.update(exporter.as_bytes());
     hasher.update(b"\0");
@@ -356,26 +535,45 @@ fn export_png_attempt(
         command.creation_flags(CREATE_NO_WINDOW);
     }
     let result = command.output().map_err(|e| {
-        format!("Inkscape could not be started for {name}: {e}. Check the Inkscape path in the tool.")
+        format!(
+            "Inkscape could not be started for {name}: {e}. Check the Inkscape path in the tool."
+        )
     })?;
     let detail = {
         let stderr = String::from_utf8_lossy(&result.stderr);
         let stdout = String::from_utf8_lossy(&result.stdout);
-        let text = if stderr.trim().is_empty() { stdout } else { stderr };
-        text.lines().map(str::trim).filter(|l| !l.is_empty()).take(3).collect::<Vec<_>>().join(" ")
+        let text = if stderr.trim().is_empty() {
+            stdout
+        } else {
+            stderr
+        };
+        text.lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .take(3)
+            .collect::<Vec<_>>()
+            .join(" ")
     };
     if !result.status.success() {
         return Err(format!(
             "Inkscape failed exporting {name} ({}): {}",
             result.status,
-            if detail.is_empty() { "no message from Inkscape".to_string() } else { detail }
+            if detail.is_empty() {
+                "no message from Inkscape".to_string()
+            } else {
+                detail
+            }
         ));
     }
     match fs::metadata(&produced) {
         Ok(meta) if meta.len() > 0 && is_valid_png(&produced) => Ok(()),
         _ => Err(format!(
             "Inkscape reported success for {name} but produced no PNG{}",
-            if detail.is_empty() { String::new() } else { format!(": {detail}") }
+            if detail.is_empty() {
+                String::new()
+            } else {
+                format!(": {detail}")
+            }
         )),
     }
 }
@@ -430,7 +628,11 @@ fn svg_root_dimensions(svg: &str) -> Option<(u32, u32)> {
             .chars()
             .take_while(|c| c.is_ascii_digit() || *c == '.')
             .collect();
-        value.parse::<f64>().ok().map(|v| v.round() as u32).filter(|v| *v > 0)
+        value
+            .parse::<f64>()
+            .ok()
+            .map(|v| v.round() as u32)
+            .filter(|v| *v > 0)
     };
     Some((dimension("width")?, dimension("height")?))
 }
@@ -459,20 +661,13 @@ static SHORT_EXPORT_COUNTER: AtomicUsize = AtomicUsize::new(0);
 /// working directory and editor hints from the equation. The
 /// verified PNG is then installed at the real output path by the
 /// tool itself.
-fn export_png_short_path(
-    inkscape_path: &str,
-    input: &Path,
-    output: &Path,
-) -> Result<(), String> {
+fn export_png_short_path(inkscape_path: &str, input: &Path, output: &Path) -> Result<(), String> {
     let name = input
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| input.display().to_string());
     let unique = SHORT_EXPORT_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "cloud-ui-export-{}-{unique}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("cloud-ui-export-{}-{unique}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir)
         .map_err(|e| format!("Could not create temporary export folder for {name}: {e}"))?;
@@ -547,7 +742,12 @@ fn has_external_reference(svg: &[u8]) -> bool {
     false
 }
 
-fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache_dir: &Path) -> Vec<String> {
+fn export_pngs_parallel(
+    inkscape_path: &str,
+    pairs: &[(PathBuf, PathBuf)],
+    cache_dir: &Path,
+    cancel: &AtomicBool,
+) -> Vec<String> {
     if pairs.is_empty() {
         return Vec::new();
     }
@@ -567,7 +767,7 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     // Hash every recoloured SVG in parallel. Identical SVGs share one
     // export, and SVGs unchanged since a previous generation reuse
     // the cached PNG instead of spawning Inkscape again.
-    let keys: Vec<Option<String>> = parallel_map(pairs, |(input, _)| {
+    let keys: Vec<Option<String>> = parallel_map(pairs, Some(cancel), |(input, _)| {
         let bytes = fs::read(input).ok()?;
         // An SVG referencing an external file renders differently
         // depending on that file, which the key cannot see: never
@@ -576,7 +776,15 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
             return None;
         }
         Some(export_cache_key(&exporter, &bytes))
-    });
+    })
+    .into_iter()
+    .map(|key| key.flatten())
+    .collect();
+    if cancel.load(Ordering::Relaxed) {
+        // Cancelled while hashing: start no exports at all. The
+        // caller reports the cancellation, not export failures.
+        return Vec::new();
+    }
     let mut jobs: Vec<(PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
     let mut copies: Vec<(PathBuf, PathBuf, PathBuf, Option<PathBuf>)> = Vec::new();
     let mut seen: HashMap<String, PathBuf> = HashMap::new();
@@ -607,30 +815,35 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
     jobs.sort_by_key(|(input, _, _)| {
         std::cmp::Reverse(fs::metadata(input).map(|m| m.len()).unwrap_or(0))
     });
-    let results: Vec<Option<String>> = parallel_map(&jobs, |(input, output, cached)| {
-        if let Some(cached) = cached {
-            if is_valid_png(cached) && fs::copy(cached, output).is_ok() {
-                return None;
-            }
-            // A corrupt or truncated cache entry must not poison
-            // every later generation.
-            let _ = fs::remove_file(cached);
-        }
-        let result = export_png(inkscape_path, input, output);
-        if result.is_ok() {
+    let results: Vec<Option<Option<String>>> =
+        parallel_map(&jobs, Some(cancel), |(input, output, cached)| {
             if let Some(cached) = cached {
-                store_cached_png(output, cached);
+                if is_valid_png(cached) && fs::copy(cached, output).is_ok() {
+                    return None;
+                }
+                // A corrupt or truncated cache entry must not poison
+                // every later generation.
+                let _ = fs::remove_file(cached);
             }
-        }
-        result.err()
-    });
+            let result = export_png(inkscape_path, input, output);
+            if result.is_ok() {
+                if let Some(cached) = cached {
+                    store_cached_png(output, cached);
+                }
+            }
+            result.err()
+        });
     // Parallel Inkscape instances occasionally fail (or report
     // success without writing the PNG) under contention, so retry
     // each failed export once, sequentially, before giving up.
     // This covers the main UI, language logos and patches alike.
     let mut failures: Vec<String> = Vec::new();
     for (index, ((input, output, cached), failure)) in jobs.iter().zip(results).enumerate() {
-        if failure.is_none() {
+        // `None` is a job that never started because generation
+        // was cancelled; it is not an export failure, and no
+        // retries are started after cancellation either.
+        let Some(failure) = failure else { continue };
+        if failure.is_none() || cancel.load(Ordering::Relaxed) {
             continue;
         }
         // Sequential retry first; if that still produces nothing,
@@ -642,10 +855,7 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         let mut isolated = false;
         if result.is_err() {
             isolated = true;
-            let profile = cache_dir.join(format!(
-                ".retry-profile-{}-{index}",
-                std::process::id()
-            ));
+            let profile = cache_dir.join(format!(".retry-profile-{}-{index}", std::process::id()));
             let temporary = output.with_extension("retry.png");
             result = export_png_with_profile(inkscape_path, input, &temporary, Some(&profile))
                 .and_then(|()| {
@@ -679,6 +889,9 @@ fn export_pngs_parallel(inkscape_path: &str, pairs: &[(PathBuf, PathBuf)], cache
         }
     }
     for (input, from, to, cached) in &copies {
+        if cancel.load(Ordering::Relaxed) {
+            break;
+        }
         if is_valid_png(from) && fs::copy(from, to).is_ok() {
             continue;
         }
@@ -732,29 +945,99 @@ fn save_choices(
         "HUD Accent Light",
         "HUD Accent Dark",
         "Loading Bar",
+        "Needs Bar Background",
         "Opacity",
     ];
     let mut text = format!("Preset: {preset}\n");
     for key in order {
-        if let Some(value) = colours.get(key) {
-            text.push_str(&format!("{key}: {value}\n"));
+        match colours.get(key) {
+            Some(value) => text.push_str(&format!("{key}: {value}\n")),
+            // Palettes predating the control mean white; write it
+            // explicitly so the file always carries the key.
+            None if key == "Needs Bar Background" => {
+                text.push_str("Needs Bar Background: #ffffff\n")
+            }
+            None => {}
         }
     }
     fs::write(location.join("Colour_Selections.txt"), text)
         .map_err(|e| format!("Could not save Colour_Selections.txt: {e}"))
 }
 
+/// Generate a UI, honouring the cancel flag between steps and
+/// inside the parallel recolour/export loops.
+///
+/// Cancellation cleanup: cancelling before generation has taken
+/// over `Creations/<ui name>` leaves any existing folder exactly
+/// as it was. Once generation starts it replaces that folder
+/// (the frontend has already asked about replacing it), so from
+/// then on everything in it was created by this run and a
+/// cancellation removes the whole partial folder, including
+/// Processing and any incomplete .package files. Work already
+/// running when cancel is pressed (one file recolour, one
+/// Inkscape export, one package write) is allowed to finish;
+/// no new work is started after it.
 pub fn run_recolour(
     base_path: &Path,
     request: &GenerateRequest,
     replacements_svg: &[Replacement],
     replacements_layout: &[Replacement],
+    cancel: &AtomicBool,
     progress: &mut dyn FnMut(u32, &str),
     log: &mut dyn FnMut(&str),
-) -> Result<GenerateOutcome, String> {
+) -> Result<GenerateOutcome, GenerateError> {
+    let ui_name = normalize_ui_name(&request.ui_name)?;
+    let ui_folder = base_path.join("Creations").join(&ui_name);
+    if cancel.load(Ordering::Relaxed) {
+        log("# ----- Generation cancelled before it started; existing output left untouched ----- #");
+        return Err(GenerateError::Cancelled);
+    }
+    // Set by the inner run once it has replaced/created the UI
+    // folder, i.e. once everything inside it belongs to this run.
+    let output_owned = Cell::new(false);
+    let result = run_recolour_inner(
+        base_path,
+        request,
+        replacements_svg,
+        replacements_layout,
+        cancel,
+        &output_owned,
+        progress,
+        log,
+    );
+    if matches!(result, Err(GenerateError::Cancelled)) {
+        if output_owned.get() {
+            match fs::remove_dir_all(&ui_folder) {
+                Ok(()) => log(&format!(
+                    "# ----- Generation cancelled; removed incomplete output {} ----- #",
+                    ui_folder.display()
+                )),
+                Err(e) => log(&format!(
+                    "# ----- Generation cancelled; could not remove incomplete output {}: {e} ----- #",
+                    ui_folder.display()
+                )),
+            }
+        } else {
+            log("# ----- Generation cancelled; existing output left untouched ----- #");
+        }
+    }
+    result
+}
+
+fn run_recolour_inner(
+    base_path: &Path,
+    request: &GenerateRequest,
+    replacements_svg: &[Replacement],
+    replacements_layout: &[Replacement],
+    cancel: &AtomicBool,
+    output_owned: &Cell<bool>,
+    progress: &mut dyn FnMut(u32, &str),
+    log: &mut dyn FnMut(&str),
+) -> Result<GenerateOutcome, GenerateError> {
     log("# ----- Starting recolour script ----- #");
     let start = Instant::now();
     let mut warnings: Vec<String> = Vec::new();
+    let mut packages: Vec<PackageReport> = Vec::new();
 
     let ui_name = normalize_ui_name(&request.ui_name)?;
     let input_path = base_path.join("Base UI");
@@ -774,6 +1057,7 @@ pub fn run_recolour(
     // generations; keyed by content hash plus exporter identity.
     let export_cache = crate::layout::cache_dir(base_path);
 
+    check_cancel(cancel)?;
     if ui_folder.is_dir() {
         fs::remove_dir_all(&ui_folder)
             .map_err(|e| format!("Could not remove {}: {e}", ui_folder.display()))?;
@@ -792,6 +1076,10 @@ pub fn run_recolour(
         fs::create_dir_all(folder)
             .map_err(|e| format!("Could not create {}: {e}", folder.display()))?;
     }
+    // The folder is this run's now (see run_recolour): a
+    // cancellation from here on removes it whole.
+    output_owned.set(true);
+    check_cancel(cancel)?;
 
     log("- Saving Colour_Selections.txt");
     save_choices(&request.preset, &request.colours, &ui_folder)?;
@@ -829,6 +1117,7 @@ pub fn run_recolour(
 
     log("- Copying .xml and .stbl files");
     for file in &text_files {
+        check_cancel(cancel)?;
         let dest = output_path.join(file.file_name().unwrap());
         let copy = if !dest.exists() {
             true
@@ -838,16 +1127,15 @@ pub fn run_recolour(
             src_time > dest_time
         };
         if copy {
-            fs::copy(file, &dest)
-                .map_err(|e| format!("Could not copy {}: {e}", file.display()))?;
+            fs::copy(file, &dest).map_err(|e| format!("Could not copy {}: {e}", file.display()))?;
         }
     }
 
     log("- Recolouring .layout files");
-    recolour_files(&layout_files, replacements_layout, &output_path)?;
+    recolour_files(&layout_files, replacements_layout, &output_path, cancel)?;
 
     log("- Recolouring .svg files");
-    recolour_files(&svg_files, replacements_svg, &svg_path)?;
+    recolour_files(&svg_files, replacements_svg, &svg_path, cancel)?;
 
     progress(20, "Exporting .png files…");
     log("- Exporting .png files");
@@ -868,7 +1156,9 @@ pub fn run_recolour(
             )
         })
         .collect();
-    let export_failures = export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache);
+    let export_failures =
+        export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache, cancel);
+    check_cancel(cancel)?;
     for failure in &export_failures {
         log(&format!("- {failure}"));
     }
@@ -887,6 +1177,7 @@ pub fn run_recolour(
     };
     let existing = output_stems(&output_path);
     for filename in &input_stems {
+        check_cancel(cancel)?;
         if !existing.contains(filename) {
             log(&format!(
                 "- Error exporting {filename} from .svg to .png. Attempting to re-export."
@@ -924,9 +1215,11 @@ pub fn run_recolour(
         log("- No missing output files identified");
     }
 
+    check_cancel(cancel)?;
     progress(45, "Generating UI .package file…");
     log("- Generating UI .package file");
     let mut resource_data = read_resources(&output_path);
+    let ui_resource_count = resource_data.len();
     // Merge the Runtime Palette script so trait text, lifetime
     // wishes and weekday initials follow the chosen palette.
     for resource in runtime_palette_resources() {
@@ -944,18 +1237,61 @@ pub fn run_recolour(
         }
     }
     log("- Runtime Palette included in the UI package");
-    let output_package = ui_folder.join(format!(
+    let output_package_name = format!(
         "{}_CloudUI{}.package",
         ui_name.replace(' ', ""),
         cloud_ui_version
-    ));
-    if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
-        log(&format!("\n!!! An error occurred during package creation: {e}"));
-        warnings.push(format!("An error occurred during package creation: {e}"));
+    );
+    let output_package = ui_folder.join(&output_package_name);
+    // Files in the output folder that are not readable resources
+    // (unrecognised name, unreadable) are left out of the package
+    // by read_resources; surface them instead of dropping silently.
+    let output_files = count_files(&output_path);
+    if output_files > ui_resource_count {
+        warnings.push(format!(
+            "{} file(s) in the main UI output could not be read as resources and are missing from {output_package_name}.",
+            output_files - ui_resource_count
+        ));
     }
+    if let Some(warning) = empty_resource_warning(&output_package_name, &resource_data) {
+        warnings.push(warning);
+    }
+    // The main UI package is the point of the generation: no UI
+    // resources, or a failed/empty package file, is an error, not
+    // a success with a warning. (The Runtime Palette alone does
+    // not count as a UI.)
+    let main_failure = if ui_resource_count == 0 {
+        Some(
+            "no UI resources were found to package. Check that the Base UI folder is complete."
+                .to_string(),
+        )
+    } else {
+        check_cancel(cancel)?;
+        match create_dbpf_package(&output_package, &resource_data, log) {
+            Ok(()) if fs::metadata(&output_package).is_ok_and(|meta| meta.len() > 0) => None,
+            Ok(()) => Some("the package file was not written or is empty.".to_string()),
+            Err(e) => Some(e),
+        }
+    };
+    if let Some(failure) = main_failure {
+        log(&format!(
+            "\n!!! The main UI package {output_package_name} could not be created: {failure}"
+        ));
+        let mut message = format!(
+            "The main UI package {output_package_name} could not be created: {failure}\n\nGeneration stopped. See .cloud-ui/logs/console_log.txt for details."
+        );
+        if !warnings.is_empty() {
+            message.push_str("\n\n");
+            message.push_str(&warnings.join("\n\n"));
+        }
+        return Err(GenerateError::Failed(message));
+    }
+    packages.push(package_report(&output_package_name, &resource_data));
+    check_cancel(cancel)?;
 
     // ----- Language logos -----
     if request.run_logos {
+        check_cancel(cancel)?;
         progress(55, "Generating language logos…");
         log("# ----- Running language logos section ----- #");
         fs::create_dir_all(&logo_packages)
@@ -984,17 +1320,23 @@ pub fn run_recolour(
             .unwrap_or_default();
 
         log("- Recolouring english replacement language logos");
-        recolour_files(&english_templates, replacements_svg, &language_english_svg)?;
+        recolour_files(
+            &english_templates,
+            replacements_svg,
+            &language_english_svg,
+            cancel,
+        )?;
         log("- Exporting to .png");
         let template_svgs = find_files(&language_english_svg, "svg");
         let pairs: Vec<(PathBuf, PathBuf)> = template_svgs
             .iter()
             .map(|svg| (svg.clone(), svg.with_extension("png")))
             .collect();
-        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache) {
+        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache, cancel) {
             log(&format!("- {failure}"));
             warnings.push(failure);
         }
+        check_cancel(cancel)?;
 
         log("- Recolouring english language logos");
         // The original English replacement .png files only provided
@@ -1027,6 +1369,7 @@ pub fn run_recolour(
         }
         let mut english_copied = 0usize;
         for (name, w, h) in &english_logos {
+            check_cancel(cancel)?;
             let match_path = language_english_svg.join(format!("Logo_{w}x{h}.png"));
             if match_path.exists() {
                 if fs::copy(&match_path, language_png.join(name)).is_ok() {
@@ -1044,7 +1387,12 @@ pub fn run_recolour(
         ));
 
         log("- Recolouring custom language logos");
-        recolour_files(&svg_files_custom, replacements_svg, &language_custom_svg)?;
+        recolour_files(
+            &svg_files_custom,
+            replacements_svg,
+            &language_custom_svg,
+            cancel,
+        )?;
         log("- Exporting custom language logos to .png");
         let custom_svgs = find_files(&language_custom_svg, "svg");
         let pairs: Vec<(PathBuf, PathBuf)> = custom_svgs
@@ -1056,10 +1404,11 @@ pub fn run_recolour(
                 )
             })
             .collect();
-        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache) {
+        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache, cancel) {
             log(&format!("- {failure}"));
             warnings.push(failure);
         }
+        check_cancel(cancel)?;
 
         log("- Generating language logo .package files");
         let mut language_codes: Vec<String> = Vec::new();
@@ -1072,6 +1421,7 @@ pub fn run_recolour(
         }
         language_codes.sort();
         for lang_code in &language_codes {
+            check_cancel(cancel)?;
             let images: Vec<PathBuf> = fs::read_dir(&language_png)
                 .map(|entries| {
                     entries
@@ -1099,21 +1449,42 @@ pub fn run_recolour(
                 let _ = fs::copy(image, temp.join(image.file_name().unwrap()));
             }
             let resource_data = read_resources(&temp);
-            let output_package = logo_packages.join(format!(
+            let output_package_name = format!(
                 "{}_languageLogos_{}.package",
                 ui_name.replace(' ', ""),
                 lang_code
-            ));
-            if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
-                log(&format!("\n!!! An error occurred during package creation: {e}"));
-                warnings.push(format!("An error occurred during package creation: {e}"));
+            );
+            let output_package = logo_packages.join(&output_package_name);
+            if resource_data.is_empty() {
+                warnings.push(format!(
+                    "{output_package_name} contains no resources; the {lang_code} logos may be missing."
+                ));
+            }
+            if let Some(warning) = empty_resource_warning(&output_package_name, &resource_data) {
+                warnings.push(warning);
+            }
+            match create_dbpf_package(&output_package, &resource_data, log) {
+                Ok(()) if fs::metadata(&output_package).is_ok_and(|meta| meta.len() > 0) => {
+                    packages.push(package_report(&output_package_name, &resource_data));
+                }
+                Ok(()) => warnings.push(format!(
+                    "An error occurred during package creation: {output_package_name} was not written or is empty."
+                )),
+                Err(e) => {
+                    log(&format!("\n!!! An error occurred during package creation: {e}"));
+                    warnings.push(format!(
+                        "An error occurred during package creation ({output_package_name}): {e}"
+                    ));
+                }
             }
             let _ = fs::remove_dir_all(&temp);
+            check_cancel(cancel)?;
         }
     }
 
     // ----- Compatibility patches -----
     if request.run_patches {
+        check_cancel(cancel)?;
         progress(80, "Generating patches…");
         log("# ----- Running compatibility patches section ----- #");
         fs::create_dir_all(&patches_output)
@@ -1136,6 +1507,7 @@ pub fn run_recolour(
         let mut patch_svg_jobs: Vec<(PathBuf, PathBuf)> = Vec::new();
         let mut patch_folders: Vec<(String, PathBuf, PathBuf)> = Vec::new();
         for patch in &available_patches {
+            check_cancel(cancel)?;
             let folder_name = patch.file_name().unwrap().to_string_lossy().into_owned();
             log(&format!("- Creating patch for: {folder_name}"));
             let folder_processing = patches_processing.join(&folder_name);
@@ -1163,7 +1535,10 @@ pub fn run_recolour(
                     if file.is_file()
                         && extension != "svg"
                         && extension != "layout"
-                        && file.file_name().map(|n| n != "Read me.txt").unwrap_or(false)
+                        && file
+                            .file_name()
+                            .map(|n| n != "Read me.txt")
+                            .unwrap_or(false)
                     {
                         let _ = fs::copy(&file, folder_processing.join(file.file_name().unwrap()));
                     }
@@ -1185,7 +1560,12 @@ pub fn run_recolour(
                         .collect()
                 })
                 .unwrap_or_default();
-            recolour_files(&patch_layouts, replacements_layout, &folder_processing)?;
+            recolour_files(
+                &patch_layouts,
+                replacements_layout,
+                &folder_processing,
+                cancel,
+            )?;
 
             let patch_svgs: Vec<PathBuf> = fs::read_dir(patch)
                 .map(|entries| {
@@ -1211,40 +1591,76 @@ pub fn run_recolour(
         }
 
         log("- Recolouring and exporting patch .svg files");
-        let results = parallel_map(&patch_svg_jobs, |(input, output)| {
+        let results = parallel_map(&patch_svg_jobs, Some(cancel), |(input, output)| {
             recolour_file(input, replacements_svg, output)
         });
-        for result in results {
+        check_cancel(cancel)?;
+        for result in results.into_iter().flatten() {
             result?;
         }
         let pairs: Vec<(PathBuf, PathBuf)> = patch_svg_jobs
             .iter()
             .map(|(_, svg)| (svg.clone(), svg.with_extension("png")))
             .collect();
-        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache) {
+        for failure in export_pngs_parallel(&request.inkscape_path, &pairs, &export_cache, cancel) {
             log(&format!("- {failure}"));
             warnings.push(failure);
         }
+        check_cancel(cancel)?;
         for (_, svg) in &patch_svg_jobs {
             let _ = fs::remove_file(svg);
         }
 
         for (folder_name, folder_processing, folder_output) in &patch_folders {
+            check_cancel(cancel)?;
             log(&format!("- Generate patch .package for: {folder_name}"));
             let resource_data = read_resources(folder_processing);
-            let output_package = folder_output.join(format!(
+            let output_package_name = format!(
                 "addon_{}_{}.package",
                 ui_name.replace(' ', ""),
                 folder_name.replace(' ', "")
-            ));
-            if let Err(e) = create_dbpf_package(&output_package, &resource_data, log) {
-                log(&format!("\n!!! An error occurred during package creation: {e}"));
-                warnings.push(format!("An error occurred during package creation: {e}"));
+            );
+            let output_package = folder_output.join(&output_package_name);
+            if resource_data.is_empty() {
+                warnings.push(format!(
+                    "{output_package_name} contains no resources; the {folder_name} patch may be missing its files."
+                ));
+            }
+            if let Some(warning) = empty_resource_warning(&output_package_name, &resource_data) {
+                warnings.push(warning);
+            }
+            match create_dbpf_package(&output_package, &resource_data, log) {
+                Ok(()) if fs::metadata(&output_package).is_ok_and(|meta| meta.len() > 0) => {
+                    packages.push(package_report(&output_package_name, &resource_data));
+                }
+                Ok(()) => warnings.push(format!(
+                    "An error occurred during package creation: {output_package_name} was not written or is empty."
+                )),
+                Err(e) => {
+                    log(&format!("\n!!! An error occurred during package creation: {e}"));
+                    warnings.push(format!(
+                        "An error occurred during package creation ({output_package_name}): {e}"
+                    ));
+                }
             }
         }
     }
 
+    // Last cancellation checkpoint: after this the generation is
+    // complete and reported as done.
+    check_cancel(cancel)?;
     log("# ----- Export(s) completed ----- #");
+    log("# ----- Validation report ----- #");
+    for line in format_validation_report(&packages).lines() {
+        log(line);
+    }
+    if warnings.is_empty() {
+        log("- No warnings.");
+    } else {
+        for warning in &warnings {
+            log(&format!("- Warning: {warning}"));
+        }
+    }
     if request.delete_processing {
         let _ = fs::remove_dir_all(&processing_folder);
     }
@@ -1262,6 +1678,7 @@ pub fn run_recolour(
         ui_folder,
         elapsed_str,
         warnings,
+        packages,
     })
 }
 
@@ -1392,9 +1809,18 @@ mod tests {
         // Same recoloured content shares the entry (main UI, logos
         // and patches); any palette/preset/opacity change changes
         // the recoloured bytes and therefore the key.
-        assert_eq!(a, export_cache_key("inkscape|1|2", b"<svg fill='#f28bab'/>"));
-        assert_ne!(a, export_cache_key("inkscape|1|2", b"<svg fill='#7fad2d'/>"));
-        assert_ne!(a, export_cache_key("inkscape|9|9", b"<svg fill='#f28bab'/>"));
+        assert_eq!(
+            a,
+            export_cache_key("inkscape|1|2", b"<svg fill='#f28bab'/>")
+        );
+        assert_ne!(
+            a,
+            export_cache_key("inkscape|1|2", b"<svg fill='#7fad2d'/>")
+        );
+        assert_ne!(
+            a,
+            export_cache_key("inkscape|9|9", b"<svg fill='#f28bab'/>")
+        );
     }
 
     #[test]
@@ -1431,10 +1857,8 @@ mod tests {
     #[test]
     fn short_path_fallback_exports_when_long_path_produces_nothing() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!(
-            "cloud-ui-short-path-test-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("cloud-ui-short-path-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         // Fake Inkscape: like the real one on an over-long Windows
@@ -1479,7 +1903,9 @@ mod tests {
         assert_eq!(normalize_ui_name("Rose UI.").unwrap(), "Rose UI");
         assert_eq!(normalize_ui_name("Rose UI . . ").unwrap(), "Rose UI");
         assert_eq!(normalize_ui_name("My Custom UI").unwrap(), "My Custom UI");
-        for bad in ["", "   ", "...", " . ", "CON", "con.txt", "LPT1", "a/b", "a\\b"] {
+        for bad in [
+            "", "   ", "...", " . ", "CON", "con.txt", "LPT1", "a/b", "a\\b",
+        ] {
             assert!(normalize_ui_name(bad).is_err(), "{bad:?} must be rejected");
         }
     }
@@ -1498,5 +1924,190 @@ mod tests {
             vec!["XDG_CONFIG_HOME", "XDG_CACHE_HOME", "INKSCAPE_PROFILE_DIR"]
         );
         assert!(env.iter().all(|(_, value)| value.starts_with(profile)));
+    }
+
+    fn resource(name: &str, instance_id: u64) -> Resource {
+        Resource {
+            type_id: 0x025C95B6,
+            group_id: 0,
+            instance_id,
+            data: vec![1, 2, 3],
+            name: name.to_string(),
+        }
+    }
+
+    #[test]
+    fn package_report_counts_resources_and_key_names() {
+        let resources = vec![
+            resource(
+                "S3_025C95B6_00000000_0000000000000001_ATLAS_Build_00%%+IMAG.png",
+                1,
+            ),
+            // Same instance: the name map keeps only the first.
+            resource(
+                "S3_025C95B6_00000000_0000000000000001_ATLAS_Build_01%%+IMAG.png",
+                1,
+            ),
+            resource("VeigaSimsRuntimePalette.dll", 2),
+        ];
+        let report = package_report("Test.package", &resources);
+        assert_eq!(report.name, "Test.package");
+        assert_eq!(report.key_names, 2);
+        // 3 resources plus the generated _KEY map.
+        assert_eq!(report.resources, 4);
+        assert_eq!(
+            format_validation_report(&[report]),
+            "Validation:\n- Test.package: 4 resource(s), 2 _KEY name(s)"
+        );
+        assert_eq!(
+            format_validation_report(&[]),
+            "Validation: no packages were created."
+        );
+
+        // An existing _KEY resource is kept: no extra resource,
+        // and its stored name count is read back.
+        let mut key = resource("_KEY", 0);
+        key.type_id = NAME_MAP_TYPE_ID;
+        key.data = [1u32.to_le_bytes(), 7u32.to_le_bytes()].concat();
+        let report = package_report("Keyed.package", &[key, resource("A%%+LAYO.layout", 3)]);
+        assert_eq!(report.resources, 2);
+        assert_eq!(report.key_names, 7);
+    }
+
+    fn generation_fixture(label: &str, with_layout: bool) -> (PathBuf, GenerateRequest) {
+        let base = std::env::temp_dir().join(format!(
+            "cloud-ui-generation-test-{label}-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("Base UI")).unwrap();
+        if with_layout {
+            fs::write(
+                base.join("Base UI")
+                    .join("S3_025C95B6_00000000_0000000000000001_Test%%+LAYO.layout"),
+                "<layout><value>0xffe500ff</value></layout>",
+            )
+            .unwrap();
+        }
+        let mut colours: BTreeMap<String, String> = crate::colours::default_colours()
+            .into_iter()
+            .map(|(key, presets)| (key.to_string(), presets["Dark"].to_string()))
+            .collect();
+        colours.insert("Needs Bar Background".to_string(), "#123abc".to_string());
+        let request = GenerateRequest {
+            ui_name: "Test UI".to_string(),
+            preset: "Dark".to_string(),
+            colours,
+            inkscape_path: "inkscape-does-not-exist".to_string(),
+            run_logos: false,
+            run_patches: false,
+            delete_processing: true,
+        };
+        (base, request)
+    }
+
+    #[test]
+    fn generation_reports_packages_and_recolours_needs_placeholder() {
+        let (base, request) = generation_fixture("report", true);
+        let svg = crate::colours::replacements_svg("Dark", &request.colours);
+        let layout = crate::colours::replacements_layout("Dark", &request.colours);
+        let cancel = AtomicBool::new(false);
+        let mut progress = |_: u32, _: &str| {};
+        let mut log_lines: Vec<String> = Vec::new();
+        let mut log = |line: &str| log_lines.push(line.to_string());
+        let outcome = run_recolour(
+            &base,
+            &request,
+            &svg,
+            &layout,
+            &cancel,
+            &mut progress,
+            &mut log,
+        )
+        .unwrap();
+        assert_eq!(outcome.packages.len(), 1);
+        assert_eq!(outcome.packages[0].name, "TestUI_CloudUI.package");
+        // Layout + 2 Runtime Palette resources + generated _KEY.
+        assert_eq!(outcome.packages[0].resources, 4);
+        assert_eq!(outcome.packages[0].key_names, 3);
+        assert!(outcome.ui_folder.join("TestUI_CloudUI.package").is_file());
+        // The same report is in the log.
+        assert!(log_lines
+            .iter()
+            .any(|line| line == "- TestUI_CloudUI.package: 4 resource(s), 3 _KEY name(s)"));
+        // Colour_Selections.txt carries the new key.
+        let selections =
+            fs::read_to_string(outcome.ui_folder.join("Colour_Selections.txt")).unwrap();
+        assert!(
+            selections.contains("Needs Bar Background: #123abc\n"),
+            "{selections}"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn generation_with_no_ui_resources_is_an_error() {
+        let (base, request) = generation_fixture("empty", false);
+        let cancel = AtomicBool::new(false);
+        let mut progress = |_: u32, _: &str| {};
+        let mut log = |_: &str| {};
+        let result = run_recolour(&base, &request, &[], &[], &cancel, &mut progress, &mut log);
+        match result {
+            Err(GenerateError::Failed(message)) => {
+                assert!(message.contains("no UI resources"), "{message}")
+            }
+            other => panic!("expected failure, got {other:?}"),
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn cancel_before_start_leaves_existing_output_untouched() {
+        let (base, request) = generation_fixture("cancel-before", true);
+        let existing = base.join("Creations").join("Test UI");
+        fs::create_dir_all(&existing).unwrap();
+        fs::write(existing.join("Old.package"), "old").unwrap();
+        let cancel = AtomicBool::new(true);
+        let mut progress = |_: u32, _: &str| {};
+        let mut log = |_: &str| {};
+        let result = run_recolour(&base, &request, &[], &[], &cancel, &mut progress, &mut log);
+        assert!(matches!(result, Err(GenerateError::Cancelled)));
+        assert_eq!(
+            fs::read_to_string(existing.join("Old.package")).unwrap(),
+            "old"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn cancel_during_generation_removes_partial_output() {
+        let (base, request) = generation_fixture("cancel-during", true);
+        let existing = base.join("Creations").join("Test UI");
+        fs::create_dir_all(&existing).unwrap();
+        fs::write(existing.join("Old.package"), "old").unwrap();
+        // Cancel as soon as generation reports progress, i.e.
+        // after it has replaced the folder: the whole partial
+        // output of this run (Processing included) is removed.
+        let cancel = std::sync::Arc::new(AtomicBool::new(false));
+        let cancel_in_progress = cancel.clone();
+        let mut progress = move |_: u32, _: &str| {
+            cancel_in_progress.store(true, Ordering::Relaxed);
+        };
+        let mut log = |_: &str| {};
+        let result = run_recolour(&base, &request, &[], &[], &cancel, &mut progress, &mut log);
+        assert!(matches!(result, Err(GenerateError::Cancelled)));
+        assert!(!existing.exists(), "partial output removed");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn parallel_map_stops_taking_work_when_cancelled() {
+        let items: Vec<u32> = (0..16).collect();
+        let cancel = AtomicBool::new(true);
+        let results = parallel_map(&items, Some(&cancel), |item| *item);
+        assert!(results.iter().all(|result| result.is_none()));
+        let cancel = AtomicBool::new(false);
+        let results = parallel_map(&items, Some(&cancel), |item| *item);
+        assert_eq!(results.into_iter().collect::<Option<Vec<_>>>(), Some(items));
     }
 }

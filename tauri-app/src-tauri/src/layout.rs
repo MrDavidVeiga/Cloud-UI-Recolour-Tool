@@ -101,6 +101,24 @@ pub fn settings_file_for_write(base: &Path) -> PathBuf {
     )
 }
 
+/// Persisted UI session state (session.rs), beside the Inkscape
+/// path setting under `.cloud-ui/settings/`.
+pub fn session_file(base: &Path) -> PathBuf {
+    resolve_read(
+        base,
+        &[".cloud-ui", "settings", "session.json"],
+        "session.json",
+    )
+}
+
+pub fn session_file_for_write(base: &Path) -> PathBuf {
+    resolve_write(
+        base,
+        &[".cloud-ui", "settings", "session.json"],
+        "session.json",
+    )
+}
+
 pub fn log_file(base: &Path) -> PathBuf {
     resolve_write(
         base,
@@ -118,7 +136,11 @@ pub fn cache_dir(base: &Path) -> PathBuf {
     if old_path.is_dir() {
         return old_path;
     }
-    resolve_write_dir(base, &[".cloud-ui", "cache", "export"], ".cloud-ui-export-cache")
+    resolve_write_dir(
+        base,
+        &[".cloud-ui", "cache", "export"],
+        ".cloud-ui-export-cache",
+    )
 }
 
 pub fn baseline_file(base: &Path) -> PathBuf {
@@ -176,10 +198,7 @@ pub fn file_backups_dir(base: &Path) -> PathBuf {
 }
 
 pub fn executable_backups_dir(base: &Path) -> PathBuf {
-    let new_path = join(
-        base,
-        &[".cloud-ui", "update", "backups", "executable"],
-    );
+    let new_path = join(base, &[".cloud-ui", "update", "backups", "executable"]);
     if fs::create_dir_all(&new_path).is_ok() {
         return new_path;
     }
@@ -303,17 +322,13 @@ fn migrate_backup_tree(base: &Path) {
                     .collect();
                 let destination = if parts.first().map(String::as_str) == Some("executable") {
                     parts.remove(0);
-                    let mut dest = join(
-                        base,
-                        &[".cloud-ui", "update", "backups", "executable"],
-                    );
+                    let mut dest = join(base, &[".cloud-ui", "update", "backups", "executable"]);
                     for part in &parts {
                         dest.push(part);
                     }
                     dest
                 } else {
-                    let mut dest =
-                        join(base, &[".cloud-ui", "update", "backups", "files"]);
+                    let mut dest = join(base, &[".cloud-ui", "update", "backups", "files"]);
                     for part in &parts {
                         dest.push(part);
                     }
@@ -455,10 +470,8 @@ mod tests {
     use super::*;
 
     fn temp_base(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "cloud-ui-layout-{name}-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("cloud-ui-layout-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -507,17 +520,20 @@ mod tests {
         migrate(&base);
 
         assert!(join(&base, &[".cloud-ui", "update", "baseline.json"]).is_file());
-        assert!(join(
-            &base,
-            &[".cloud-ui", "update", "pending-file-check.json"]
-        )
-        .is_file());
+        assert!(join(&base, &[".cloud-ui", "update", "pending-file-check.json"]).is_file());
         assert!(join(&base, &[".cloud-ui", "settings", "inkscape_path.txt"]).is_file());
         assert!(join(&base, &[".cloud-ui", "logs", "console_log.txt"]).is_file());
         assert!(join(&base, &[".cloud-ui", "cache", "export", "entry.png"]).is_file());
         assert!(join(
             &base,
-            &[".cloud-ui", "update", "backups", "files", "Base UI", "atlas.svg"]
+            &[
+                ".cloud-ui",
+                "update",
+                "backups",
+                "files",
+                "Base UI",
+                "atlas.svg"
+            ]
         )
         .is_file());
         assert!(join(
@@ -608,7 +624,10 @@ mod tests {
         migrate(&base);
         assert!(!base.join("Docs/Credits - For Sharing.txt").exists());
         write(&base.join("Credits - For Sharing.txt"), "my credits");
-        write(&base.join("Docs/Credits - For Sharing.txt"), "other credits");
+        write(
+            &base.join("Docs/Credits - For Sharing.txt"),
+            "other credits",
+        );
         migrate(&base);
         assert_eq!(
             fs::read_to_string(base.join("Credits - For Sharing.txt")).unwrap(),
@@ -659,8 +678,7 @@ mod tests {
         migrate(&base);
         migrate(&base);
         assert_eq!(
-            fs::read_to_string(join(&base, &[".cloud-ui", "logs", "console_log.txt"]))
-                .unwrap(),
+            fs::read_to_string(join(&base, &[".cloud-ui", "logs", "console_log.txt"])).unwrap(),
             "log"
         );
         let _ = fs::remove_dir_all(&base);

@@ -1035,8 +1035,17 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 #progress-backdrop { z-index: 13; }
 .progress-modal { outline: none; }
 .progress-modal .progress-track { margin-top: 14px; background: var(--border); }
-#progress-text { margin: 12px 0 0; }
-#progress-detail { white-space: pre-wrap; }
+#progress-text { margin: 12px 0 0; white-space: pre-wrap; }
+/* The Done message carries the multiline validation report: keep
+   its line breaks and scroll inside the dialog when it is long. */
+#progress-detail {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
+  text-align: left;
+}
+.progress-buttons { margin-top: 16px; }
 
 /* ---------- WinUI 3 refinement pass ----------
    Final layer over the Manager standard above. The Cowplant theme
@@ -1466,6 +1475,25 @@ button:focus-visible,
 .preset-dropdown-row { margin-top: 12px; margin-bottom: 8px; }
 .preset-actions { display: flex; gap: 8px; margin-bottom: 8px; }
 .preset-actions button { flex: 1; }
+/* Manual update check in the fixed footer, above Create UI. */
+.update-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 8px;
+}
+.update-check-row button { flex: none; }
+#update-check-status {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+#update-check-status.is-error { color: #c42b1c; }
+:root[data-theme$="-dark"] #update-check-status.is-error { color: #ff99a4; }
 .preset-dropdown-menu { max-height: 340px; overflow-y: auto; }
 #preset-name-input { width: 100%; margin: 4px 0 16px; }
 

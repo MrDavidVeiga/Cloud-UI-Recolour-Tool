@@ -75,6 +75,10 @@
             <button type="button" id="save-preset-btn" disabled title="Edit a colour to save it as a new preset">Save preset</button>
             <button type="button" id="delete-preset-btn" disabled>Delete preset</button>
           </div>
+          <div class="preset-actions">
+            <button type="button" id="rename-preset-btn" disabled title="Select a saved preset to rename it">Rename preset</button>
+            <button type="button" id="duplicate-preset-btn" disabled title="Select a saved preset to duplicate it">Duplicate preset</button>
+          </div>
           <p class="hint preset-hint">Saved presets live in the Presets folder. <button type="button" class="help-btn" title="Generating a UI also saves its colours there automatically, under the UI name. Save preset only enables for a new (Custom) palette." aria-label="Help: Generating a UI also saves its colours there automatically, under the UI name. Save preset only enables for a new (Custom) palette.">?</button></p>
         </section>
 
@@ -130,6 +134,10 @@
               <button type="button" id="redo-btn" class="icon-btn" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
             </span>
           </div>
+          <div class="update-check-row">
+            <button type="button" id="check-updates-btn" title="Check GitHub for a newer tool executable and Base UI files">Check for updates</button>
+            <span id="update-check-status" role="status" aria-live="polite"></span>
+          </div>
           <button type="button" id="create-btn" class="wide primary" title="Create UI (Ctrl+Enter)">Create UI</button>
         </div>
       </section>
@@ -177,7 +185,10 @@
         <div class="progress-track" role="progressbar" aria-label="Generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track"><div id="progress-bar"></div></div>
         <p id="progress-text">Starting...</p>
         <p id="progress-detail" hidden></p>
-        <button type="button" id="progress-close" class="primary" hidden>Close</button>
+        <div class="update-buttons progress-buttons">
+          <button type="button" id="progress-cancel" hidden>Cancel</button>
+          <button type="button" id="progress-close" class="primary" hidden>Close</button>
+        </div>
       </div>
     </div>
 
@@ -211,7 +222,7 @@
     <div id="preset-name-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="preset-name-title">
         <h2 id="preset-name-title">Save preset</h2>
-        <p>Save the current colours as a preset in the Presets folder.</p>
+        <p id="preset-name-body">Save the current colours as a preset in the Presets folder.</p>
         <input id="preset-name-input" type="text" spellcheck="false" aria-label="Preset name" />
         <div class="update-buttons">
           <button type="button" id="preset-name-cancel">Cancel</button>
