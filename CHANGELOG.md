@@ -26,6 +26,8 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 
 ### Base UI
 
+- `ATLAS_CASPuck_01` was updated with David_Mtv/VeigaSims' latest version of the file. The six Shop button rectangles in it now carry the static-button source colour `#444444`, so they follow HUD Accent Dark in every preset (Light `#b3b3b3`, Colourful `#c398ff`, Dark `#444444`, Rose `#ffa7c3`) instead of HUD Background 1 / HUD Accent Light. Nothing else in the atlas changed.
+
 - New **Needs Bar Background** detailed colour control (in "Text, Loading and Needs"), default `#ffffff` in Light, Colourful, Dark and the gallery palettes, so existing palettes look exactly as before. Only the six needs-bar `BG Fill` track elements in `HUDMotives` were recoded to its placeholder; the green fill (`#8cff5c`), divider, glass overlay and bar marks are unchanged, and the age, school and work performance tracks still follow HUD Background 2 while the relationship and interaction bars are unchanged. The colour travels in `Colour_Selections.txt` and saved presets, participates in undo/redo and group reset, and older txt/preset files without the key default to white. The contrast checker covers the fixed green needs fill against the chosen background, warning only when the background approaches the fill colour itself (green on the white default is the original look). Note the chosen colour is a tint multiplied over the vanilla track artwork, so the in-game tone can be darker than the picked hex.
 
 - The Base UI is now David_Mtv/VeigaSims' corrected edition of the SVGs instead of the original set: 633 SVGs replaced, 45 added, and the version file updated.
