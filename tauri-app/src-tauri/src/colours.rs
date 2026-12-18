@@ -678,10 +678,144 @@ fn base64_encode(data: &[u8]) -> String {
     out
 }
 
-/// A few SVGs embed a raster image whose pixels are baked in a Base UI
-/// accent colour; no text replacement can reach those. Recolour exact
-/// source-colour pixels inside embedded PNGs (small images only, so
-/// loading-screen backgrounds are left alone).
+/// The exact PrismUI Green Dark palette colours. Embedded raster
+/// pixels may only be recoloured when they are one of these
+/// authored palette colours; near-role anti-aliasing greys, vanilla
+/// colours and the original pink sources are artwork and stay.
+const GREEN_DARK_RASTER_SOURCES: [&str; 11] = [
+    "#ebebeb", // Main Font
+    "#141414", // inverse
+    "#435c17", // Darkest Accent
+    "#618422", // Dark Accent
+    "#7fad2d", // Main Accent
+    "#9acd3f", // Light Accent
+    "#333333", // Background Light/Dark
+    "#111111", // HUD Background 1
+    "#222222", // HUD Background 2
+    "#171717", // HUD Accent Light
+    "#444444", // HUD Accent Dark
+];
+
+/// Byte spans of the base64 payloads of embedded PNGs whose
+/// `<image>` element, or an ancestor group, carries a filter.
+/// Unfiltered embedded rasters are retained artwork and are never
+/// recoloured.
+fn filtered_embedded_png_spans(text: &str) -> Vec<(usize, usize)> {
+    const VOID: [&str; 16] = [
+        "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
+        "use", "stop", "image", "feColorMatrix", "feFlood", "feComposite",
+        "feBlend", "feGaussianBlur", "feOffset",
+    ];
+    let bytes = text.as_bytes();
+    let mut spans = Vec::new();
+    let mut stack: Vec<(&str, bool)> = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+        // Tag end, respecting quoted attribute values (the base64
+        // payload itself contains no quote or '>').
+        let mut j = i + 1;
+        let mut quote = 0u8;
+        while j < bytes.len() {
+            let c = bytes[j];
+            if quote != 0 {
+                if c == quote {
+                    quote = 0;
+                }
+            } else if c == b'"' || c == b'\'' {
+                quote = c;
+            } else if c == b'>' {
+                break;
+            }
+            j += 1;
+        }
+        if j >= bytes.len() {
+            break;
+        }
+        let tag = &text[i + 1..j];
+        let closing = tag.starts_with('/');
+        let body = tag.trim_start_matches('/');
+        let name_end = body
+            .find(|c: char| c.is_whitespace() || c == '/')
+            .unwrap_or(body.len());
+        let name = &body[..name_end];
+        if closing {
+            if let Some(pos) = stack.iter().rposition(|(n, _)| *n == name) {
+                stack.truncate(pos);
+            }
+        } else if !name.starts_with('!') && !name.starts_with('?') {
+            // Filter detection outside the payload itself.
+            let attrs = match body.find("data:image/png;base64,") {
+                Some(at) => {
+                    let tail = &body[at + "data:image/png;base64,".len()..];
+                    let end = tail
+                        .find(|c: char| {
+                            !(c.is_ascii_alphanumeric()
+                                || matches!(c, '+' | '/' | '=')
+                                || c.is_whitespace())
+                        })
+                        .unwrap_or(tail.len());
+                    // XML-entity line breaks belong to the payload.
+                    let mut e = end;
+                    loop {
+                        let rest = &tail[e..];
+                        if rest.starts_with("&#10;")
+                            || rest.starts_with("&#xA;")
+                            || rest.starts_with("&#xa;")
+                        {
+                            let after = &rest[5..];
+                            let n = after
+                                .find(|c: char| {
+                                    !(c.is_ascii_alphanumeric()
+                                        || matches!(c, '+' | '/' | '=')
+                                        || c.is_whitespace())
+                                })
+                                .unwrap_or(after.len());
+                            e += 5 + n;
+                        } else {
+                            break;
+                        }
+                    }
+                    if name == "image"
+                        && (body[..at].contains("filter:url(")
+                            || body[..at].contains("filter=\"url(")
+                            || body[..at].contains("filter='url(")
+                            || tail[e..].contains("filter:url(")
+                            || tail[e..].contains("filter=\"url(")
+                            || tail[e..].contains("filter='url(")
+                            || stack.iter().any(|(_, filtered)| *filtered))
+                    {
+                        let start = i + 1 + (body.as_ptr() as usize - tag.as_ptr() as usize)
+                            + at + "data:image/png;base64,".len();
+                        spans.push((start, start + e));
+                    }
+                    &body[..at]
+                }
+                None => body,
+            };
+            let filtered = attrs.contains("filter:url(")
+                || attrs.contains("filter=\"url(")
+                || attrs.contains("filter='url(");
+            if !tag.trim_end().ends_with('/') && !VOID.contains(&name) {
+                stack.push((name, filtered));
+            }
+        }
+        i = j + 1;
+    }
+    spans
+}
+
+/// A few SVGs embed a raster image whose pixels are baked in a
+/// PrismUI Green Dark palette colour; no text replacement can reach
+/// those. Recolour exact palette-colour pixels, but only inside
+/// embedded PNGs that carry a filter (see
+/// `filtered_embedded_png_spans` and `GREEN_DARK_RASTER_SOURCES`):
+/// unfiltered rasters and non-palette pixels are retained artwork,
+/// and recolouring them left coloured speckle on anti-aliased
+/// edges, for example pink dotted outlines in Rose.
 fn recolour_embedded_pngs<'a>(text: &'a str, replacements: &[Replacement]) -> Cow<'a, str> {
     if !text.contains("data:image/png;base64,") {
         return Cow::Borrowed(text);
@@ -699,8 +833,14 @@ fn recolour_embedded_pngs<'a>(text: &'a str, replacements: &[Replacement]) -> Co
     };
     let mut map: Vec<([u8; 3], [u8; 3])> = Vec::new();
     for (pattern, value, _) in replacements {
+        if !GREEN_DARK_RASTER_SOURCES
+            .iter()
+            .any(|source| pattern.eq_ignore_ascii_case(source))
+        {
+            continue;
+        }
         if let (Some(source), Some(chosen)) = (parse(pattern), parse(value)) {
-            if source != chosen {
+            if source != chosen && !map.iter().any(|(src, _)| *src == source) {
                 map.push((source, chosen));
             }
         }
@@ -708,46 +848,33 @@ fn recolour_embedded_pngs<'a>(text: &'a str, replacements: &[Replacement]) -> Co
     if map.is_empty() {
         return Cow::Borrowed(text);
     }
+    let spans = filtered_embedded_png_spans(text);
+    if spans.is_empty() {
+        return Cow::Borrowed(text);
+    }
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(idx) = rest.find("data:image/png;base64,") {
-        let start = idx + "data:image/png;base64,".len();
-        // Inkscape writes line breaks inside embedded base64 as XML
-        // entities (&#10; / &#xA;); they are part of the encoded
-        // payload, not its end, and must be stripped before decoding
-        // or those rasters would never recolour.
-        let tail = &rest[start..];
-        let mut end_rel = 0usize;
-        while end_rel < tail.len() {
-            let c = tail[end_rel..].chars().next().unwrap();
-            if c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=') || c.is_whitespace() {
-                end_rel += c.len_utf8();
-            } else if tail[end_rel..].starts_with("&#10;") {
-                end_rel += 5;
-            } else if tail[end_rel..].starts_with("&#xA;") || tail[end_rel..].starts_with("&#xa;") {
-                end_rel += 5;
-            } else {
-                break;
-            }
-        }
-        let encoded_owned = tail[..end_rel]
+    let mut copied = 0;
+    for (start, end) in spans {
+        let encoded_owned = text[start..end]
             .replace("&#10;", "")
             .replace("&#xA;", "")
             .replace("&#xa;", "");
-        let encoded = encoded_owned.as_str();
-        let recoloured = base64_decode(encoded)
+        let recoloured = base64_decode(&encoded_owned)
             .and_then(|png_bytes| recolour_png_bytes(&png_bytes, &map))
             .map(|bytes| base64_encode(&bytes));
         match recoloured {
             Some(new_encoded) => {
-                out.push_str(&rest[..start]);
+                out.push_str(&text[copied..start]);
                 out.push_str(&new_encoded);
+                copied = end;
             }
-            None => out.push_str(&rest[..start + end_rel]),
+            None => {}
         }
-        rest = &rest[start + end_rel..];
     }
-    out.push_str(rest);
+    if copied == 0 {
+        return Cow::Borrowed(text);
+    }
+    out.push_str(&text[copied..]);
     Cow::Owned(out)
 }
 
@@ -809,9 +936,11 @@ pub fn apply_replacements(text: &str, replacements: &[Replacement]) -> String {
 }
 
 /// Like `apply_replacements`, but embedded PNG pixels follow
-/// `raster_replacements`. Original-file white is a vector surface
-/// role; retained raster white is artwork and must stay white, as
-/// it does in the equivalent David atlas.
+/// `raster_replacements` (further restricted to filtered images
+/// and exact PrismUI Green Dark palette pixels inside
+/// `recolour_embedded_pngs`). Original-file white is a vector
+/// surface role; retained raster white is artwork and must stay
+/// white, as it does in the equivalent David atlas.
 fn apply_replacements_raster(
     text: &str,
     replacements: &[Replacement],
@@ -2631,6 +2760,38 @@ mod tests {
         assert_eq!(
             apply_replacements("0xffcccccc 0xff5c5c5c", &layout),
             "0xff111111 0xff111111"
+        );
+    }
+
+    #[test]
+    fn embedded_png_recolours_only_filtered_palette_pixels() {
+        // Embedded raster pixels recolour only when the image
+        // carries a filter and the pixel is an exact PrismUI Green
+        // Dark palette colour. Unfiltered rasters, anti-aliasing
+        // greys and original pink pixels stay untouched.
+        let colours = colours_for("Colourful");
+        let svg = replacements_svg("Colourful", &colours);
+        // 4x1 PNG: #7fad2d and #444444 palette pixels, then
+        // #919191 anti-aliasing grey and #ffaacc original pink.
+        let png = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAYAAAD5PA/NAAAAGklEQVR4nGOoX6v738XF5f/EiRP//1915j8ATLkKSrFDKokAAAAASUVORK5CYII=";
+        let unfiltered = format!("<image href=\"data:image/png;base64,{png}\"/>");
+        assert_eq!(
+            apply_replacements_original_aware(&unfiltered, &svg, false),
+            unfiltered
+        );
+        let filtered = format!(
+            "<image filter=\"url(#prismui_recolour_7fad2d)\" href=\"data:image/png;base64,{png}\"/>"
+        );
+        let out = apply_replacements_original_aware(&filtered, &svg, false);
+        assert!(!out.contains(png), "{out}");
+        // A filtered image with only non-palette pixels is untouched.
+        let artwork = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEklEQVR4nGOYOHHi//+rzvwHABl6BidurqquAAAAAElFTkSuQmCC";
+        let filtered_artwork = format!(
+            "<g filter=\"url(#filter1)\"><image href=\"data:image/png;base64,{artwork}\"/></g>"
+        );
+        assert_eq!(
+            apply_replacements_original_aware(&filtered_artwork, &svg, false),
+            filtered_artwork
         );
     }
 
