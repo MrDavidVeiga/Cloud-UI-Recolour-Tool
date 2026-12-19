@@ -18,12 +18,13 @@ import {
   NEEDS_BAR_BACKGROUND_DEFAULT,
   PaletteHistory,
 } from "./colours.js";
-import { StartupUpdateGate } from "./update-gate.js";
+import { StartupUpdateGate, PendingUpdateWarning } from "./update-gate.js";
 
 // The startup update check is asynchronous and can finish after
 // the user has already started editing. The gate defers its prompt
 // to the next start in that case, so it never interrupts work.
 const updateGate = new StartupUpdateGate();
+const pendingUpdate = new PendingUpdateWarning();
 for (const type of ["pointerdown", "keydown", "input", "change"]) {
   document.addEventListener(
     type,
@@ -1822,11 +1823,12 @@ $("progress-close").addEventListener("click", () => {
 
 // ---------- Create UI ----------
 
-function askConfirm(title, body, confirmLabel) {
+function askConfirm(title, body, confirmLabel, cancelLabel = "Cancel") {
   return new Promise((resolve) => {
     $("replace-title").textContent = title;
     $("replace-body").textContent = body;
     $("replace-confirm").textContent = confirmLabel;
+    $("replace-cancel").textContent = cancelLabel;
     $("replace-backdrop").hidden = false;
     $("replace-confirm").focus({ preventScroll: true });
     const finish = (value) => {
@@ -1874,6 +1876,24 @@ $("create-btn").addEventListener("click", async () => {
       "Unable to locate Inkscape. Please set a valid Inkscape path in the Inkscape section above."
     );
     return;
+  }
+
+  const updateWarning = pendingUpdate.warning();
+  if (updateWarning) {
+    const checking = updateWarning === "checking";
+    const generateAnyway = await askConfirm(
+      checking ? "Update check still running" : "Update pending",
+      checking
+        ? "The startup update check has not finished yet. Generating now may use Base UI files that are about to be replaced by an update."
+        : "A Base UI update is pending, deferred or was declined in this session. Generating now uses the current (old) Base UI files, so recent fixes will not be included.",
+      "Generate anyway",
+      checking ? "Wait for the check" : "Update first",
+    );
+    if (!generateAnyway) {
+      if (!checking) void manualCheckForUpdates();
+      return;
+    }
+    pendingUpdate.acknowledge();
   }
 
   const uiName = normalizedUiName();
@@ -1995,6 +2015,7 @@ function setUpdateProgress(percent, message) {
 
 function closeUpdatePopup() {
   if (updating) return;
+  if (!$("update-now").hidden) pendingUpdate.set("declined");
   $("update-backdrop").hidden = true;
   const wasManual = updatePromptManual;
   updatePromptManual = false;
@@ -2021,6 +2042,8 @@ function closeUpdatePopup() {
 
 function finishUpdatePopup(title, message, percent) {
   updating = false;
+  if (title === "Update complete") pendingUpdate.clear();
+  else pendingUpdate.set("failed");
   $("check-updates-btn").disabled = false;
   setUpdateCheckStatus(
     title === "Update complete" ? "You're up to date." : "Update failed.",
@@ -2122,15 +2145,18 @@ async function checkForFileUpdates({ manual = false } = {}) {
   }
   if (!result || !result.count) {
     await acknowledgeFileCheck(true);
+    if (pendingUpdate.state === "checking") pendingUpdate.clear();
     return false;
   }
   if (!manual && !updateGate.canShowPrompt()) {
+    pendingUpdate.set("deferred");
     await acknowledgeFileCheck(false);
     updateGate.finishCheck();
     return false;
   }
   updateMode = "files";
   updatePromptManual = manual;
+  pendingUpdate.set("available");
   const size = formatBytes(result.total_bytes);
   showUpdatePopup(
     "Update available",
@@ -2143,6 +2169,7 @@ async function checkForFileUpdates({ manual = false } = {}) {
 }
 
 function showAppUpdatePopup(appResult, manual = false) {
+  pendingUpdate.set("available");
   updateMode = "app";
   updatePromptManual = manual;
   const size = formatBytes(appResult.total_bytes);
@@ -2209,6 +2236,7 @@ async function manualCheckForUpdates() {
       return;
     }
     if (appError) throw appError;
+    pendingUpdate.clear();
     setUpdateCheckStatus("You're up to date.");
   } catch (e) {
     setUpdateCheckStatus(`Could not check for updates: ${e}`, true);
@@ -2241,6 +2269,7 @@ async function checkForUpdates() {
   if (appResult && appResult.available) {
     if (!updateGate.canShowPrompt()) {
       // Already editing: defer to the next start.
+      pendingUpdate.set("deferred");
       updateGate.finishCheck();
       return;
     }
@@ -2248,7 +2277,10 @@ async function checkForUpdates() {
     return;
   }
 
-  if (!(await checkForFileUpdates())) updateGate.finishCheck();
+  if (!(await checkForFileUpdates())) {
+    if (pendingUpdate.state === "checking") pendingUpdate.clear();
+    updateGate.finishCheck();
+  }
 }
 
 // ---------- Keyboard shortcuts ----------

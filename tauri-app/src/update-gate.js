@@ -44,3 +44,38 @@ export class StartupUpdateGate {
     this.userInteracted = false;
   }
 }
+
+// Generating before a Base UI file update is applied silently uses
+// the old files, which makes a shipped fix look like it never
+// landed. This tracks, for the current session only, whether an
+// update is known to be pending (prompt shown), deferred (the
+// startup gate hid the prompt), declined (Later), failed, or the
+// startup check is still running, so Create UI can warn first.
+// Offline checks and local edits never set a warning.
+export class PendingUpdateWarning {
+  constructor() {
+    this.state = "checking";
+    this.acknowledged = false;
+  }
+
+  set(state) {
+    if (this.state !== state) this.acknowledged = false;
+    this.state = state;
+  }
+
+  clear() {
+    this.state = null;
+    this.acknowledged = false;
+  }
+
+  // Returns the warning state to show before generating, or null
+  // when generation can proceed without asking.
+  warning() {
+    if (!this.state || this.acknowledged) return null;
+    return this.state;
+  }
+
+  acknowledge() {
+    this.acknowledged = true;
+  }
+}
