@@ -167,7 +167,7 @@
           </object>
         </prop>
         <prop name="FillDirection" propid="0x06b55433" type="uint32" value="1" />
-        <prop name="MainColor" propid="0x06b55459" type="uint32" value="0xff8cff5c" />
+        <prop name="MainColor" propid="0x06b55459" type="uint32" value="0xff0aa10a" />
         <prop name="SecondaryColor" propid="0x06b55461" type="uint32" value="0xffe8548f" />
       </object>
       <object cls="Window" clsid="0x4ec1b8d8">
