@@ -6,7 +6,6 @@ mod presets;
 mod recolour;
 mod refpack;
 mod runtime_palette;
-mod session;
 mod update;
 
 use colours::{
@@ -484,20 +483,6 @@ fn duplicate_preset(
     presets::duplicate_preset(&base_path(), &name, &new_name, overwrite)
 }
 
-/// The persisted UI session (.cloud-ui/settings/session.json), or
-/// null when there is none or it is unreadable/corrupt. The shape
-/// is owned by the frontend; the backend stores it as opaque JSON.
-#[tauri::command]
-fn load_session() -> Option<serde_json::Value> {
-    session::load_session(&base_path())
-}
-
-/// Persist the UI session atomically (temporary file + rename).
-#[tauri::command]
-fn save_session(session: serde_json::Value) -> Result<(), String> {
-    session::save_session(&base_path(), &session)
-}
-
 /// Whether a UI with this name already exists in Creations, so the
 /// frontend can ask before replacing it.
 #[tauri::command]
@@ -619,6 +604,10 @@ pub fn run() {
     // Clean-folder migration for existing installations; a no-op
     // on the new layout and on read-only folders (layout.rs).
     layout::migrate(&base_path());
+    // Last-session restore was removed: a stale session file from
+    // an earlier build is ignored and cleaned up, so the tool
+    // always opens on the default preset/colours.
+    layout::remove_stale_session(&base_path());
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -633,8 +622,6 @@ pub fn run() {
             delete_preset,
             rename_preset,
             duplicate_preset,
-            load_session,
-            save_session,
             generate_ui,
             cancel_generation,
             check_existing_ui,

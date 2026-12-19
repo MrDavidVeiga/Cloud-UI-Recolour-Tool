@@ -101,22 +101,26 @@ pub fn settings_file_for_write(base: &Path) -> PathBuf {
     )
 }
 
-/// Persisted UI session state (session.rs), beside the Inkscape
-/// path setting under `.cloud-ui/settings/`.
-pub fn session_file(base: &Path) -> PathBuf {
-    resolve_read(
-        base,
-        &[".cloud-ui", "settings", "session.json"],
-        "session.json",
-    )
-}
-
-pub fn session_file_for_write(base: &Path) -> PathBuf {
-    resolve_write(
-        base,
-        &[".cloud-ui", "settings", "session.json"],
-        "session.json",
-    )
+/// Remove a stale last-session file left by an earlier build.
+/// Last-session restore was removed (it could override the
+/// default/preset colours on open), so the tool always opens on
+/// the defaults and the tool-owned session file is cleaned up.
+/// Only the exact session paths are touched; `Presets/` and every
+/// other file stay untouched, and failures are ignored (a
+/// read-only folder simply keeps the ignored file).
+pub fn remove_stale_session(base: &Path) {
+    let settings = join(base, &[".cloud-ui", "settings"]);
+    let _ = fs::remove_file(settings.join("session.json"));
+    let _ = fs::remove_file(base.join("session.json"));
+    if let Ok(entries) = fs::read_dir(&settings) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with(".session.json.tmp-") {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
 }
 
 pub fn log_file(base: &Path) -> PathBuf {
@@ -681,6 +685,36 @@ mod tests {
             fs::read_to_string(join(&base, &[".cloud-ui", "logs", "console_log.txt"])).unwrap(),
             "log"
         );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn stale_session_is_removed_and_presets_kept() {
+        let base = temp_base("stale-session");
+        write(
+            &join(&base, &[".cloud-ui", "settings", "session.json"]),
+            "{}",
+        );
+        write(
+            &join(&base, &[".cloud-ui", "settings", ".session.json.tmp-1"]),
+            "{}",
+        );
+        write(&base.join("session.json"), "{}");
+        write(&base.join("Presets/Rose.txt"), "keep");
+        write(
+            &join(&base, &[".cloud-ui", "settings", "inkscape_path.txt"]),
+            "/usr/bin/inkscape",
+        );
+
+        remove_stale_session(&base);
+
+        assert!(!join(&base, &[".cloud-ui", "settings", "session.json"]).exists());
+        assert!(!join(&base, &[".cloud-ui", "settings", ".session.json.tmp-1"]).exists());
+        assert!(!base.join("session.json").exists());
+        assert!(base.join("Presets/Rose.txt").is_file());
+        assert!(join(&base, &[".cloud-ui", "settings", "inkscape_path.txt"]).is_file());
+        // Idempotent: a missing session is not an error.
+        remove_stale_session(&base);
         let _ = fs::remove_dir_all(&base);
     }
 }

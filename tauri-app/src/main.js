@@ -112,173 +112,11 @@ const paletteHistory = new PaletteHistory(paletteSnapshot());
 function recordHistory(coalesceKey = null) {
   paletteHistory.push(paletteSnapshot(), { coalesceKey });
   updateFooterStatus();
-  scheduleSessionSave();
 }
 
 function replaceHistorySelection() {
   paletteHistory.replaceCurrent(paletteSnapshot());
   updateFooterStatus();
-  scheduleSessionSave();
-}
-
-// ---------- Last-session restore ----------
-// The current palette/mode/name/selection is saved (debounced) on
-// every change and restored silently on the next start, so closing
-// the tool never loses work in progress. Saving only starts after
-// the restore attempt in init(), so the defaults can never overwrite
-// a saved session before it has been read.
-
-let sessionReady = false;
-let restoringSession = false;
-let sessionSaveTimer = null;
-
-function currentSession() {
-  return {
-    preset: state.preset,
-    colours: { ...state.colours },
-    customKeys: [...state.customColourKeys],
-    opacity: state.opacity,
-    uiName: $("ui-name")?.value ?? "My Custom UI",
-    selectedPreset: state.selectedPreset,
-  };
-}
-
-function scheduleSessionSave() {
-  if (!sessionReady || restoringSession) return;
-  if (sessionSaveTimer) clearTimeout(sessionSaveTimer);
-  sessionSaveTimer = setTimeout(() => {
-    sessionSaveTimer = null;
-    invoke("save_session", { session: currentSession() }).catch(() => {});
-  }, 400);
-}
-
-const HEX_COLOUR_RE = /^#[0-9a-fA-F]{6}$/;
-function validSessionColour(value) {
-  return typeof value === "string" && HEX_COLOUR_RE.test(value.trim())
-    ? value.trim().toLowerCase()
-    : null;
-}
-
-function paletteMatches(colours, opacity, presetColours, presetOpacity) {
-  if (String(opacity) !== String(presetOpacity)) return false;
-  return COLOUR_KEYS.every((key) => {
-    const expected =
-      presetColours?.[key] ||
-      (key === "Needs Bar Background" ? NEEDS_BAR_BACKGROUND_DEFAULT : null);
-    return (
-      expected &&
-      String(colours[key]).toLowerCase() === String(expected).toLowerCase()
-    );
-  });
-}
-
-// Apply a loaded session field by field: anything missing or
-// corrupt falls back to that field's default instead of discarding
-// the whole session. Returns false when there was no usable
-// session object at all.
-function applySession(session) {
-  if (!session || typeof session !== "object" || Array.isArray(session)) {
-    return false;
-  }
-  restoringSession = true;
-  try {
-    const mode = [session.preset, session.mode, session.colourMode, session.colorMode]
-      .find((value) => ["Light", "Colourful", "Dark"].includes(value));
-    if (mode) setPresetRadioOnly(mode);
-
-    const savedColours =
-      session.colours && typeof session.colours === "object"
-        ? session.colours
-        : session.colors && typeof session.colors === "object"
-          ? session.colors
-          : {};
-    for (const key of COLOUR_KEYS) {
-      const value = validSessionColour(savedColours[key]);
-      setColour(key, value || DEFAULT_COLOURS[key][state.preset], false);
-    }
-
-    const customKeys =
-      session.customKeys ?? session.customColourKeys ??
-      session.custom_keys ?? session.custom_colour_keys;
-    state.customColourKeys = new Set(
-      Array.isArray(customKeys)
-        ? customKeys.filter((key) => COLOUR_KEYS.includes(key))
-        : [],
-    );
-
-    const rawOpacity = session.opacity ?? savedColours["Opacity"];
-    const opacity = Number(rawOpacity);
-    setOpacity(
-      rawOpacity !== undefined &&
-        rawOpacity !== null &&
-        rawOpacity !== "" &&
-        Number.isFinite(opacity) &&
-        opacity >= 0 &&
-        opacity <= 1
-        ? String(rawOpacity)
-        : MODE_OPACITY[state.preset],
-      false,
-    );
-
-    const uiName = session.uiName ?? session.ui_name;
-    if (typeof uiName === "string" && normalizedUiName(uiName)) {
-      $("ui-name").value = normalizedUiName(uiName);
-    }
-
-    // The selected preset name only sticks when it still exists and
-    // the restored palette still matches it; otherwise the restored
-    // palette is an unsaved Custom one (Save preset enabled) --
-    // unless it exactly matches a saved preset, which is then
-    // selected instead.
-    const wanted =
-      session.selectedPreset ?? session.selected_preset ??
-      session.selectedPresetName ?? session.presetName;
-    const savedMatch = state.savedPresets.find((preset) =>
-      paletteMatches(state.colours, state.opacity, preset.colours, preset.opacity) &&
-      (!preset.base || preset.base === state.preset),
-    );
-    if (wanted === BASE_PRESET.name) {
-      state.selectedPreset = paletteMatches(
-        state.colours, state.opacity,
-        basePaletteForMode(state.preset), MODE_OPACITY[state.preset],
-      ) ? BASE_PRESET.name : (savedMatch ? savedMatch.name : "Custom");
-    } else if (PRESET_PALETTES.some((preset) => preset.name === wanted)) {
-      const gallery = PRESET_PALETTES.find((preset) => preset.name === wanted);
-      state.selectedPreset = paletteMatches(
-        state.colours, state.opacity, gallery.colours, gallery.opacity,
-      ) && gallery.base === state.preset
-        ? gallery.name
-        : (savedMatch ? savedMatch.name : "Custom");
-    } else if (state.savedPresets.some((preset) => preset.name === wanted)) {
-      state.selectedPreset =
-        savedMatch && savedMatch.name === wanted ? wanted : "Custom";
-    } else if (wanted === "Custom" || typeof wanted === "string") {
-      state.selectedPreset = savedMatch ? savedMatch.name : "Custom";
-    }
-    // No usable selection field: keep the default selection only
-    // when the palette is still the default one.
-    if (typeof wanted !== "string" && state.selectedPreset === BASE_PRESET.name &&
-        !paletteMatches(state.colours, state.opacity,
-          basePaletteForMode(state.preset), MODE_OPACITY[state.preset])) {
-      state.selectedPreset = savedMatch ? savedMatch.name : "Custom";
-    }
-  } finally {
-    restoringSession = false;
-  }
-  buildPresetMenu();
-  updatePresetDropdown();
-  updateFooterStatus();
-  return true;
-}
-
-async function restoreSession() {
-  let session = null;
-  try {
-    session = await invoke("load_session");
-  } catch (e) {
-    return; // No session support / unreadable: open with defaults.
-  }
-  if (session) applySession(session);
 }
 
 function updateFooterStatus() {
@@ -340,7 +178,6 @@ function applyPaletteSnapshot(snapshot) {
   buildPresetMenu();
   updatePresetDropdown();
   updateFooterStatus();
-  scheduleSessionSave();
   schedulePreview();
 }
 
@@ -1687,11 +1524,9 @@ function normalizedUiName(value = $("ui-name").value) {
   return value.trim().replace(/[. ]+$/, "");
 }
 
-$("ui-name").addEventListener("input", scheduleSessionSave);
 $("ui-name").addEventListener("blur", () => {
   const normalized = normalizedUiName();
   if (normalized) $("ui-name").value = normalized;
-  scheduleSessionSave();
 });
 
 function validateAllInputs() {
@@ -2459,15 +2294,12 @@ async function init() {
   wireMainAccent();
   wireOpacity();
   setPresetRadioOnly(state.preset);
-  // Saved presets first (the restored selection is validated
-  // against them), then the last session; undo history starts at
-  // the restored state and session saving starts only afterwards.
+  // The tool always opens on the default preset/colours; saved
+  // presets are listed but never applied until chosen.
   await refreshSavedPresets().catch(() => {});
-  await restoreSession();
   paletteHistory.replaceCurrent(paletteSnapshot());
   updatePresetDropdown();
   updateFooterStatus();
-  sessionReady = true;
   await wireGenerateEvents();
 
   try {
