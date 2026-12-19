@@ -1789,8 +1789,8 @@ function finishProgressPopup(title, message, percent) {
     percent,
     title === "Done!" ? "Done!" : title === "Cancelled" ? "Cancelled." : "Failed.",
   );
-  // The Done message includes the multiline validation report; the
-  // detail element preserves line breaks and scrolls (style.css).
+  // The Done message can be multiline (warnings); the detail
+  // element preserves line breaks and scrolls (style.css).
   $("progress-detail").textContent = message || "";
   $("progress-detail").hidden = !message;
   $("progress-cancel").hidden = true;

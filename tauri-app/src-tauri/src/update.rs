@@ -137,8 +137,13 @@ impl Sha1 {
         for i in 16..80 {
             w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
         }
-        let (mut a, mut b, mut c, mut d, mut e) =
-            (self.state[0], self.state[1], self.state[2], self.state[3], self.state[4]);
+        let (mut a, mut b, mut c, mut d, mut e) = (
+            self.state[0],
+            self.state[1],
+            self.state[2],
+            self.state[3],
+            self.state[4],
+        );
         for (i, &word) in w.iter().enumerate() {
             let (f, k) = match i {
                 0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
@@ -349,9 +354,7 @@ fn is_tracked(path: &str) -> bool {
 /// Remote tracked files from a branch or commit tree, plus the
 /// tree's commit SHA when GitHub reports it.
 fn remote_files_at(reference: &str) -> Result<(Vec<RemoteFile>, String), String> {
-    let url = format!(
-        "https://api.github.com/repos/{REPO}/git/trees/{reference}?recursive=1"
-    );
+    let url = format!("https://api.github.com/repos/{REPO}/git/trees/{reference}?recursive=1");
     let body = get_text(&url)?;
     let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
     if json.get("truncated").and_then(|v| v.as_bool()) == Some(true) {
@@ -505,7 +508,10 @@ fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>, recovery_deci
 /// files as local edits and never offer the update).
 pub fn write_pending_file_check(base: &Path, from_build: &str, to_build: &str) {
     let json = serde_json::json!({ "from_build": from_build, "to_build": to_build });
-    let _ = fs::write(crate::layout::pending_file_for_write(base), json.to_string());
+    let _ = fs::write(
+        crate::layout::pending_file_for_write(base),
+        json.to_string(),
+    );
 }
 
 pub fn pending_file_check(base: &Path) -> Option<(String, String)> {
@@ -651,10 +657,7 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
     let marker = pending_file_check(base);
     let stored = load_baseline(base);
     let stored_version = stored.as_ref().map(|b| b.version).unwrap_or(2);
-    let recovery_decided = stored
-        .as_ref()
-        .map(|b| b.recovery_decided)
-        .unwrap_or(false);
+    let recovery_decided = stored.as_ref().map(|b| b.recovery_decided).unwrap_or(false);
     let mut unknown_provenance = false;
     let baseline = match stored {
         Some(baseline) => baseline.files,
@@ -789,22 +792,14 @@ fn partial_install_error(error: String, installed: usize, total: usize) -> Strin
 /// Back a stray copy up under a name that cannot overwrite an
 /// earlier backup, then remove it. Nothing is removed unless the
 /// backup copy succeeded.
-fn backup_and_remove_stray(
-    backup_root: &Path,
-    repo_path: &str,
-    stray_copy: &Path,
-    suffix: &str,
-) {
+fn backup_and_remove_stray(backup_root: &Path, repo_path: &str, stray_copy: &Path, suffix: &str) {
     if !stray_copy.is_file() {
         return;
     }
     let mut backup = repo_path_join(backup_root, &format!("{repo_path}.{suffix}"));
     let mut attempt = 1;
     while backup.exists() {
-        backup = repo_path_join(
-            backup_root,
-            &format!("{repo_path}.{suffix}-{attempt}"),
-        );
+        backup = repo_path_join(backup_root, &format!("{repo_path}.{suffix}-{attempt}"));
         attempt += 1;
     }
     if let Some(parent) = backup.parent() {
@@ -863,13 +858,57 @@ fn cleanup_stray_root_license(
             return;
         };
         if fs::write(&docs_copy, &bytes).is_err()
-            || fs::read(&docs_copy).map(|copied| copied != bytes).unwrap_or(true)
+            || fs::read(&docs_copy)
+                .map(|copied| copied != bytes)
+                .unwrap_or(true)
         {
             let _ = fs::remove_file(&docs_copy);
             return;
         }
     }
     backup_and_remove_stray(backup_root, "LICENSE", &root_copy, "root-copy");
+}
+
+/// Duplicate Base UI files removed from the repository: the same
+/// resource shipped twice (an identical tooltip layout in two
+/// folders, and a truncated fall-holiday icon whose filename has a
+/// stray space before the extension). The file updater only
+/// downloads what GitHub carries, so without this cleanup existing
+/// installs would keep generating both copies. Each entry is the
+/// repository path plus the blob SHA of the shipped copy; only that
+/// exact known copy (or the copy recorded in the synced baseline)
+/// is backed up and removed, an edited copy stays.
+const REMOVED_DUPLICATE_FILES: &[(&str, &str)] = &[
+    (
+        "Base UI/HUD - Live Mode/Navigation Panel/S3_025C95B6_00000000_80A9EA843FD4828A_HUDCareerPanelFactorTooltip%%+LAYO.layout",
+        "468bbfc8b186b97655fa6ac1724446be84bc58ca",
+    ),
+    (
+        "Base UI/HUD - Live Mode/Navigation Panel/S3_2F7D0004_78000000_6BC162224DACDDDE_glb_i_fallholiday%%+IMAG .svg",
+        "7c51396e5dfb5f569ce7757128874b88659d6590",
+    ),
+];
+
+fn cleanup_removed_duplicates(
+    base: &Path,
+    backup_root: &Path,
+    baseline_before_apply: &BTreeMap<String, String>,
+) {
+    for (path, shipped_sha) in REMOVED_DUPLICATE_FILES {
+        let local = repo_path_join(base, path);
+        if !local.is_file() {
+            continue;
+        }
+        let Some(candidates) = blob_sha_file(&local) else {
+            continue;
+        };
+        let known = candidates
+            .iter()
+            .any(|sha| sha == shipped_sha || baseline_before_apply.get(*path) == Some(sha));
+        if known {
+            backup_and_remove_stray(backup_root, path, &local, "duplicate-copy");
+        }
+    }
 }
 
 /// Install already-downloaded, verified files from the staging
@@ -892,26 +931,22 @@ fn install_downloaded_files(
         if destination.is_file() {
             let backup = repo_path_join(&backup_root, &file.path);
             if let Some(parent) = backup.parent() {
-                fs::create_dir_all(parent).map_err(|e| {
-                    partial_install_error(e.to_string(), installed, total)
-                })?;
+                fs::create_dir_all(parent)
+                    .map_err(|e| partial_install_error(e.to_string(), installed, total))?;
             }
-            fs::copy(&destination, &backup).map_err(|e| {
-                partial_install_error(e.to_string(), installed, total)
-            })?;
+            fs::copy(&destination, &backup)
+                .map_err(|e| partial_install_error(e.to_string(), installed, total))?;
         }
         if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent).map_err(|e| {
-                partial_install_error(e.to_string(), installed, total)
-            })?;
+            fs::create_dir_all(parent)
+                .map_err(|e| partial_install_error(e.to_string(), installed, total))?;
         }
         let downloaded = repo_path_join(temp_root, &file.path);
         // rename can fail across filesystems; the temp folder sits
         // beside the destination, so this is normally a plain move.
         if fs::rename(&downloaded, &destination).is_err() {
-            fs::copy(&downloaded, &destination).map_err(|e| {
-                partial_install_error(e.to_string(), installed, total)
-            })?;
+            fs::copy(&downloaded, &destination)
+                .map_err(|e| partial_install_error(e.to_string(), installed, total))?;
             let _ = fs::remove_file(&downloaded);
         }
         installed += 1;
@@ -943,6 +978,10 @@ fn install_downloaded_files(
             baseline_after_apply,
         );
     }
+    // Duplicate files deleted from the repository never appear in
+    // an update set; remove the known shipped copies from existing
+    // installs here, with a backup.
+    cleanup_removed_duplicates(base, &backup_root, baseline_before_apply);
     Ok(installed)
 }
 
@@ -951,10 +990,7 @@ fn install_downloaded_files(
 /// into place. Nothing is replaced unless every download succeeds;
 /// if installing fails part-way, the error reports how many files
 /// were already installed.
-pub fn apply(
-    base: &Path,
-    progress: &mut dyn FnMut(u32, &str),
-) -> Result<usize, String> {
+pub fn apply(base: &Path, progress: &mut dyn FnMut(u32, &str)) -> Result<usize, String> {
     let pending = PENDING
         .lock()
         .map_err(|_| "Update state unavailable.".to_string())?
@@ -1028,7 +1064,11 @@ pub fn apply(
         }
     };
     let _ = fs::remove_dir_all(&temp_root);
-    save_baseline(base, &pending.baseline_after_apply, pending.recovery_decided);
+    save_baseline(
+        base,
+        &pending.baseline_after_apply,
+        pending.recovery_decided,
+    );
     progress(100, "Update complete.");
     Ok(installed)
 }
@@ -1191,7 +1231,10 @@ mod tests {
         assert_eq!(offered, ["Base UI/atlas.svg", "Base UI/brand-new.svg"]);
         // Offered files keep the old baseline (declining asks again);
         // the hand-updated file advances without a prompt.
-        assert_eq!(next.get("Base UI/atlas.svg").map(String::as_str), Some("old"));
+        assert_eq!(
+            next.get("Base UI/atlas.svg").map(String::as_str),
+            Some("old")
+        );
         assert!(!next.contains_key("Base UI/brand-new.svg"));
         assert_eq!(next.get("CHANGELOG.md").map(String::as_str), Some("new"));
     }
@@ -1239,10 +1282,7 @@ mod tests {
 
     #[test]
     fn pending_file_check_marker_roundtrip() {
-        let dir = std::env::temp_dir().join(format!(
-            "cloud-ui-marker-test-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("cloud-ui-marker-test-{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
         write_pending_file_check(&dir, "a".repeat(40).as_str(), "b".repeat(40).as_str());
         let marker = pending_file_check(&dir).expect("marker");
@@ -1346,10 +1386,8 @@ mod tests {
 
     #[test]
     fn credits_file_installs_in_root_and_reads_docs_copy() {
-        let base = std::env::temp_dir().join(format!(
-            "cloud-ui-update-credits-{}",
-            std::process::id()
-        ));
+        let base =
+            std::env::temp_dir().join(format!("cloud-ui-update-credits-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("Docs")).unwrap();
         fs::write(base.join("Docs/Credits - For Sharing.txt"), "credits").unwrap();
@@ -1432,25 +1470,14 @@ mod tests {
         assert_eq!(files.len(), 27);
 
         let license_lf = "licence line one\nlicence line two\n";
-        write_test_file(
-            &base.join("LICENSE"),
-            &license_lf.replace('\n', "\r\n"),
-        );
-        let baseline: BTreeMap<String, String> = [(
-            "LICENSE".to_string(),
-            blob_sha_bytes(license_lf.as_bytes()),
-        )]
-        .into_iter()
-        .collect();
+        write_test_file(&base.join("LICENSE"), &license_lf.replace('\n', "\r\n"));
+        let baseline: BTreeMap<String, String> =
+            [("LICENSE".to_string(), blob_sha_bytes(license_lf.as_bytes()))]
+                .into_iter()
+                .collect();
 
-        let installed = install_downloaded_files(
-            &base,
-            &temp_root,
-            &files,
-            &baseline,
-            &baseline,
-        )
-        .expect("install succeeds");
+        let installed = install_downloaded_files(&base, &temp_root, &files, &baseline, &baseline)
+            .expect("install succeeds");
         assert_eq!(installed, 27);
         assert_eq!(
             fs::read_to_string(base.join("Docs/CHANGELOG.md")).unwrap(),
@@ -1462,10 +1489,8 @@ mod tests {
             "new readme\n"
         );
         assert_eq!(
-            fs::read_to_string(
-                base.join(".cloud-ui/update/backups/files/CHANGELOG.md.root-copy")
-            )
-            .unwrap(),
+            fs::read_to_string(base.join(".cloud-ui/update/backups/files/CHANGELOG.md.root-copy"))
+                .unwrap(),
             "# old changelog\n"
         );
         // Known root LICENSE: installed into Docs/, backed up,
@@ -1476,10 +1501,8 @@ mod tests {
         );
         assert!(!base.join("LICENSE").exists());
         assert_eq!(
-            fs::read_to_string(
-                base.join(".cloud-ui/update/backups/files/LICENSE.root-copy")
-            )
-            .unwrap(),
+            fs::read_to_string(base.join(".cloud-ui/update/backups/files/LICENSE.root-copy"))
+                .unwrap(),
             license_lf.replace('\n', "\r\n")
         );
         let _ = fs::remove_dir_all(&base);
@@ -1497,14 +1520,8 @@ mod tests {
             remote("CHANGELOG.md", "new"),
         ];
         let baseline = BTreeMap::new();
-        let error = install_downloaded_files(
-            &base,
-            &temp_root,
-            &files,
-            &baseline,
-            &baseline,
-        )
-        .expect_err("missing staged file fails");
+        let error = install_downloaded_files(&base, &temp_root, &files, &baseline, &baseline)
+            .expect_err("missing staged file fails");
         assert!(error.contains("1 of 2 files were installed"), "{error}");
         assert_eq!(
             fs::read_to_string(base.join("Base UI/atlas.svg")).unwrap(),
@@ -1520,12 +1537,10 @@ mod tests {
         write_test_file(&base.join("README.md"), "old");
         write_test_file(&temp_root.join("README.md"), "new");
         write_test_file(&base.join("LICENSE"), "my edited licence\n");
-        let baseline: BTreeMap<String, String> = [(
-            "LICENSE".to_string(),
-            blob_sha_bytes(b"shipped licence\n"),
-        )]
-        .into_iter()
-        .collect();
+        let baseline: BTreeMap<String, String> =
+            [("LICENSE".to_string(), blob_sha_bytes(b"shipped licence\n"))]
+                .into_iter()
+                .collect();
         let files = vec![remote("README.md", "new")];
         install_downloaded_files(&base, &temp_root, &files, &baseline, &baseline)
             .expect("install succeeds");
@@ -1534,6 +1549,42 @@ mod tests {
             "my edited licence\n"
         );
         assert!(!base.join("Docs/LICENSE").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn removed_duplicates_cleaned_up_with_backup_edited_copy_kept() {
+        let base = install_test_base("duplicates");
+        let temp_root = base.join(".cloud-ui/update/temp");
+        write_test_file(&base.join("README.md"), "old");
+        write_test_file(&temp_root.join("README.md"), "new");
+        // Known shipped copies at both duplicate paths.
+        let mut baseline = BTreeMap::new();
+        for (path, _) in REMOVED_DUPLICATE_FILES {
+            write_test_file(&repo_path_join(&base, path), "duplicate");
+            baseline.insert(path.to_string(), blob_sha_bytes(b"duplicate"));
+        }
+        let files = vec![remote("README.md", "new")];
+        install_downloaded_files(&base, &temp_root, &files, &baseline, &baseline)
+            .expect("install succeeds");
+        for (path, _) in REMOVED_DUPLICATE_FILES {
+            assert!(!repo_path_join(&base, path).exists(), "{path}");
+            let backup = repo_path_join(
+                &base.join(".cloud-ui/update/backups/files"),
+                &format!("{path}.duplicate-copy"),
+            );
+            assert_eq!(fs::read_to_string(&backup).unwrap(), "duplicate");
+        }
+        // An edited copy is not the known shipped file: it stays.
+        let (edited_path, _) = REMOVED_DUPLICATE_FILES[0];
+        write_test_file(&repo_path_join(&base, edited_path), "my edit");
+        write_test_file(&temp_root.join("README.md"), "newer");
+        install_downloaded_files(&base, &temp_root, &files, &baseline, &baseline)
+            .expect("install succeeds");
+        assert_eq!(
+            fs::read_to_string(repo_path_join(&base, edited_path)).unwrap(),
+            "my edit"
+        );
         let _ = fs::remove_dir_all(&base);
     }
 

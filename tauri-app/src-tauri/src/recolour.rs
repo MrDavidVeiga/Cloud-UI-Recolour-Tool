@@ -5,7 +5,6 @@
 use crate::colours::{apply_replacements_original_aware, Replacement};
 use crate::dbpf::{create_dbpf_package, read_resources, Resource};
 use crate::runtime_palette::runtime_palette_resources;
-use serde::Serialize;
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -29,22 +28,6 @@ pub struct GenerateOutcome {
     pub ui_folder: PathBuf,
     pub elapsed_str: String,
     pub warnings: Vec<String>,
-    /// Validation report: one entry per .package written, in
-    /// creation order (main UI first, then logos, then patches).
-    pub packages: Vec<PackageReport>,
-}
-
-/// Resource counts for one generated .package, for the validation
-/// report shown when generation finishes and written to the log.
-#[derive(Serialize, Clone, Debug, PartialEq)]
-pub struct PackageReport {
-    /// Package file name, e.g. `RoseUI_CloudUI2.0.package`.
-    pub name: String,
-    /// Total resources in the package, including the generated
-    /// _KEY name map when one was added.
-    pub resources: usize,
-    /// Resource names stored in the _KEY name map.
-    pub key_names: usize,
 }
 
 /// Why generation did not produce a UI. Cancellation is kept
@@ -79,93 +62,9 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), GenerateError> {
     }
 }
 
-/// _KEY name map type id, mirroring dbpf.rs.
-const NAME_MAP_TYPE_ID: u32 = 0x0166038C;
-
-/// The name dbpf.rs derives for the _KEY map from a resource name:
-/// strip the `S3_<type>_<group>_<instance>_` prefix and the
-/// `%%+TAG.ext` suffix. Mirrored here so the validation report
-/// counts exactly the names the package writer stores.
-fn derived_key_name(filename: &str) -> Option<String> {
-    let base = filename.rsplit(['/', '\\']).next().unwrap_or(filename);
-    let bytes = base.as_bytes();
-    let has_s3_prefix = base.len() > 38
-        && base.starts_with("S3_")
-        && bytes.get(11) == Some(&b'_')
-        && bytes.get(20) == Some(&b'_')
-        && bytes.get(37) == Some(&b'_')
-        && base[3..11].chars().all(|c| c.is_ascii_hexdigit())
-        && base[12..20].chars().all(|c| c.is_ascii_hexdigit())
-        && base[21..37].chars().all(|c| c.is_ascii_hexdigit());
-    let rest = if has_s3_prefix { &base[38..] } else { base };
-    let name = match rest.find("%%") {
-        Some(idx) => &rest[..idx],
-        None => match rest.rfind('.') {
-            Some(idx) if idx > 0 => &rest[..idx],
-            _ => rest,
-        },
-    };
-    let name = name.trim();
-    if name.is_empty() {
-        None
-    } else {
-        Some(name.to_string())
-    }
-}
-
-/// Count the resources a package built from `resources` will
-/// contain and the names its _KEY map will hold, following the
-/// same rules as the package writer: an existing _KEY resource is
-/// kept as-is (its stored name count is read back), otherwise a
-/// name map is generated from the first name per instance id.
-pub fn package_report(name: &str, resources: &[Resource]) -> PackageReport {
-    if let Some(existing) = resources.iter().find(|r| r.type_id == NAME_MAP_TYPE_ID) {
-        let key_names = if existing.data.len() >= 8 {
-            u32::from_le_bytes(existing.data[4..8].try_into().unwrap()) as usize
-        } else {
-            0
-        };
-        return PackageReport {
-            name: name.to_string(),
-            resources: resources.len(),
-            key_names,
-        };
-    }
-    let mut seen: HashSet<u64> = HashSet::new();
-    let mut key_names = 0usize;
-    for resource in resources {
-        if derived_key_name(&resource.name).is_some() && seen.insert(resource.instance_id) {
-            key_names += 1;
-        }
-    }
-    PackageReport {
-        name: name.to_string(),
-        // The generated _KEY map is one extra resource.
-        resources: resources.len() + usize::from(key_names > 0),
-        key_names,
-    }
-}
-
-/// The validation report as plain-text lines, shared by the
-/// generation log and the completion message so both say the
-/// same thing.
-pub fn format_validation_report(packages: &[PackageReport]) -> String {
-    if packages.is_empty() {
-        return "Validation: no packages were created.".to_string();
-    }
-    let mut lines = vec!["Validation:".to_string()];
-    for package in packages {
-        lines.push(format!(
-            "- {}: {} resource(s), {} _KEY name(s)",
-            package.name, package.resources, package.key_names
-        ));
-    }
-    lines.join("\n")
-}
-
 /// Warnings for resources that would go into a package empty, so
-/// they are listed in the validation report instead of failing
-/// silently in game.
+/// they are reported as warnings instead of failing silently
+/// in game.
 fn empty_resource_warning(package_name: &str, resources: &[Resource]) -> Option<String> {
     let empty = resources.iter().filter(|r| r.data.is_empty()).count();
     (empty > 0).then(|| {
@@ -1037,7 +936,6 @@ fn run_recolour_inner(
     log("# ----- Starting recolour script ----- #");
     let start = Instant::now();
     let mut warnings: Vec<String> = Vec::new();
-    let mut packages: Vec<PackageReport> = Vec::new();
 
     let ui_name = normalize_ui_name(&request.ui_name)?;
     let input_path = base_path.join("Base UI");
@@ -1286,7 +1184,6 @@ fn run_recolour_inner(
         }
         return Err(GenerateError::Failed(message));
     }
-    packages.push(package_report(&output_package_name, &resource_data));
     check_cancel(cancel)?;
 
     // ----- Language logos -----
@@ -1465,8 +1362,7 @@ fn run_recolour_inner(
             }
             match create_dbpf_package(&output_package, &resource_data, log) {
                 Ok(()) if fs::metadata(&output_package).is_ok_and(|meta| meta.len() > 0) => {
-                    packages.push(package_report(&output_package_name, &resource_data));
-                }
+                                }
                 Ok(()) => warnings.push(format!(
                     "An error occurred during package creation: {output_package_name} was not written or is empty."
                 )),
@@ -1631,8 +1527,7 @@ fn run_recolour_inner(
             }
             match create_dbpf_package(&output_package, &resource_data, log) {
                 Ok(()) if fs::metadata(&output_package).is_ok_and(|meta| meta.len() > 0) => {
-                    packages.push(package_report(&output_package_name, &resource_data));
-                }
+                                }
                 Ok(()) => warnings.push(format!(
                     "An error occurred during package creation: {output_package_name} was not written or is empty."
                 )),
@@ -1650,10 +1545,6 @@ fn run_recolour_inner(
     // complete and reported as done.
     check_cancel(cancel)?;
     log("# ----- Export(s) completed ----- #");
-    log("# ----- Validation report ----- #");
-    for line in format_validation_report(&packages).lines() {
-        log(line);
-    }
     if warnings.is_empty() {
         log("- No warnings.");
     } else {
@@ -1678,7 +1569,6 @@ fn run_recolour_inner(
         ui_folder,
         elapsed_str,
         warnings,
-        packages,
     })
 }
 
@@ -1926,54 +1816,6 @@ mod tests {
         assert!(env.iter().all(|(_, value)| value.starts_with(profile)));
     }
 
-    fn resource(name: &str, instance_id: u64) -> Resource {
-        Resource {
-            type_id: 0x025C95B6,
-            group_id: 0,
-            instance_id,
-            data: vec![1, 2, 3],
-            name: name.to_string(),
-        }
-    }
-
-    #[test]
-    fn package_report_counts_resources_and_key_names() {
-        let resources = vec![
-            resource(
-                "S3_025C95B6_00000000_0000000000000001_ATLAS_Build_00%%+IMAG.png",
-                1,
-            ),
-            // Same instance: the name map keeps only the first.
-            resource(
-                "S3_025C95B6_00000000_0000000000000001_ATLAS_Build_01%%+IMAG.png",
-                1,
-            ),
-            resource("VeigaSimsRuntimePalette.dll", 2),
-        ];
-        let report = package_report("Test.package", &resources);
-        assert_eq!(report.name, "Test.package");
-        assert_eq!(report.key_names, 2);
-        // 3 resources plus the generated _KEY map.
-        assert_eq!(report.resources, 4);
-        assert_eq!(
-            format_validation_report(&[report]),
-            "Validation:\n- Test.package: 4 resource(s), 2 _KEY name(s)"
-        );
-        assert_eq!(
-            format_validation_report(&[]),
-            "Validation: no packages were created."
-        );
-
-        // An existing _KEY resource is kept: no extra resource,
-        // and its stored name count is read back.
-        let mut key = resource("_KEY", 0);
-        key.type_id = NAME_MAP_TYPE_ID;
-        key.data = [1u32.to_le_bytes(), 7u32.to_le_bytes()].concat();
-        let report = package_report("Keyed.package", &[key, resource("A%%+LAYO.layout", 3)]);
-        assert_eq!(report.resources, 2);
-        assert_eq!(report.key_names, 7);
-    }
-
     fn generation_fixture(label: &str, with_layout: bool) -> (PathBuf, GenerateRequest) {
         let base = std::env::temp_dir().join(format!(
             "cloud-ui-generation-test-{label}-{}",
@@ -2007,7 +1849,7 @@ mod tests {
     }
 
     #[test]
-    fn generation_reports_packages_and_recolours_needs_placeholder() {
+    fn generation_writes_package_and_recolours_needs_placeholder() {
         let (base, request) = generation_fixture("report", true);
         let svg = crate::colours::replacements_svg("Dark", &request.colours);
         let layout = crate::colours::replacements_layout("Dark", &request.colours);
@@ -2025,16 +1867,9 @@ mod tests {
             &mut log,
         )
         .unwrap();
-        assert_eq!(outcome.packages.len(), 1);
-        assert_eq!(outcome.packages[0].name, "TestUI_CloudUI.package");
-        // Layout + 2 Runtime Palette resources + generated _KEY.
-        assert_eq!(outcome.packages[0].resources, 4);
-        assert_eq!(outcome.packages[0].key_names, 3);
         assert!(outcome.ui_folder.join("TestUI_CloudUI.package").is_file());
-        // The same report is in the log.
-        assert!(log_lines
-            .iter()
-            .any(|line| line == "- TestUI_CloudUI.package: 4 resource(s), 3 _KEY name(s)"));
+        // No validation report in the log.
+        assert!(!log_lines.iter().any(|line| line.contains("Validation")));
         // Colour_Selections.txt carries the new key.
         let selections =
             fs::read_to_string(outcome.ui_folder.join("Colour_Selections.txt")).unwrap();

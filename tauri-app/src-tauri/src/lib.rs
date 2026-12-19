@@ -12,9 +12,7 @@ use colours::{
     infer_preset, is_valid_hex, is_valid_opacity, parse_colour_selections, replacements_layout,
     replacements_svg, COLOUR_KEYS, PRESETS,
 };
-use recolour::{
-    format_validation_report, normalize_ui_name, run_recolour, GenerateError, GenerateRequest,
-};
+use recolour::{normalize_ui_name, run_recolour, GenerateError, GenerateRequest};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -389,9 +387,8 @@ fn generate_ui(app: AppHandle, request: GenerateUiRequest) -> Result<(), String>
                 // Open the UI folder, as os.startfile did in Python
                 let _ = open_with_system(&outcome.ui_folder.display().to_string());
                 let mut message = format!(
-                    "A folder containing your custom UI and other helpful files has been opened for you. Copy the relevant .package files from this folder into your Mods folder.\n\nYou can find all the custom UIs you've created by navigating to Cloud UI Recolour Tool > Creations.\n\nUI export completed in {}.\n\n{}",
-                    outcome.elapsed_str,
-                    format_validation_report(&outcome.packages)
+                    "A folder containing your custom UI and other helpful files has been opened for you. Copy the relevant .package files from this folder into your Mods folder.\n\nYou can find all the custom UIs you've created by navigating to Cloud UI Recolour Tool > Creations.\n\nUI export completed in {}.",
+                    outcome.elapsed_str
                 );
                 let mut warnings = outcome.warnings.clone();
                 if let Some(warning) = auto_save_warning {
