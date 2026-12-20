@@ -114,18 +114,18 @@
        style="display:inline;fill:#fcfcfc;fill-rule:evenodd;stroke-width:1.05158;fill-opacity:1"
        id="rect2-9"
        width="72.164139"
-       height="28.427877"
+       height="14.213938"
        x="3.3171616"
-       y="843.72046"
+       y="850.82743"
        ry="6"
        inkscape:label="Coloured progress meter" />
     <rect
        style="display:inline;opacity:0.5;fill:#e6e6e6;fill-rule:evenodd;stroke-width:1.06637;filter:url(#filter11)"
        id="rect3"
        width="72.228806"
-       height="29.207073"
+       height="14.603537"
        x="199.32292"
-       y="779.12439"
+       y="786.42616"
        ry="6.1644621"
        inkscape:label="Progress meter background"
        transform="matrix(1,0,0,0.97332092,-103.96041,85.382424)" />
