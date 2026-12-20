@@ -6,6 +6,7 @@ mod presets;
 mod recolour;
 mod refpack;
 mod runtime_palette;
+mod seasons_runtime;
 mod update;
 
 use colours::{

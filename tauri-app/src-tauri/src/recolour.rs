@@ -5,6 +5,7 @@
 use crate::colours::{apply_replacements_original_aware, Replacement};
 use crate::dbpf::{create_dbpf_package, read_resources, Resource};
 use crate::runtime_palette::runtime_palette_resources;
+use crate::seasons_runtime::seasons_runtime_resources;
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -1510,14 +1511,36 @@ fn run_recolour_inner(
         for (folder_name, folder_processing, folder_output) in &patch_folders {
             check_cancel(cancel)?;
             log(&format!("- Generate patch .package for: {folder_name}"));
-            let resource_data = read_resources(folder_processing);
+            let mut resource_data = read_resources(folder_processing);
+            let patch_resource_count = resource_data.len();
+            // The Seasons runtime script belongs only in the
+            // Seasons Expanded addon: it recolours that mod's
+            // calendar button per state and is useless (and a
+            // needless script load) in every other package.
+            if folder_name == "wexxamsims_SeasonsExpanded" {
+                for resource in seasons_runtime_resources() {
+                    if resource_data.iter().any(|existing| {
+                        existing.type_id == resource.type_id
+                            && existing.group_id == resource.group_id
+                            && existing.instance_id == resource.instance_id
+                    }) {
+                        log(&format!(
+                            "- Seasons Runtime resource {} already present; keeping the existing one",
+                            resource.name
+                        ));
+                    } else {
+                        resource_data.push(resource);
+                    }
+                }
+                log("- Seasons Runtime included in the Seasons Expanded addon package");
+            }
             let output_package_name = format!(
                 "addon_{}_{}.package",
                 ui_name.replace(' ', ""),
                 folder_name.replace(' ', "")
             );
             let output_package = folder_output.join(&output_package_name);
-            if resource_data.is_empty() {
+            if patch_resource_count == 0 {
                 warnings.push(format!(
                     "{output_package_name} contains no resources; the {folder_name} patch may be missing its files."
                 ));
