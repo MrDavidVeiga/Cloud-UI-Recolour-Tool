@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="28" height="28" viewBox="0 0 28 28">
+  <defs><filter id="filterIdentityRaster" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" /></filter></defs>
+  <image style="filter:url(#filterIdentityRaster)" width="28" height="28" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAABvUlEQVR4nO2Wv27UQBCHv/U5ooSKAuVEGk6poEiRB8hOxFvQIXgYengU9Et6GhBFJJK00IUm6aJzbim8G/k2tmM76KqMtPKfndlvx/55xi6EwCat2CjtEfgIfDDQzNxDFhsSX0bHAgiSQgxyklYjQMPjQwi3w3v/rHFeNOe6RtMvi3dt/s5774Ad4DPwBjgFPkr6ZWalpKons5mkGzPbAb60xBd5ps57XwBfAd+4/wc4kHTeBW3A5sAx8Kox/QPYB1bpUaeJAngK7AFVdFgC28CRmS0kVWZW9sCOImwZ4yvgNfA8ZrcmpAK4BE6oBXQDbMXjvA3aAltEyFYElsAZcBEFFHJgAN7Hx5hgsw7okw5Y2mwJXADvJC2p1XoH6CSdAgfA7wYsh+5Kujazlx2wWYQdSvreJhgAF0IgCcPMFnGxeQadxc18AD4Buz2wn33qdqkB3wNdsV6V0vUo2BpwADQ5hqmwO8AB0GSTYNDSLdInIOmcuhgkIaXFqqmw1gw7Mj2mLgbJ/gI2FgY9/TDL9BD4BlxRl623U2AAY7vBi7HdJB+DnPLFp8JCCN3vsM1SR8/L1RgbBfwftvGfqH+D1RbN1CzSDgAAAABJRU5ErkJggg==" />
+</svg>
