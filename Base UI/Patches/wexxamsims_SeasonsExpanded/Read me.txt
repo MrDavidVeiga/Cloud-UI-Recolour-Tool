@@ -1,3 +1,7 @@
 All credit goes to wexxamsims for this mod!
 
-You will need the original mod installed for this patch to work! Place the original mod in your Packages folder and the patch in Overrides.
+You will need the original mod installed for this patch to work!
+Seasons Expanded v9.2 goes in Mods\Overrides. Place this generated
+addon package also in Mods\Overrides, loading after the original
+(for example in a subfolder that sorts after it), so its calendar
+layouts, button images and runtime script win over the original.
