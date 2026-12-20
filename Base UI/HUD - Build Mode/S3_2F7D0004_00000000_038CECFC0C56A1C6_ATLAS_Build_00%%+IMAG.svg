@@ -3203,7 +3203,7 @@
      operator="over"
      in="SourceGraphic"
      in2="comp1"
-     id="feComposite10-48-0-4" /></filter></defs>
+     id="feComposite10-48-0-4" /></filter><filter id="rasterOverlay_identity" x="-20%" y="-20%" width="140%" height="140%"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></defs>
   <image
    width="1024"
    height="1024"
@@ -3440,32 +3440,7 @@
    id="g55-3-3"
    inkscape:label="Pink Plumbob"
    transform="matrix(1.4213009,0,0,1.4213009,-255.57102,253.83254)"
-   style="display:inline;filter:url(#filter10-4)">
-      <path
-   style="opacity:0.77;fill:#618422;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-   d="m 408.65248,412.59681 3.5521,0.006 3.45558,14.51095 z"
-   id="path50-5-6" />
-      <path
-   style="opacity:0.77;fill:#618422;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-   d="m 422.63993,412.56919 -3.56181,0.0324 -3.41796,14.5122 z"
-   id="path51-9-1" />
-      <path
-   style="opacity:0.77;fill:#435c17;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-   d="m 412.20458,412.60233 6.87354,-7.7e-4 -3.41796,14.51172 z"
-   id="path52-8-5" />
-      <path
-   style="opacity:0.77;fill:#435c17;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-   d="m 415.62411,398.10112 -6.97163,14.49569 3.5521,0.006 z"
-   id="path53-4-4" />
-      <path
-   style="opacity:0.77;fill:#7fad2d;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-   d="m 419.07812,412.60159 3.56181,-0.0324 -7.01582,-14.46807 z"
-   id="path54-0-2" />
-      <path
-   style="opacity:0.77;fill:#618422;stroke:none;stroke-width:0.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-   d="m 412.20458,412.60233 6.87354,-7.4e-4 -3.45401,-14.50047 z"
-   id="path55-7-0" />
-    </g>
+   style="display:inline;filter:url(#filter10-4)"><image x="407.04" y="398.1" width="17.22" height="29" style="opacity:0.77" filter="url(#rasterOverlay_identity)" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAgCAYAAADwvkPPAAACGklEQVR42qXVX2jPYRTH8df+1oq0DbPJaGkkNf+Lm4VcKiXKBbVckjtSbpZILpdyoVy4wiIlF9PiziK0GVEovwiZ2VqIDHPzfOvp2/Pbfr/53DznfJ/T+3u+3+ec81R0nWpTpprQhgf4G29Ulgk6jHcYQG9+sxxYNU6jJvi7Mf9/YHWR/wffZwv7iWuRfx0/ZgtbjfbIb8TW2cB24DHWR8+2ox9byoE14CpqE3tVOF8ObB/qp9nvwJoUrAY9uIc90b+aSXuz4451EEeCvQF30FoCrCOV2eLIrsW83LNiWp6C3YrsIbzJ918R1aRg7/Eh2OfCOloC7Eke1oD7aAl+D5qLlEReQ3nYgdz/mYPL6CwBNpiHbU4EdYaGnk5TeJiHLSsSfGYG2HN8LBV2MZxqMfXn26keCxKBoyjg5TSwuzGsEVdQkQh8FtaJaWB1MawVv/AqETgWTYdMjzAZ+Sti2CB2oisBm4gGYaZD2J+CVeeusNSoFoo3UwGfIr89Nc8WJWAtufU3PuNrFLMkBWuKmv12sJeGNpsb/C+hSMejy2Rh1nKpzHrRF+xV2BjFjERVX4gSai6W2WTIIJtpR6OYF5E9HNkri2U2mbVHdAtlehrZA5F9EjUZ7CzWRTNtuEiB3szZU8HehO7KMHKPhWk5EepuBK9zoEu5lxTiVsKuqrXb6sfwNpzO8agTboQXjOMCTiRGeB++ha/p/gdKHmqhfbgvXwAAAABJRU5ErkJggg==" /></g>
     <rect
    style="display:inline;fill:#171717;fill-rule:evenodd;stroke-width:0.964901;filter:url(#filter6)"
    id="rect30"
