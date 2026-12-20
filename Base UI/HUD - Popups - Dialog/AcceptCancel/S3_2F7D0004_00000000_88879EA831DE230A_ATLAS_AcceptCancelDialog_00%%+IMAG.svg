@@ -20,15 +20,13 @@
       <feGaussianBlur result="blur" in="SourceGraphic" stdDeviation="1.000000" id="feGaussianBlur43-8-4-2"/>
       <feOffset result="offset" in="blur" dx="0.000000" dy="0.000000" id="feOffset43-5-8-3"/>
       <feComposite result="comp1" operator="in" in="flood" in2="offset" id="feComposite44-76-6-2"/>
-      <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite45-18-5-2"/>
-    <feColorMatrix type="matrix" id="causal_edge_rgb_1" values="0 0 0 0 0.09019607843137255&#10;0 0 0 0 0.09019607843137255&#10;0 0 0 0 0.09019607843137255&#10;0 0 0 1 0"/></filter>
+      <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite45-18-5-2"/></filter>
     <filter style="color-interpolation-filters:sRGB" inkscape:label="Drop Shadow" id="filter45-1-0-6" x="-0.10896042" y="-0.10934545" width="1.2179208" height="1.2186909">
       <feFlood result="flood" in="SourceGraphic" flood-opacity="0.305882" flood-color="#111111" id="feFlood43-6-2-1"/>
       <feGaussianBlur result="blur" in="SourceGraphic" stdDeviation="1.000000" id="feGaussianBlur43-8-4-8"/>
       <feOffset result="offset" in="blur" dx="0.000000" dy="0.000000" id="feOffset43-5-8-9"/>
       <feComposite result="comp1" operator="in" in="flood" in2="offset" id="feComposite44-76-6-27"/>
-      <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite45-18-5-9"/>
-    <feColorMatrix type="matrix" id="causal_edge_rgb_2" values="0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 1 0"/></filter>
+      <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite45-18-5-9"/></filter>
     <filter style="color-interpolation-filters:sRGB" inkscape:label="Drop Shadow" id="filter45-1-0-4-3" x="-0.10896042" y="-0.10934545" width="1.2179208" height="1.2186909">
       <feFlood result="flood" in="SourceGraphic" flood-opacity="0.305882" flood-color="#111111" id="feFlood43-6-2-5-3"/>
       <feGaussianBlur result="blur" in="SourceGraphic" stdDeviation="1.000000" id="feGaussianBlur43-8-4-5-4"/>
@@ -41,8 +39,7 @@
       <feGaussianBlur result="blur" in="SourceGraphic" stdDeviation="1.000000" id="feGaussianBlur43-8-4-5-3"/>
       <feOffset result="offset" in="blur" dx="0.000000" dy="0.000000" id="feOffset43-5-8-1-19"/>
       <feComposite result="comp1" operator="in" in="flood" in2="offset" id="feComposite44-76-6-7-8"/>
-      <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite45-18-5-1-6"/>
-    <feColorMatrix type="matrix" id="causal_edge_rgb_0" values="0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 0 0.26666666666666666&#10;0 0 0 1 0"/></filter>
+      <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite45-18-5-1-6"/></filter>
     <filter style="color-interpolation-filters:sRGB" inkscape:label="Drop Shadow" id="filter45-1-0-4-34" x="-0.10896042" y="-0.10934545" width="1.2179208" height="1.2186909">
       <feFlood result="flood" in="SourceGraphic" flood-opacity="0.305882" flood-color="#111111" id="feFlood43-6-2-5-4"/>
       <feGaussianBlur result="blur" in="SourceGraphic" stdDeviation="1.000000" id="feGaussianBlur43-8-4-5-6"/>

@@ -21,7 +21,7 @@
       <feOffset result="offset" in="blur" dx="0.000000" dy="0.000000" id="feOffset5"/>
       <feComposite result="comp1" operator="in" in="flood" in2="offset" id="feComposite5"/>
       <feComposite result="comp2" operator="over" in="SourceGraphic" in2="comp1" id="feComposite6"/>
-    <feColorMatrix type="matrix" values="0 0 0 0 0.26666666666666666 0 0 0 0 0.26666666666666666 0 0 0 0 0.26666666666666666 0 0 0 1 0"/><feComponentTransfer><feFuncR type="discrete" tableValues="0.266667 0.266667 0.200000 0.200000"/><feFuncG type="discrete" tableValues="0.266667 0.266667 0.200000 0.200000"/><feFuncB type="discrete" tableValues="0.266667 0.266667 0.200000 0.200000"/></feComponentTransfer></filter>
+    </filter>
     <clipPath clipPathUnits="userSpaceOnUse" id="clipPath6">
       <path id="path6" style="fill:#0000ff;fill-rule:evenodd" d="m 173.41797,56.152344 v 44.052736 h 43.74414 v 27.29883 H 256 V 100.20508 85.238281 56.152344 Z M 57.392578,138.98242 v 36.60742 H 0 v 44.67383 h 206.30273 v -44.67383 h -36.29687 v -36.60742 z"/>
     </clipPath>
