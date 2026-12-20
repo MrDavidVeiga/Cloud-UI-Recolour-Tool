@@ -18,7 +18,12 @@ import {
   NEEDS_BAR_BACKGROUND_DEFAULT,
   PaletteHistory,
 } from "./colours.js";
-import { StartupUpdateGate, PendingUpdateWarning } from "./update-gate.js";
+import {
+  StartupUpdateGate,
+  PendingUpdateWarning,
+  SerialTaskQueue,
+  isNoPendingUpdateError,
+} from "./update-gate.js";
 
 // The startup update check is asynchronous and can finish after
 // the user has already started editing. The gate defers its prompt
@@ -1887,10 +1892,12 @@ $("create-btn").addEventListener("click", async () => {
         ? "The startup update check has not finished yet. Generating now may use Base UI files that are about to be replaced by an update."
         : "A Base UI update is pending, deferred or was declined in this session. Generating now uses the current (old) Base UI files, so recent fixes will not be included.",
       "Generate anyway",
-      checking ? "Wait for the check" : "Update first",
+      "Update first",
     );
     if (!generateAnyway) {
-      if (!checking) void manualCheckForUpdates();
+      // Queued behind the startup check when that is still
+      // running, so the two checks can never race each other.
+      void manualCheckForUpdates();
       return;
     }
     pendingUpdate.acknowledge();
@@ -1991,6 +1998,13 @@ let updateCheckStarted = false;
 // outcome in the footer status line instead of failing silently.
 let manualUpdateChecking = false;
 let updatePromptManual = false;
+// Startup, manual and follow-up checks share one backend pending
+// slot, so they must never overlap: a deferred startup check
+// acknowledging after a manual prompt was shown used to clear the
+// manual check's pending update, and Update now then failed with
+// "No update is pending".
+const updateFlowQueue = new SerialTaskQueue();
+let noPendingRecoveryAttempted = false;
 
 function setUpdateCheckStatus(text, isError = false) {
   const status = $("update-check-status");
@@ -2029,7 +2043,8 @@ function closeUpdatePopup() {
       void manualFileCheckAfterAppPrompt();
     } else {
       updateGate.beginFollowUpCheck();
-      checkForFileUpdates()
+      updateFlowQueue
+        .run(() => checkForFileUpdates())
         .then((shown) => {
           if (!shown) updateGate.finishCheck();
         })
@@ -2058,6 +2073,25 @@ function finishUpdatePopup(title, message, percent) {
   $("update-close").focus({ preventScroll: true });
 }
 
+// Applying lost the backend pending update (the race the queue
+// now prevents, or any other stale prompt): check again and show
+// a fresh prompt instead of a dead-end "Update failed". Once per
+// session, so a genuinely broken apply still reports its error.
+function recoverNoPendingUpdate(message) {
+  if (noPendingRecoveryAttempted || !isNoPendingUpdateError(message)) {
+    return false;
+  }
+  noPendingRecoveryAttempted = true;
+  updating = false;
+  $("update-now").disabled = false;
+  $("update-later").disabled = false;
+  $("update-backdrop").hidden = true;
+  updatePromptManual = false;
+  setUpdateCheckStatus("Checking for updates...");
+  void manualCheckForUpdates();
+  return true;
+}
+
 $("update-later").addEventListener("click", closeUpdatePopup);
 $("update-close").addEventListener("click", closeUpdatePopup);
 $("update-backdrop").addEventListener("click", (event) => {
@@ -2075,9 +2109,11 @@ $("update-now").addEventListener("click", () => {
   $("update-later").disabled = true;
   $("update-progress-wrap").hidden = false;
   setUpdateProgress(0, "Starting...");
-  invoke(updateMode === "app" ? "apply_app_update" : "apply_updates").catch((e) =>
-    finishUpdatePopup("Update failed", String(e), 0)
-  );
+  invoke(updateMode === "app" ? "apply_app_update" : "apply_updates").catch((e) => {
+    if (!recoverNoPendingUpdate(e)) {
+      finishUpdatePopup("Update failed", String(e), 0);
+    }
+  });
 });
 
 async function wireUpdateEvents() {
@@ -2096,6 +2132,7 @@ async function wireUpdateEvents() {
     renderPreview();
   });
   await listen("update-error", (event) => {
+    if (recoverNoPendingUpdate(event.payload.message)) return;
     const detail =
       updateMode === "app"
         ? "The current executable was not replaced. You can keep using the tool and try again next time it opens."
@@ -2180,7 +2217,11 @@ function showAppUpdatePopup(appResult, manual = false) {
   );
 }
 
-async function manualFileCheckAfterAppPrompt() {
+function manualFileCheckAfterAppPrompt() {
+  return updateFlowQueue.run(manualFileCheckAfterAppPromptNow);
+}
+
+async function manualFileCheckAfterAppPromptNow() {
   if (manualUpdateChecking || updating) return;
   manualUpdateChecking = true;
   $("check-updates-btn").disabled = true;
@@ -2201,12 +2242,19 @@ async function manualFileCheckAfterAppPrompt() {
 // then the Base UI file check, prompting immediately when either
 // finds something. Concurrent checks and checks while an update is
 // being applied (or its popup is open) are ignored.
-async function manualCheckForUpdates() {
-  if (manualUpdateChecking || updating) return;
-  if (!$("update-backdrop").hidden) return;
+function manualCheckForUpdates() {
+  if (manualUpdateChecking || updating) return Promise.resolve();
+  if (!$("update-backdrop").hidden) return Promise.resolve();
+  // Claim the manual check before queueing, so a second click
+  // while this one waits behind the startup check is ignored
+  // instead of queueing a duplicate.
   manualUpdateChecking = true;
   $("check-updates-btn").disabled = true;
   setUpdateCheckStatus("Checking for updates...");
+  return updateFlowQueue.run(manualCheckForUpdatesNow);
+}
+
+async function manualCheckForUpdatesNow() {
   try {
     await wireUpdateEvents();
     let appResult = null;
@@ -2250,9 +2298,13 @@ $("check-updates-btn").addEventListener("click", () => {
   void manualCheckForUpdates();
 });
 
-async function checkForUpdates() {
-  if (updateCheckStarted) return;
+function checkForUpdates() {
+  if (updateCheckStarted) return Promise.resolve();
   updateCheckStarted = true;
+  return updateFlowQueue.run(checkForUpdatesNow);
+}
+
+async function checkForUpdatesNow() {
   await wireUpdateEvents();
 
   let appResult = null;

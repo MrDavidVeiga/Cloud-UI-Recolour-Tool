@@ -36,7 +36,11 @@ test("interaction after the check finished does not reopen the gate", () => {
   assert.equal(gate.canShowPrompt(), false);
 });
 
-import { PendingUpdateWarning } from "./update-gate.js";
+import {
+  PendingUpdateWarning,
+  SerialTaskQueue,
+  isNoPendingUpdateError,
+} from "./update-gate.js";
 
 test("generate warns while the startup check is still running", () => {
   const pending = new PendingUpdateWarning();
@@ -58,4 +62,49 @@ test("up to date or completed update clears the warning", () => {
   pending.set("available");
   pending.clear();
   assert.equal(pending.warning(), null);
+});
+
+test("update checks run one at a time in request order", async () => {
+  const queue = new SerialTaskQueue();
+  const order = [];
+  let releaseFirst;
+  const first = queue.run(async () => {
+    order.push("startup-start");
+    await new Promise((resolve) => { releaseFirst = resolve; });
+    order.push("startup-acknowledge-deferred");
+  });
+  const second = queue.run(async () => {
+    order.push("manual-check");
+    order.push("manual-prompt");
+  });
+  await Promise.resolve();
+  assert.deepEqual(order, ["startup-start"]);
+  releaseFirst();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, [
+    "startup-start",
+    "startup-acknowledge-deferred",
+    "manual-check",
+    "manual-prompt",
+  ]);
+});
+
+test("a failed update check does not block the next one", async () => {
+  const queue = new SerialTaskQueue();
+  await assert.rejects(queue.run(async () => { throw new Error("offline"); }));
+  assert.equal(await queue.run(async () => "checked"), "checked");
+});
+
+test("lost pending update errors are recognized for recovery", () => {
+  assert.equal(
+    isNoPendingUpdateError("No update is pending. Check for updates first."),
+    true,
+  );
+  assert.equal(
+    isNoPendingUpdateError(
+      "No executable update is pending. Check for updates first.",
+    ),
+    true,
+  );
+  assert.equal(isNoPendingUpdateError("Download failed"), false);
 });
