@@ -444,7 +444,7 @@
             <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002413" />
             <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0x06eb5200" />
             <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-            <prop name="Area" propid="0xeec1b005" type="rectf" value="-2,479,501,520" />
+            <prop name="Area" propid="0xeec1b005" type="rectf" value="-7,479,496,520" />
             <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
             <prop name="Children" propid="0xeec1b00b" type="object" count="1">
               <object cls="Window" clsid="0x4ec1b8d8">
@@ -577,7 +577,7 @@
             <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x00002003" />
             <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0" />
             <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-            <prop name="Area" propid="0xeec1b005" type="rectf" value="-5,478,507,519" />
+            <prop name="Area" propid="0xeec1b005" type="rectf" value="-10,478,502,519" />
             <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
             <prop name="FillDrawable" propid="0xeec1b007" type="object">
               <object cls="StdDrawable" clsid="0xb03c196f">
