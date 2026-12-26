@@ -3,7 +3,11 @@
 //! On startup the tool compares the shipped tool files (the Base UI
 //! tree at any depth, UI_Preview.svg and the other files packaged
 //! beside the executable) against the `tauri-ui` branch of the
-//! public repository, using the git blob SHA-1 of each file.
+//! public repository, using the git blob SHA-1 of each file. The
+//! remote listing normally comes from the release manifest
+//! downloaded straight from GitHub Releases, not from the
+//! unauthenticated REST API, whose 60-requests-per-hour per-IP
+//! limit answered the old recursive git-tree request with 403.
 //!
 //! A baseline of the last synced repository version of every tracked
 //! file is kept under `.cloud-ui/update/` (see layout.rs). Editing (or deleting) a local
@@ -22,7 +26,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const REPO: &str = "MrDavidVeiga/Cloud-UI-Recolour-Tool";
 const BRANCH: &str = "tauri-ui";
@@ -290,14 +294,232 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
-fn get_text(url: &str) -> Result<String, String> {
-    agent()
-        .get(url)
-        .set("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
-        .map_err(|e| e.to_string())
+/// How long a successful remote listing/manifest is reused inside
+/// one process. Startup, manual and follow-up checks are already
+/// serialized by the frontend; this only collapses the duplicate
+/// requests a single check sequence would otherwise make.
+const REMOTE_CACHE_TTL: Duration = Duration::from_secs(60);
+/// Longest rate-limit wait worth sleeping through inside a check.
+/// The unauthenticated REST limit resets hourly, so a longer wait
+/// is reported (or served from the release manifest) instead of
+/// hanging the tool.
+const MAX_RATE_LIMIT_WAIT: Duration = Duration::from_secs(5);
+
+static MANIFEST_CACHE: Mutex<Option<(String, Instant, serde_json::Value)>> = Mutex::new(None);
+static REMOTE_FILES_CACHE: Mutex<Option<(String, Instant, Vec<RemoteFile>, String)>> =
+    Mutex::new(None);
+
+fn now_epoch_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0)
+}
+
+/// Seconds to wait before retrying a rate-limited GitHub response,
+/// from `Retry-After` or `X-RateLimit-Reset`. `None` when the
+/// response carries neither.
+fn rate_limit_wait_seconds(
+    retry_after: Option<&str>,
+    rate_limit_reset: Option<&str>,
+    now_epoch: u64,
+) -> Option<u64> {
+    if let Some(seconds) = retry_after.and_then(|value| value.trim().parse::<u64>().ok()) {
+        return Some(seconds);
+    }
+    let reset = rate_limit_reset.and_then(|value| value.trim().parse::<u64>().ok())?;
+    Some(reset.saturating_sub(now_epoch))
+}
+
+fn rate_limit_message(wait_seconds: Option<u64>) -> String {
+    match wait_seconds {
+        Some(seconds) if seconds > 60 => format!(
+            "GitHub rate-limited the update check; try again in about {} minutes.",
+            seconds.div_ceil(60)
+        ),
+        Some(seconds) => {
+            format!("GitHub rate-limited the update check; try again in {seconds} seconds.")
+        }
+        None => "GitHub rate-limited the update check; try again later.".to_string(),
+    }
+}
+
+/// GET text with bounded retries for transient failures.
+///
+/// GitHub's unauthenticated REST API allows 60 requests per hour
+/// per IP and answers 403 (or 429) once that is spent, which is
+/// easy to reach when several checks run back to back. A short
+/// `Retry-After`/reset wait is slept through once or twice; a long
+/// one fails immediately with a clear message instead of the raw
+/// status line, and callers that have a manifest fallback use it.
+pub(crate) fn get_text(url: &str) -> Result<String, String> {
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        match agent()
+            .get(url)
+            .set("Accept", "application/vnd.github+json")
+            .call()
+        {
+            Ok(response) => return response.into_string().map_err(|e| e.to_string()),
+            Err(ureq::Error::Status(code, response)) => {
+                let wait = rate_limit_wait_seconds(
+                    response.header("retry-after"),
+                    response.header("x-ratelimit-reset"),
+                    now_epoch_seconds(),
+                );
+                let rate_limited = code == 429
+                    || (code == 403
+                        && (wait.is_some()
+                            || response.header("x-ratelimit-remaining") == Some("0")));
+                if rate_limited {
+                    if attempt <= 2 {
+                        if let Some(seconds) = wait {
+                            if seconds <= MAX_RATE_LIMIT_WAIT.as_secs() {
+                                std::thread::sleep(Duration::from_secs(seconds.max(1)));
+                                continue;
+                            }
+                        }
+                    }
+                    return Err(rate_limit_message(wait));
+                }
+                if (code >= 500) && attempt <= 2 {
+                    std::thread::sleep(Duration::from_millis(500 * attempt));
+                    continue;
+                }
+                let body = response.into_string().unwrap_or_default();
+                let detail = serde_json::from_str::<serde_json::Value>(&body)
+                    .ok()
+                    .and_then(|json| {
+                        json.get("message")
+                            .and_then(|value| value.as_str())
+                            .map(str::to_string)
+                    })
+                    .unwrap_or_else(|| body.trim().to_string());
+                return Err(if detail.is_empty() {
+                    format!("{url}: status code {code}")
+                } else {
+                    format!("{url}: status code {code}: {detail}")
+                });
+            }
+            Err(error) => {
+                if attempt <= 2 {
+                    std::thread::sleep(Duration::from_millis(500 * attempt));
+                    continue;
+                }
+                return Err(error.to_string());
+            }
+        }
+    }
+}
+
+/// Release manifest downloaded straight from GitHub Releases.
+///
+/// `releases/latest/download/...` is a plain redirect to the asset
+/// and does not consume the unauthenticated REST quota that made
+/// `api.github.com/.../git/trees/...` fail with 403. The manifest
+/// is generated by the release workflow and carries both the
+/// executable packages and the tracked-file list.
+pub(crate) fn release_manifest(url: &str) -> Result<serde_json::Value, String> {
+    if let Ok(cache) = MANIFEST_CACHE.lock() {
+        if let Some((cached_url, fetched_at, manifest)) = cache.as_ref() {
+            if cached_url == url && fetched_at.elapsed() < REMOTE_CACHE_TTL {
+                return Ok(manifest.clone());
+            }
+        }
+    }
+    let body = get_text(url)?;
+    let manifest: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    if let Ok(mut cache) = MANIFEST_CACHE.lock() {
+        *cache = Some((url.to_string(), Instant::now(), manifest.clone()));
+    }
+    Ok(manifest)
+}
+
+pub(crate) fn latest_release_manifest() -> Result<serde_json::Value, String> {
+    release_manifest(&format!(
+        "https://github.com/{REPO}/releases/latest/download/update-manifest.json"
+    ))
+}
+
+fn build_release_manifest(build_id: &str) -> Result<serde_json::Value, String> {
+    release_manifest(&format!(
+        "https://github.com/{REPO}/releases/download/v{}+{build_id}/update-manifest.json",
+        crate::app_update::CURRENT_VERSION
+    ))
+}
+
+/// Tracked files carried by a release manifest, plus its build
+/// commit. `None` for manifests from before the file list existed.
+fn manifest_files(manifest: &serde_json::Value) -> Option<(Vec<RemoteFile>, String)> {
+    let entries = manifest.get("files")?.as_array()?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let path = entry.get("path")?.as_str()?;
+        if !is_tracked(path) {
+            continue;
+        }
+        let sha = entry.get("sha")?.as_str()?;
+        files.push(RemoteFile {
+            path: path.to_string(),
+            sha: sha.to_string(),
+            size: entry.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
+        });
+    }
+    if files.is_empty() {
+        return None;
+    }
+    let commit = manifest
+        .get("build_id")
+        .and_then(|value| value.as_str())
+        .unwrap_or_default()
+        .to_string();
+    Some((files, commit))
+}
+
+/// Parse a git `info/refs` advertisement (pkt-lines) for one ref.
+///
+/// This is the same endpoint `git ls-remote` uses; it is not part
+/// of the REST API and is not subject to its hourly quota, so the
+/// tool can tell whether the branch moved past the latest release
+/// without spending a REST request.
+fn parse_info_refs(body: &[u8], wanted_ref: &str) -> Option<String> {
+    let mut offset = 0;
+    while offset + 4 <= body.len() {
+        let length =
+            usize::from_str_radix(std::str::from_utf8(&body[offset..offset + 4]).ok()?, 16).ok()?;
+        if length == 0 {
+            offset += 4;
+            continue;
+        }
+        if length < 4 || offset + length > body.len() {
+            return None;
+        }
+        let line = &body[offset + 4..offset + length];
+        offset += length;
+        let line = line.strip_suffix(b"\n").unwrap_or(line);
+        // The first ref line also carries NUL-separated capabilities.
+        let line = match line.iter().position(|byte| *byte == 0) {
+            Some(end) => &line[..end],
+            None => line,
+        };
+        let mut parts = line.split(|byte| *byte == b' ' || *byte == b'\t');
+        let Some(sha) = parts.next() else { continue };
+        let Some(name) = parts.next() else { continue };
+        if name == wanted_ref.as_bytes()
+            && sha.len() == 40
+            && sha.iter().all(|byte| byte.is_ascii_hexdigit())
+        {
+            return String::from_utf8(sha.to_vec()).ok();
+        }
+    }
+    None
+}
+
+fn branch_head() -> Option<String> {
+    let url = format!("https://github.com/{REPO}.git/info/refs?service=git-upload-pack");
+    let body = get_bytes(&url).ok()?;
+    parse_info_refs(&body, &format!("refs/heads/{BRANCH}"))
 }
 
 fn get_bytes(url: &str) -> Result<Vec<u8>, String> {
@@ -351,9 +573,68 @@ fn is_tracked(path: &str) -> bool {
     TRACKED_ROOT_FILES.contains(&path) || path.starts_with("Base UI/")
 }
 
-/// Remote tracked files from a branch or commit tree, plus the
-/// tree's commit SHA when GitHub reports it.
+/// Remote tracked files from a branch or commit, plus the commit
+/// SHA they belong to.
+///
+/// The normal path is the release manifest (see
+/// `latest_release_manifest`), which needs no REST API request.
+/// The recursive git-tree API is only a fallback: when the branch
+/// has moved past the latest release, for a build whose release
+/// predates the manifest file list, or when the manifest cannot be
+/// downloaded. If that fallback is rate-limited (403) while a
+/// manifest listing is available, the manifest listing is used
+/// instead of failing the whole check.
 fn remote_files_at(reference: &str) -> Result<(Vec<RemoteFile>, String), String> {
+    if let Ok(cache) = REMOTE_FILES_CACHE.lock() {
+        if let Some((cached_reference, fetched_at, files, commit)) = cache.as_ref() {
+            if cached_reference == reference && fetched_at.elapsed() < REMOTE_CACHE_TTL {
+                return Ok((files.clone(), commit.clone()));
+            }
+        }
+    }
+    let result = if reference == BRANCH {
+        match latest_release_manifest()
+            .ok()
+            .and_then(|manifest| manifest_files(&manifest))
+        {
+            Some((files, commit)) => match branch_head() {
+                // Branch and latest release agree (or the head
+                // could not be read): the manifest is current.
+                None => Ok((files, commit)),
+                Some(head) if head == commit => Ok((files, commit)),
+                // The branch moved past the release: try the API
+                // for the exact tree, but a rate limit there must
+                // not break the check when the manifest listing
+                // is already in hand.
+                Some(_) => remote_files_from_api(reference).or(Ok((files, commit))),
+            },
+            None => remote_files_from_api(reference),
+        }
+    } else if is_commit_id(reference) {
+        match build_release_manifest(reference)
+            .ok()
+            .and_then(|manifest| manifest_files(&manifest))
+        {
+            Some((files, commit)) if commit == reference => Ok((files, commit)),
+            _ => remote_files_from_api(reference),
+        }
+    } else {
+        remote_files_from_api(reference)
+    }?;
+    if let Ok(mut cache) = REMOTE_FILES_CACHE.lock() {
+        *cache = Some((
+            reference.to_string(),
+            Instant::now(),
+            result.0.clone(),
+            result.1.clone(),
+        ));
+    }
+    Ok(result)
+}
+
+/// Remote tracked files from a branch or commit tree through the
+/// REST API, plus the tree's commit SHA when GitHub reports it.
+fn remote_files_from_api(reference: &str) -> Result<(Vec<RemoteFile>, String), String> {
     let url = format!("https://api.github.com/repos/{REPO}/git/trees/{reference}?recursive=1");
     let body = get_text(&url)?;
     let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
@@ -1586,6 +1867,61 @@ mod tests {
             "my edit"
         );
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn manifest_files_keep_only_tracked_entries() {
+        let manifest = serde_json::json!({
+            "version": "2.0.0",
+            "build_id": "a".repeat(40),
+            "files": [
+                {"path": "Base UI/atlas.svg", "sha": "aaa", "size": 10},
+                {"path": "UI_Preview.svg", "sha": "bbb", "size": 20},
+                {"path": "tauri-app/index.html", "sha": "ccc", "size": 30},
+                {"path": "Presets/mine.txt", "sha": "ddd", "size": 40}
+            ]
+        });
+        let (files, commit) = manifest_files(&manifest).expect("manifest files");
+        assert_eq!(commit, "a".repeat(40));
+        let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
+        assert_eq!(paths, ["Base UI/atlas.svg", "UI_Preview.svg"]);
+        assert_eq!(files[0].size, 10);
+        // Manifests from before the file list existed have none.
+        assert!(manifest_files(&serde_json::json!({"version": "2.0.0"})).is_none());
+        assert!(manifest_files(&serde_json::json!({"files": []})).is_none());
+    }
+
+    #[test]
+    fn info_refs_advertisement_parses_branch_head() {
+        fn pkt(line: &str) -> Vec<u8> {
+            format!("{:04x}{line}", line.len() + 4).into_bytes()
+        }
+        let mut body = pkt("# service=git-upload-pack\n");
+        body.extend_from_slice(b"0000");
+        body.extend(pkt(&format!(
+            "{} HEAD\0multi_ack symref=HEAD:refs/heads/main\n",
+            "1".repeat(40)
+        )));
+        body.extend(pkt(&format!("{} refs/heads/tauri-ui\n", "2".repeat(40))));
+        body.extend(pkt(&format!("{} refs/heads/main\n", "1".repeat(40))));
+        body.extend_from_slice(b"0000");
+        assert_eq!(
+            parse_info_refs(&body, "refs/heads/tauri-ui"),
+            Some("2".repeat(40))
+        );
+        assert_eq!(parse_info_refs(&body, "refs/heads/missing"), None);
+        assert_eq!(parse_info_refs(b"garbage", "refs/heads/tauri-ui"), None);
+    }
+
+    #[test]
+    fn rate_limit_wait_comes_from_headers() {
+        assert_eq!(rate_limit_wait_seconds(Some("3"), None, 100), Some(3));
+        assert_eq!(rate_limit_wait_seconds(None, Some("460"), 100), Some(360));
+        // A reset already in the past means retrying is fine now.
+        assert_eq!(rate_limit_wait_seconds(None, Some("50"), 100), Some(0));
+        assert_eq!(rate_limit_wait_seconds(None, None, 100), None);
+        assert!(rate_limit_message(Some(360)).contains("6 minutes"));
+        assert!(rate_limit_message(None).contains("try again later"));
     }
 
     #[test]
