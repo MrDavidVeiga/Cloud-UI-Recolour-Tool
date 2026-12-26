@@ -434,7 +434,7 @@
        transform="translate(164.22101,-55.824502)"
        style="display:inline">
       <rect
-         style="fill-rule:evenodd;stroke:#9acd3f;stroke-width:2;stroke-dasharray:none"
+         style="fill-rule:evenodd;stroke:#444444;stroke-width:2;stroke-dasharray:none"
          id="rect3-7-4"
          width="20.326349"
          height="20.25"
@@ -444,7 +444,7 @@
          fill="#111111"
          rx="1.3840755" />
       <rect
-         style="fill:none;fill-rule:evenodd;stroke:#9acd3f;stroke-width:2;stroke-dasharray:none"
+         style="fill:none;fill-rule:evenodd;stroke:#444444;stroke-width:2;stroke-dasharray:none"
          id="rect4-1-8"
          width="7.3130426"
          height="20.250002"
@@ -452,7 +452,7 @@
          y="212.1425"
          ry="0" />
       <rect
-         style="fill:none;fill-rule:evenodd;stroke:#9acd3f;stroke-width:2;stroke-dasharray:none"
+         style="fill:none;fill-rule:evenodd;stroke:#444444;stroke-width:2;stroke-dasharray:none"
          id="rect4-5-0-4"
          width="7.3125"
          height="20.25"
