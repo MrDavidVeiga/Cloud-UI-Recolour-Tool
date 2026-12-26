@@ -1,4 +1,10 @@
-//! Executable updates from GitHub Releases.
+//! Executable updates from GitHub Releases (Veiga channel only).
+//!
+//! The releases are always Veiga releases, so a build on the
+//! Cowplantcartel channel never reads them and never offers their
+//! executable; its executable updates manually from the
+//! Cowplantcartel zip, while its Base UI files follow the
+//! Cowplantcartel branch (see `update.rs`).
 //!
 //! The Base UI file updater in `update.rs` cannot replace the running
 //! program. This module checks the latest GitHub Release for a package
@@ -365,11 +371,42 @@ fn pending_from_release(
     })
 }
 
+/// Only the Veiga channel may offer a release executable. The
+/// Cowplantcartel channel (and any unknown channel) skips the
+/// executable check entirely: no release manifest and no
+/// `releases/latest` request is made.
+fn exe_update_channel_enabled(channel: &str) -> bool {
+    crate::update::channel_is_veiga(channel)
+}
+
+fn file_check_first() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.to_path_buf()))
+        .is_some_and(|dir| crate::update::pending_file_check(&dir).is_some())
+}
+
 /// Check the latest GitHub Release. A missing release, unsupported
 /// platform or network failure is reported as an error and the
-/// frontend simply opens as usual.
+/// frontend simply opens as usual. On the Cowplantcartel channel
+/// this returns "no executable update" before any release is read.
 pub fn check() -> Result<AppUpdateCheck, String> {
     let label = platform_label().ok_or_else(|| "Unsupported platform.".to_string())?;
+    if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
+        if let Ok(mut slot) = PENDING.lock() {
+            *slot = None;
+        }
+        return Ok(AppUpdateCheck {
+            available: false,
+            current_version: CURRENT_VERSION.to_string(),
+            current_build_id: CURRENT_BUILD_ID.to_string(),
+            version: None,
+            build_id: None,
+            asset_name: None,
+            total_bytes: 0,
+            file_check_first: file_check_first(),
+        });
+    }
     // Normal path: the manifest straight from the latest release.
     // It needs no REST API request, so the unauthenticated hourly
     // quota (403 once spent) cannot break the check. The API path
@@ -413,10 +450,7 @@ pub fn check() -> Result<AppUpdateCheck, String> {
         build_id: Some(pending.build_id.clone()),
         asset_name: Some(pending.asset_name.clone()),
         total_bytes: pending.size,
-        file_check_first: std::env::current_exe()
-            .ok()
-            .and_then(|exe| exe.parent().map(|dir| dir.to_path_buf()))
-            .is_some_and(|dir| crate::update::pending_file_check(&dir).is_some()),
+        file_check_first: file_check_first(),
     };
     if let Ok(mut slot) = PENDING.lock() {
         *slot = available.then_some(pending);
@@ -630,6 +664,11 @@ pub fn cleanup_leftovers() {
 /// replacement helper. The caller exits the app right after this
 /// returns so the helper can replace the executable and relaunch it.
 pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), String> {
+    // Unreachable on the Cowplantcartel channel (its check never
+    // records a pending executable), but fail closed anyway.
+    if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
+        return Err("No executable update is pending. Check for updates first.".to_string());
+    }
     let pending = PENDING
         .lock()
         .map_err(|_| "Update state unavailable.".to_string())?
@@ -880,6 +919,18 @@ mod tests {
         let mut short_build = manifest;
         short_build["build_id"] = serde_json::json!("abc");
         assert!(pending_from_direct_manifest(&short_build, "windows-x64").is_err());
+    }
+
+    #[test]
+    fn exe_update_skipped_on_cowplant_channel() {
+        // The releases are Veiga releases: only the Veiga channel
+        // may read or offer them. Cowplantcartel (and any unknown
+        // channel) returns "no executable update" before any
+        // release request.
+        assert!(exe_update_channel_enabled("veiga"));
+        assert!(!exe_update_channel_enabled("cowplant"));
+        assert!(!exe_update_channel_enabled(""));
+        assert!(!exe_update_channel_enabled("unknown"));
     }
 
     #[test]
