@@ -2,8 +2,19 @@
 //!
 //! On startup the tool compares the shipped tool files (the Base UI
 //! tree at any depth, UI_Preview.svg and the other files packaged
-//! beside the executable) against the `tauri-ui` branch of the
-//! public repository, using the git blob SHA-1 of each file.
+//! beside the executable) against this build's update branch of the
+//! public repository, using the git blob SHA-1 of each file. The
+//! branch and release channel are chosen at build time (see
+//! build.rs): the Veiga build follows `tauri-ui` and the latest
+//! GitHub Release, the Cowplantcartel build follows
+//! `cowplantcartel-base-ui` and never reads the Veiga release. On
+//! the Veiga channel the remote listing normally comes from the
+//! release manifest downloaded straight from GitHub Releases, not
+//! from the unauthenticated REST API, whose 60-requests-per-hour
+//! per-IP limit answered the old recursive git-tree request with
+//! 403. The Cowplantcartel channel has no release manifest: it
+//! reads its branch head from git `info/refs` and the file list
+//! from the tree API pinned at that commit.
 //!
 //! A baseline of the last synced repository version of every tracked
 //! file is kept under `.cloud-ui/update/` (see layout.rs). Editing (or deleting) a local
@@ -22,11 +33,86 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const REPO: &str = "MrDavidVeiga/Cloud-UI-Recolour-Tool";
-const BRANCH: &str = "tauri-ui";
+/// Branch this build takes Base UI file updates from, baked in by
+/// build.rs (`CLOUD_UI_UPDATE_BRANCH`). The default is the Veiga
+/// branch, exactly as before the channel existed; the
+/// Cowplantcartel build is compiled with `cowplantcartel-base-ui`.
+const BRANCH: &str = match option_env!("CLOUD_UI_UPDATE_BRANCH") {
+    Some(value) => value,
+    None => "tauri-ui",
+};
+/// Release channel baked in by build.rs
+/// (`CLOUD_UI_RELEASE_CHANNEL`): `veiga` (default) may read the
+/// latest GitHub Release manifest and offer its executable;
+/// `cowplant` must never do either. build.rs rejects any other
+/// value and any channel/branch mismatch, and every check below
+/// fails closed on a channel that is not exactly `veiga`.
+pub(crate) const RELEASE_CHANNEL: &str = match option_env!("CLOUD_UI_RELEASE_CHANNEL") {
+    Some(value) => value,
+    None => "veiga",
+};
 const USER_AGENT: &str = "Cloud-UI-Recolour-Tool";
+
+/// Only the Veiga channel may read a GitHub Release (manifest or
+/// executable). Anything else, including an unknown value, is
+/// treated as not Veiga.
+pub(crate) fn channel_is_veiga(channel: &str) -> bool {
+    channel == "veiga"
+}
+
+pub(crate) fn is_veiga_channel() -> bool {
+    channel_is_veiga(RELEASE_CHANNEL)
+}
+
+/// Where a remote file listing may come from for one reference.
+///
+/// The release manifest belongs to the Veiga channel alone: it is
+/// published from `tauri-ui` releases, so a Cowplantcartel build
+/// reading it would be offered Veiga files. Cowplantcartel branch
+/// checks resolve the branch head through `info/refs` and read the
+/// tree pinned at that commit; a specific commit (a previous
+/// build's baseline) reads that commit's tree directly.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ListingSource {
+    ReleaseManifest,
+    BranchHeadTree,
+    ReferenceTree,
+}
+
+fn listing_source(channel: &str, reference: &str, branch: &str) -> ListingSource {
+    if channel_is_veiga(channel) && (reference == branch || is_commit_id(reference)) {
+        ListingSource::ReleaseManifest
+    } else if reference == branch {
+        ListingSource::BranchHeadTree
+    } else {
+        ListingSource::ReferenceTree
+    }
+}
+
+fn branch_ref(branch: &str) -> String {
+    format!("refs/heads/{branch}")
+}
+
+/// Reference downloads are pinned to: the commit the check saw, or
+/// the build's own branch when the check produced no commit.
+fn download_reference<'a>(commit: &'a str, branch: &'a str) -> &'a str {
+    if commit.is_empty() {
+        branch
+    } else {
+        commit
+    }
+}
+
+fn raw_file_url(reference: &str, path: &str) -> String {
+    format!(
+        "https://raw.githubusercontent.com/{REPO}/{reference}/{}",
+        encode_path(path)
+    )
+}
+
 /// Repository files shipped with the tool, besides the Base UI
 /// tree. Locally, UI_Preview.svg and README.md sit beside the
 /// executable (with Credits - For Sharing.txt, kept in the root
@@ -290,14 +376,238 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
-fn get_text(url: &str) -> Result<String, String> {
-    agent()
-        .get(url)
-        .set("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
-        .map_err(|e| e.to_string())
+/// How long a successful remote listing/manifest is reused inside
+/// one process. Startup, manual and follow-up checks are already
+/// serialized by the frontend; this only collapses the duplicate
+/// requests a single check sequence would otherwise make.
+const REMOTE_CACHE_TTL: Duration = Duration::from_secs(60);
+/// Longest rate-limit wait worth sleeping through inside a check.
+/// The unauthenticated REST limit resets hourly, so a longer wait
+/// is reported (or served from the release manifest) instead of
+/// hanging the tool.
+const MAX_RATE_LIMIT_WAIT: Duration = Duration::from_secs(5);
+
+static MANIFEST_CACHE: Mutex<Option<(String, Instant, serde_json::Value)>> = Mutex::new(None);
+static REMOTE_FILES_CACHE: Mutex<Option<(String, Instant, Vec<RemoteFile>, String)>> =
+    Mutex::new(None);
+
+fn now_epoch_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0)
+}
+
+/// Seconds to wait before retrying a rate-limited GitHub response,
+/// from `Retry-After` or `X-RateLimit-Reset`. `None` when the
+/// response carries neither.
+fn rate_limit_wait_seconds(
+    retry_after: Option<&str>,
+    rate_limit_reset: Option<&str>,
+    now_epoch: u64,
+) -> Option<u64> {
+    if let Some(seconds) = retry_after.and_then(|value| value.trim().parse::<u64>().ok()) {
+        return Some(seconds);
+    }
+    let reset = rate_limit_reset.and_then(|value| value.trim().parse::<u64>().ok())?;
+    Some(reset.saturating_sub(now_epoch))
+}
+
+fn rate_limit_message(wait_seconds: Option<u64>) -> String {
+    match wait_seconds {
+        Some(seconds) if seconds > 60 => format!(
+            "GitHub rate-limited the update check; try again in about {} minutes.",
+            seconds.div_ceil(60)
+        ),
+        Some(seconds) => {
+            format!("GitHub rate-limited the update check; try again in {seconds} seconds.")
+        }
+        None => "GitHub rate-limited the update check; try again later.".to_string(),
+    }
+}
+
+/// GET text with bounded retries for transient failures.
+///
+/// GitHub's unauthenticated REST API allows 60 requests per hour
+/// per IP and answers 403 (or 429) once that is spent, which is
+/// easy to reach when several checks run back to back. A short
+/// `Retry-After`/reset wait is slept through once or twice; a long
+/// one fails immediately with a clear message instead of the raw
+/// status line, and callers that have a manifest fallback use it.
+pub(crate) fn get_text(url: &str) -> Result<String, String> {
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        match agent()
+            .get(url)
+            .set("Accept", "application/vnd.github+json")
+            .call()
+        {
+            Ok(response) => return response.into_string().map_err(|e| e.to_string()),
+            Err(ureq::Error::Status(code, response)) => {
+                let wait = rate_limit_wait_seconds(
+                    response.header("retry-after"),
+                    response.header("x-ratelimit-reset"),
+                    now_epoch_seconds(),
+                );
+                let rate_limited = code == 429
+                    || (code == 403
+                        && (wait.is_some()
+                            || response.header("x-ratelimit-remaining") == Some("0")));
+                if rate_limited {
+                    if attempt <= 2 {
+                        if let Some(seconds) = wait {
+                            if seconds <= MAX_RATE_LIMIT_WAIT.as_secs() {
+                                std::thread::sleep(Duration::from_secs(seconds.max(1)));
+                                continue;
+                            }
+                        }
+                    }
+                    return Err(rate_limit_message(wait));
+                }
+                if (code >= 500) && attempt <= 2 {
+                    std::thread::sleep(Duration::from_millis(500 * attempt));
+                    continue;
+                }
+                let body = response.into_string().unwrap_or_default();
+                let detail = serde_json::from_str::<serde_json::Value>(&body)
+                    .ok()
+                    .and_then(|json| {
+                        json.get("message")
+                            .and_then(|value| value.as_str())
+                            .map(str::to_string)
+                    })
+                    .unwrap_or_else(|| body.trim().to_string());
+                return Err(if detail.is_empty() {
+                    format!("{url}: status code {code}")
+                } else {
+                    format!("{url}: status code {code}: {detail}")
+                });
+            }
+            Err(error) => {
+                if attempt <= 2 {
+                    std::thread::sleep(Duration::from_millis(500 * attempt));
+                    continue;
+                }
+                return Err(error.to_string());
+            }
+        }
+    }
+}
+
+/// Release manifest downloaded straight from GitHub Releases.
+///
+/// `releases/latest/download/...` is a plain redirect to the asset
+/// and does not consume the unauthenticated REST quota that made
+/// `api.github.com/.../git/trees/...` fail with 403. The manifest
+/// is generated by the release workflow and carries both the
+/// executable packages and the tracked-file list.
+pub(crate) fn release_manifest(url: &str) -> Result<serde_json::Value, String> {
+    if let Ok(cache) = MANIFEST_CACHE.lock() {
+        if let Some((cached_url, fetched_at, manifest)) = cache.as_ref() {
+            if cached_url == url && fetched_at.elapsed() < REMOTE_CACHE_TTL {
+                return Ok(manifest.clone());
+            }
+        }
+    }
+    let body = get_text(url)?;
+    let manifest: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    if let Ok(mut cache) = MANIFEST_CACHE.lock() {
+        *cache = Some((url.to_string(), Instant::now(), manifest.clone()));
+    }
+    Ok(manifest)
+}
+
+pub(crate) fn latest_release_manifest() -> Result<serde_json::Value, String> {
+    // The latest release is always a Veiga release. A build on any
+    // other channel must not read it, even if a future caller
+    // forgets to gate on the channel first.
+    if !is_veiga_channel() {
+        return Err("This build does not update from GitHub Releases.".to_string());
+    }
+    release_manifest(&format!(
+        "https://github.com/{REPO}/releases/latest/download/update-manifest.json"
+    ))
+}
+
+fn build_release_manifest(build_id: &str) -> Result<serde_json::Value, String> {
+    release_manifest(&format!(
+        "https://github.com/{REPO}/releases/download/v{}+{build_id}/update-manifest.json",
+        crate::app_update::CURRENT_VERSION
+    ))
+}
+
+/// Tracked files carried by a release manifest, plus its build
+/// commit. `None` for manifests from before the file list existed.
+fn manifest_files(manifest: &serde_json::Value) -> Option<(Vec<RemoteFile>, String)> {
+    let entries = manifest.get("files")?.as_array()?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let path = entry.get("path")?.as_str()?;
+        if !is_tracked(path) {
+            continue;
+        }
+        let sha = entry.get("sha")?.as_str()?;
+        files.push(RemoteFile {
+            path: path.to_string(),
+            sha: sha.to_string(),
+            size: entry.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
+        });
+    }
+    if files.is_empty() {
+        return None;
+    }
+    let commit = manifest
+        .get("build_id")
+        .and_then(|value| value.as_str())
+        .unwrap_or_default()
+        .to_string();
+    Some((files, commit))
+}
+
+/// Parse a git `info/refs` advertisement (pkt-lines) for one ref.
+///
+/// This is the same endpoint `git ls-remote` uses; it is not part
+/// of the REST API and is not subject to its hourly quota, so the
+/// tool can tell whether the branch moved past the latest release
+/// without spending a REST request.
+fn parse_info_refs(body: &[u8], wanted_ref: &str) -> Option<String> {
+    let mut offset = 0;
+    while offset + 4 <= body.len() {
+        let length =
+            usize::from_str_radix(std::str::from_utf8(&body[offset..offset + 4]).ok()?, 16).ok()?;
+        if length == 0 {
+            offset += 4;
+            continue;
+        }
+        if length < 4 || offset + length > body.len() {
+            return None;
+        }
+        let line = &body[offset + 4..offset + length];
+        offset += length;
+        let line = line.strip_suffix(b"\n").unwrap_or(line);
+        // The first ref line also carries NUL-separated capabilities.
+        let line = match line.iter().position(|byte| *byte == 0) {
+            Some(end) => &line[..end],
+            None => line,
+        };
+        let mut parts = line.split(|byte| *byte == b' ' || *byte == b'\t');
+        let Some(sha) = parts.next() else { continue };
+        let Some(name) = parts.next() else { continue };
+        if name == wanted_ref.as_bytes()
+            && sha.len() == 40
+            && sha.iter().all(|byte| byte.is_ascii_hexdigit())
+        {
+            return String::from_utf8(sha.to_vec()).ok();
+        }
+    }
+    None
+}
+
+fn branch_head() -> Option<String> {
+    let url = format!("https://github.com/{REPO}.git/info/refs?service=git-upload-pack");
+    let body = get_bytes(&url).ok()?;
+    parse_info_refs(&body, &branch_ref(BRANCH))
 }
 
 fn get_bytes(url: &str) -> Result<Vec<u8>, String> {
@@ -351,9 +661,97 @@ fn is_tracked(path: &str) -> bool {
     TRACKED_ROOT_FILES.contains(&path) || path.starts_with("Base UI/")
 }
 
-/// Remote tracked files from a branch or commit tree, plus the
-/// tree's commit SHA when GitHub reports it.
+/// Remote tracked files from a branch or commit, plus the commit
+/// SHA they belong to.
+///
+/// On the Veiga channel the normal path is the release manifest
+/// (see `latest_release_manifest`), which needs no REST API
+/// request. The recursive git-tree API is only a fallback: when
+/// the branch has moved past the latest release, for a build whose
+/// release predates the manifest file list, or when the manifest
+/// cannot be downloaded. If that fallback is rate-limited (403)
+/// while a manifest listing is available, the manifest listing is
+/// used instead of failing the whole check.
+///
+/// On the Cowplantcartel channel there is no release manifest to
+/// read (the releases are Veiga's): the branch head comes from git
+/// `info/refs`, which has no REST quota, and the file list from
+/// the tree API pinned at that commit, through the same cache and
+/// rate-limit handling. A rate-limited tree request there fails
+/// the check quietly instead of falling back to a Veiga manifest;
+/// the tool opens as usual and the next start retries.
 fn remote_files_at(reference: &str) -> Result<(Vec<RemoteFile>, String), String> {
+    if let Ok(cache) = REMOTE_FILES_CACHE.lock() {
+        if let Some((cached_reference, fetched_at, files, commit)) = cache.as_ref() {
+            if cached_reference == reference && fetched_at.elapsed() < REMOTE_CACHE_TTL {
+                return Ok((files.clone(), commit.clone()));
+            }
+        }
+    }
+    let result = match listing_source(RELEASE_CHANNEL, reference, BRANCH) {
+        // Veiga branch check: release manifest first, exactly as
+        // before the channel existed.
+        ListingSource::ReleaseManifest if reference == BRANCH => {
+            match latest_release_manifest()
+                .ok()
+                .and_then(|manifest| manifest_files(&manifest))
+            {
+                Some((files, commit)) => match branch_head() {
+                    // Branch and latest release agree (or the head
+                    // could not be read): the manifest is current.
+                    None => Ok((files, commit)),
+                    Some(head) if head == commit => Ok((files, commit)),
+                    // The branch moved past the release: try the API
+                    // for the exact tree, but a rate limit there must
+                    // not break the check when the manifest listing
+                    // is already in hand.
+                    Some(_) => remote_files_from_api(reference).or(Ok((files, commit))),
+                },
+                None => remote_files_from_api(reference),
+            }
+        }
+        // Veiga baseline for a specific build: that build's release
+        // manifest when it carries the file list, else its tree.
+        ListingSource::ReleaseManifest => {
+            match build_release_manifest(reference)
+                .ok()
+                .and_then(|manifest| manifest_files(&manifest))
+            {
+                Some((files, commit)) if commit == reference => Ok((files, commit)),
+                _ => remote_files_from_api(reference),
+            }
+        }
+        // Cowplantcartel branch check: no Veiga release manifest is
+        // read. The head comes from `info/refs` and the tree is
+        // pinned at that commit, so downloads below come from that
+        // Cowplantcartel commit and are verified against its blob
+        // hashes. If the head cannot be read, the tree API takes
+        // the branch name itself. A rate-limited tree request
+        // fails the check (quietly, in the frontend) rather than
+        // falling back to any Veiga listing.
+        ListingSource::BranchHeadTree => match branch_head() {
+            Some(head) => remote_files_from_api(&head).map(|(files, _tree_sha)| (files, head)),
+            None => remote_files_from_api(reference),
+        },
+        // A specific commit on the Cowplantcartel channel (a
+        // previous build's baseline) or any other reference: that
+        // tree directly, never a Veiga release manifest.
+        ListingSource::ReferenceTree => remote_files_from_api(reference),
+    }?;
+    if let Ok(mut cache) = REMOTE_FILES_CACHE.lock() {
+        *cache = Some((
+            reference.to_string(),
+            Instant::now(),
+            result.0.clone(),
+            result.1.clone(),
+        ));
+    }
+    Ok(result)
+}
+
+/// Remote tracked files from a branch or commit tree through the
+/// REST API, plus the tree's commit SHA when GitHub reports it.
+fn remote_files_from_api(reference: &str) -> Result<(Vec<RemoteFile>, String), String> {
     let url = format!("https://api.github.com/repos/{REPO}/git/trees/{reference}?recursive=1");
     let body = get_text(&url)?;
     let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
@@ -1015,15 +1413,7 @@ pub fn apply(base: &Path, progress: &mut dyn FnMut(u32, &str)) -> Result<usize, 
             percent,
             &format!("Downloading file {} of {}...", index + 1, total),
         );
-        let reference = if pending.commit.is_empty() {
-            BRANCH
-        } else {
-            &pending.commit
-        };
-        let url = format!(
-            "https://raw.githubusercontent.com/{REPO}/{reference}/{}",
-            encode_path(&file.path)
-        );
+        let url = raw_file_url(download_reference(&pending.commit, BRANCH), &file.path);
         let bytes = get_bytes(&url).map_err(|e| {
             let _ = fs::remove_dir_all(&temp_root);
             format!("Download failed for {}: {e}", file.path)
@@ -1586,6 +1976,242 @@ mod tests {
             "my edit"
         );
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn manifest_files_keep_only_tracked_entries() {
+        let manifest = serde_json::json!({
+            "version": "2.0.0",
+            "build_id": "a".repeat(40),
+            "files": [
+                {"path": "Base UI/atlas.svg", "sha": "aaa", "size": 10},
+                {"path": "UI_Preview.svg", "sha": "bbb", "size": 20},
+                {"path": "tauri-app/index.html", "sha": "ccc", "size": 30},
+                {"path": "Presets/mine.txt", "sha": "ddd", "size": 40}
+            ]
+        });
+        let (files, commit) = manifest_files(&manifest).expect("manifest files");
+        assert_eq!(commit, "a".repeat(40));
+        let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
+        assert_eq!(paths, ["Base UI/atlas.svg", "UI_Preview.svg"]);
+        assert_eq!(files[0].size, 10);
+        // Manifests from before the file list existed have none.
+        assert!(manifest_files(&serde_json::json!({"version": "2.0.0"})).is_none());
+        assert!(manifest_files(&serde_json::json!({"files": []})).is_none());
+    }
+
+    #[test]
+    fn info_refs_advertisement_parses_branch_head() {
+        fn pkt(line: &str) -> Vec<u8> {
+            format!("{:04x}{line}", line.len() + 4).into_bytes()
+        }
+        let mut body = pkt("# service=git-upload-pack\n");
+        body.extend_from_slice(b"0000");
+        body.extend(pkt(&format!(
+            "{} HEAD\0multi_ack symref=HEAD:refs/heads/main\n",
+            "1".repeat(40)
+        )));
+        body.extend(pkt(&format!("{} refs/heads/tauri-ui\n", "2".repeat(40))));
+        body.extend(pkt(&format!("{} refs/heads/main\n", "1".repeat(40))));
+        body.extend_from_slice(b"0000");
+        assert_eq!(
+            parse_info_refs(&body, "refs/heads/tauri-ui"),
+            Some("2".repeat(40))
+        );
+        assert_eq!(parse_info_refs(&body, "refs/heads/missing"), None);
+        assert_eq!(parse_info_refs(b"garbage", "refs/heads/tauri-ui"), None);
+    }
+
+    #[test]
+    fn rate_limit_wait_comes_from_headers() {
+        assert_eq!(rate_limit_wait_seconds(Some("3"), None, 100), Some(3));
+        assert_eq!(rate_limit_wait_seconds(None, Some("460"), 100), Some(360));
+        // A reset already in the past means retrying is fine now.
+        assert_eq!(rate_limit_wait_seconds(None, Some("50"), 100), Some(0));
+        assert_eq!(rate_limit_wait_seconds(None, None, 100), None);
+        assert!(rate_limit_message(Some(360)).contains("6 minutes"));
+        assert!(rate_limit_message(None).contains("try again later"));
+    }
+
+    #[test]
+    fn channel_and_branch_selection() {
+        // Defaults baked in by build.rs are the Veiga channel and
+        // branch; the Cowplantcartel build overrides both together.
+        assert!(channel_is_veiga("veiga"));
+        assert!(!channel_is_veiga("cowplant"));
+        // Unknown or empty channels fail closed, never as Veiga.
+        assert!(!channel_is_veiga(""));
+        assert!(!channel_is_veiga("Veiga"));
+        assert!(!channel_is_veiga("cowplantcartel"));
+        assert_eq!(branch_ref("tauri-ui"), "refs/heads/tauri-ui");
+        assert_eq!(
+            branch_ref("cowplantcartel-base-ui"),
+            "refs/heads/cowplantcartel-base-ui"
+        );
+    }
+
+    #[test]
+    fn manifest_source_selection_per_channel() {
+        let commit = "a".repeat(40);
+        // Veiga: branch and specific-build listings may come from
+        // the release manifest, exactly as before the channel.
+        assert_eq!(
+            listing_source("veiga", "tauri-ui", "tauri-ui"),
+            ListingSource::ReleaseManifest
+        );
+        assert_eq!(
+            listing_source("veiga", &commit, "tauri-ui"),
+            ListingSource::ReleaseManifest
+        );
+        assert_eq!(
+            listing_source("veiga", "some-other-ref", "tauri-ui"),
+            ListingSource::ReferenceTree
+        );
+        // Cowplantcartel: never the Veiga release manifest, for the
+        // branch check or for a previous build's baseline alike.
+        assert_eq!(
+            listing_source(
+                "cowplant",
+                "cowplantcartel-base-ui",
+                "cowplantcartel-base-ui"
+            ),
+            ListingSource::BranchHeadTree
+        );
+        assert_eq!(
+            listing_source("cowplant", &commit, "cowplantcartel-base-ui"),
+            ListingSource::ReferenceTree
+        );
+        assert_eq!(
+            listing_source("cowplant", "tauri-ui", "cowplantcartel-base-ui"),
+            ListingSource::ReferenceTree
+        );
+        // An unknown channel also never reads the manifest.
+        assert_eq!(
+            listing_source("unknown", "tauri-ui", "tauri-ui"),
+            ListingSource::BranchHeadTree
+        );
+    }
+
+    #[test]
+    fn raw_download_url_per_channel() {
+        let commit = "b".repeat(40);
+        // Pinned to the commit the check saw, on either channel.
+        assert_eq!(
+            raw_file_url(download_reference(&commit, "tauri-ui"), "Base UI/atlas.svg"),
+            format!("https://raw.githubusercontent.com/{REPO}/{commit}/Base%20UI/atlas.svg")
+        );
+        assert_eq!(
+            raw_file_url(
+                download_reference(&commit, "cowplantcartel-base-ui"),
+                "Base UI/atlas.svg"
+            ),
+            format!("https://raw.githubusercontent.com/{REPO}/{commit}/Base%20UI/atlas.svg")
+        );
+        // No commit from the check: fall back to the build's own
+        // branch, never the other channel's.
+        assert_eq!(
+            raw_file_url(download_reference("", "tauri-ui"), "CHANGELOG.md"),
+            format!("https://raw.githubusercontent.com/{REPO}/tauri-ui/CHANGELOG.md")
+        );
+        assert_eq!(
+            raw_file_url(
+                download_reference("", "cowplantcartel-base-ui"),
+                "CHANGELOG.md"
+            ),
+            format!("https://raw.githubusercontent.com/{REPO}/cowplantcartel-base-ui/CHANGELOG.md")
+        );
+    }
+
+    #[test]
+    fn info_refs_advertisement_parses_cowplant_branch_head() {
+        fn pkt(line: &str) -> Vec<u8> {
+            format!("{:04x}{line}", line.len() + 4).into_bytes()
+        }
+        let mut body = pkt("# service=git-upload-pack\n");
+        body.extend_from_slice(b"0000");
+        body.extend(pkt(&format!("{} refs/heads/tauri-ui\n", "2".repeat(40))));
+        body.extend(pkt(&format!(
+            "{} refs/heads/cowplantcartel-base-ui\n",
+            "3".repeat(40)
+        )));
+        body.extend_from_slice(b"0000");
+        assert_eq!(
+            parse_info_refs(&body, &branch_ref("cowplantcartel-base-ui")),
+            Some("3".repeat(40))
+        );
+    }
+
+    #[test]
+    fn cowplant_remote_over_veiga_baseline_offers_only_cowplant_files() {
+        // First Cowplantcartel run over a Veiga-based install: the
+        // stored baseline and the local files are Veiga versions.
+        // Only files whose Cowplantcartel version differs from both
+        // are offered, with the Cowplantcartel hash; a file that is
+        // identical on both branches is not offered, and a file
+        // only in the Veiga baseline is left alone.
+        let remote = vec![
+            remote("Base UI/branch-differing.svg", "cowplant-sha"),
+            remote("Base UI/identical.svg", "same-sha"),
+            remote("Base UI/cowplant-only.svg", "cowplant-only-sha"),
+        ];
+        let local = HashMap::from([
+            (
+                "Base UI/branch-differing.svg".to_string(),
+                vec!["veiga-sha".to_string()],
+            ),
+            (
+                "Base UI/identical.svg".to_string(),
+                vec!["same-sha".to_string()],
+            ),
+            (
+                "Base UI/veiga-only.svg".to_string(),
+                vec!["veiga-only-sha".to_string()],
+            ),
+        ]);
+        let baseline = BTreeMap::from([
+            (
+                "Base UI/branch-differing.svg".to_string(),
+                "veiga-sha".to_string(),
+            ),
+            ("Base UI/identical.svg".to_string(), "same-sha".to_string()),
+            (
+                "Base UI/veiga-only.svg".to_string(),
+                "veiga-only-sha".to_string(),
+            ),
+        ]);
+        let (changed, next_baseline, _) = plan_check(remote, &local, &baseline, 2, true, false);
+        let offered: Vec<(&str, &str)> = changed
+            .iter()
+            .map(|file| (file.path.as_str(), file.sha.as_str()))
+            .collect();
+        assert_eq!(
+            offered,
+            [
+                ("Base UI/branch-differing.svg", "cowplant-sha"),
+                ("Base UI/cowplant-only.svg", "cowplant-only-sha"),
+            ]
+        );
+        // Identical files advance to the (shared) hash; offered
+        // files keep the old baseline until accepted; the
+        // Veiga-only entry is retained, never deleted.
+        assert_eq!(
+            next_baseline
+                .get("Base UI/identical.svg")
+                .map(String::as_str),
+            Some("same-sha")
+        );
+        assert_eq!(
+            next_baseline
+                .get("Base UI/branch-differing.svg")
+                .map(String::as_str),
+            Some("veiga-sha")
+        );
+        assert_eq!(
+            next_baseline
+                .get("Base UI/veiga-only.svg")
+                .map(String::as_str),
+            Some("veiga-only-sha")
+        );
     }
 
     #[test]

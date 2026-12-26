@@ -18,12 +18,18 @@ import {
   NEEDS_BAR_BACKGROUND_DEFAULT,
   PaletteHistory,
 } from "./colours.js";
-import { StartupUpdateGate } from "./update-gate.js";
+import {
+  StartupUpdateGate,
+  PendingUpdateWarning,
+  SerialTaskQueue,
+  isNoPendingUpdateError,
+} from "./update-gate.js";
 
 // The startup update check is asynchronous and can finish after
 // the user has already started editing. The gate defers its prompt
 // to the next start in that case, so it never interrupts work.
 const updateGate = new StartupUpdateGate();
+const pendingUpdate = new PendingUpdateWarning();
 for (const type of ["pointerdown", "keydown", "input", "change"]) {
   document.addEventListener(
     type,
@@ -1822,11 +1828,12 @@ $("progress-close").addEventListener("click", () => {
 
 // ---------- Create UI ----------
 
-function askConfirm(title, body, confirmLabel) {
+function askConfirm(title, body, confirmLabel, cancelLabel = "Cancel") {
   return new Promise((resolve) => {
     $("replace-title").textContent = title;
     $("replace-body").textContent = body;
     $("replace-confirm").textContent = confirmLabel;
+    $("replace-cancel").textContent = cancelLabel;
     $("replace-backdrop").hidden = false;
     $("replace-confirm").focus({ preventScroll: true });
     const finish = (value) => {
@@ -1874,6 +1881,26 @@ $("create-btn").addEventListener("click", async () => {
       "Unable to locate Inkscape. Please set a valid Inkscape path in the Inkscape section above."
     );
     return;
+  }
+
+  const updateWarning = pendingUpdate.warning();
+  if (updateWarning) {
+    const checking = updateWarning === "checking";
+    const generateAnyway = await askConfirm(
+      checking ? "Update check still running" : "Update pending",
+      checking
+        ? "The startup update check has not finished yet. Generating now may use Base UI files that are about to be replaced by an update."
+        : "A Base UI update is pending, deferred or was declined in this session. Generating now uses the current (old) Base UI files, so recent fixes will not be included.",
+      "Generate anyway",
+      "Update first",
+    );
+    if (!generateAnyway) {
+      // Queued behind the startup check when that is still
+      // running, so the two checks can never race each other.
+      void manualCheckForUpdates();
+      return;
+    }
+    pendingUpdate.acknowledge();
   }
 
   const uiName = normalizedUiName();
@@ -1971,6 +1998,13 @@ let updateCheckStarted = false;
 // outcome in the footer status line instead of failing silently.
 let manualUpdateChecking = false;
 let updatePromptManual = false;
+// Startup, manual and follow-up checks share one backend pending
+// slot, so they must never overlap: a deferred startup check
+// acknowledging after a manual prompt was shown used to clear the
+// manual check's pending update, and Update now then failed with
+// "No update is pending".
+const updateFlowQueue = new SerialTaskQueue();
+let noPendingRecoveryAttempted = false;
 
 function setUpdateCheckStatus(text, isError = false) {
   const status = $("update-check-status");
@@ -1995,6 +2029,7 @@ function setUpdateProgress(percent, message) {
 
 function closeUpdatePopup() {
   if (updating) return;
+  if (!$("update-now").hidden) pendingUpdate.set("declined");
   $("update-backdrop").hidden = true;
   const wasManual = updatePromptManual;
   updatePromptManual = false;
@@ -2008,7 +2043,8 @@ function closeUpdatePopup() {
       void manualFileCheckAfterAppPrompt();
     } else {
       updateGate.beginFollowUpCheck();
-      checkForFileUpdates()
+      updateFlowQueue
+        .run(() => checkForFileUpdates())
         .then((shown) => {
           if (!shown) updateGate.finishCheck();
         })
@@ -2021,6 +2057,8 @@ function closeUpdatePopup() {
 
 function finishUpdatePopup(title, message, percent) {
   updating = false;
+  if (title === "Update complete") pendingUpdate.clear();
+  else pendingUpdate.set("failed");
   $("check-updates-btn").disabled = false;
   setUpdateCheckStatus(
     title === "Update complete" ? "You're up to date." : "Update failed.",
@@ -2033,6 +2071,25 @@ function finishUpdatePopup(title, message, percent) {
   $("update-later").hidden = true;
   $("update-close").hidden = false;
   $("update-close").focus({ preventScroll: true });
+}
+
+// Applying lost the backend pending update (the race the queue
+// now prevents, or any other stale prompt): check again and show
+// a fresh prompt instead of a dead-end "Update failed". Once per
+// session, so a genuinely broken apply still reports its error.
+function recoverNoPendingUpdate(message) {
+  if (noPendingRecoveryAttempted || !isNoPendingUpdateError(message)) {
+    return false;
+  }
+  noPendingRecoveryAttempted = true;
+  updating = false;
+  $("update-now").disabled = false;
+  $("update-later").disabled = false;
+  $("update-backdrop").hidden = true;
+  updatePromptManual = false;
+  setUpdateCheckStatus("Checking for updates...");
+  void manualCheckForUpdates();
+  return true;
 }
 
 $("update-later").addEventListener("click", closeUpdatePopup);
@@ -2052,9 +2109,11 @@ $("update-now").addEventListener("click", () => {
   $("update-later").disabled = true;
   $("update-progress-wrap").hidden = false;
   setUpdateProgress(0, "Starting...");
-  invoke(updateMode === "app" ? "apply_app_update" : "apply_updates").catch((e) =>
-    finishUpdatePopup("Update failed", String(e), 0)
-  );
+  invoke(updateMode === "app" ? "apply_app_update" : "apply_updates").catch((e) => {
+    if (!recoverNoPendingUpdate(e)) {
+      finishUpdatePopup("Update failed", String(e), 0);
+    }
+  });
 });
 
 async function wireUpdateEvents() {
@@ -2073,6 +2132,7 @@ async function wireUpdateEvents() {
     renderPreview();
   });
   await listen("update-error", (event) => {
+    if (recoverNoPendingUpdate(event.payload.message)) return;
     const detail =
       updateMode === "app"
         ? "The current executable was not replaced. You can keep using the tool and try again next time it opens."
@@ -2122,15 +2182,18 @@ async function checkForFileUpdates({ manual = false } = {}) {
   }
   if (!result || !result.count) {
     await acknowledgeFileCheck(true);
+    if (pendingUpdate.state === "checking") pendingUpdate.clear();
     return false;
   }
   if (!manual && !updateGate.canShowPrompt()) {
+    pendingUpdate.set("deferred");
     await acknowledgeFileCheck(false);
     updateGate.finishCheck();
     return false;
   }
   updateMode = "files";
   updatePromptManual = manual;
+  pendingUpdate.set("available");
   const size = formatBytes(result.total_bytes);
   showUpdatePopup(
     "Update available",
@@ -2143,6 +2206,7 @@ async function checkForFileUpdates({ manual = false } = {}) {
 }
 
 function showAppUpdatePopup(appResult, manual = false) {
+  pendingUpdate.set("available");
   updateMode = "app";
   updatePromptManual = manual;
   const size = formatBytes(appResult.total_bytes);
@@ -2153,7 +2217,11 @@ function showAppUpdatePopup(appResult, manual = false) {
   );
 }
 
-async function manualFileCheckAfterAppPrompt() {
+function manualFileCheckAfterAppPrompt() {
+  return updateFlowQueue.run(manualFileCheckAfterAppPromptNow);
+}
+
+async function manualFileCheckAfterAppPromptNow() {
   if (manualUpdateChecking || updating) return;
   manualUpdateChecking = true;
   $("check-updates-btn").disabled = true;
@@ -2174,12 +2242,19 @@ async function manualFileCheckAfterAppPrompt() {
 // then the Base UI file check, prompting immediately when either
 // finds something. Concurrent checks and checks while an update is
 // being applied (or its popup is open) are ignored.
-async function manualCheckForUpdates() {
-  if (manualUpdateChecking || updating) return;
-  if (!$("update-backdrop").hidden) return;
+function manualCheckForUpdates() {
+  if (manualUpdateChecking || updating) return Promise.resolve();
+  if (!$("update-backdrop").hidden) return Promise.resolve();
+  // Claim the manual check before queueing, so a second click
+  // while this one waits behind the startup check is ignored
+  // instead of queueing a duplicate.
   manualUpdateChecking = true;
   $("check-updates-btn").disabled = true;
   setUpdateCheckStatus("Checking for updates...");
+  return updateFlowQueue.run(manualCheckForUpdatesNow);
+}
+
+async function manualCheckForUpdatesNow() {
   try {
     await wireUpdateEvents();
     let appResult = null;
@@ -2209,6 +2284,7 @@ async function manualCheckForUpdates() {
       return;
     }
     if (appError) throw appError;
+    pendingUpdate.clear();
     setUpdateCheckStatus("You're up to date.");
   } catch (e) {
     setUpdateCheckStatus(`Could not check for updates: ${e}`, true);
@@ -2222,9 +2298,13 @@ $("check-updates-btn").addEventListener("click", () => {
   void manualCheckForUpdates();
 });
 
-async function checkForUpdates() {
-  if (updateCheckStarted) return;
+function checkForUpdates() {
+  if (updateCheckStarted) return Promise.resolve();
   updateCheckStarted = true;
+  return updateFlowQueue.run(checkForUpdatesNow);
+}
+
+async function checkForUpdatesNow() {
   await wireUpdateEvents();
 
   let appResult = null;
@@ -2241,6 +2321,7 @@ async function checkForUpdates() {
   if (appResult && appResult.available) {
     if (!updateGate.canShowPrompt()) {
       // Already editing: defer to the next start.
+      pendingUpdate.set("deferred");
       updateGate.finishCheck();
       return;
     }
@@ -2248,7 +2329,10 @@ async function checkForUpdates() {
     return;
   }
 
-  if (!(await checkForFileUpdates())) updateGate.finishCheck();
+  if (!(await checkForFileUpdates())) {
+    if (pendingUpdate.state === "checking") pendingUpdate.clear();
+    updateGate.finishCheck();
+  }
 }
 
 // ---------- Keyboard shortcuts ----------

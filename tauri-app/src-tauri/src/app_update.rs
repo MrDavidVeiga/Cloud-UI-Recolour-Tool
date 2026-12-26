@@ -1,4 +1,10 @@
-//! Executable updates from GitHub Releases.
+//! Executable updates from GitHub Releases (Veiga channel only).
+//!
+//! The releases are always Veiga releases, so a build on the
+//! Cowplantcartel channel never reads them and never offers their
+//! executable; its executable updates manually from the
+//! Cowplantcartel zip, while its Base UI files follow the
+//! Cowplantcartel branch (see `update.rs`).
 //!
 //! The Base UI file updater in `update.rs` cannot replace the running
 //! program. This module checks the latest GitHub Release for a package
@@ -112,13 +118,9 @@ fn agent() -> ureq::Agent {
 }
 
 fn get_json(url: &str) -> Result<serde_json::Value, String> {
-    let body = agent()
-        .get(url)
-        .set("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
-        .map_err(|e| e.to_string())?;
+    // Shared with the file updater: bounded retries and a clear
+    // message when GitHub rate-limits the unauthenticated API.
+    let body = crate::update::get_text(url)?;
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }
 
@@ -286,6 +288,61 @@ fn pending_from_manifest(
     })
 }
 
+/// Pending update from a manifest downloaded straight from the
+/// latest release, without the REST API. The download URL is
+/// rebuilt from the manifest's own version/build and the expected
+/// package name for this platform, so a tampered manifest cannot
+/// point the download anywhere else; the zip is still verified
+/// against the manifest SHA-256 after downloading.
+fn pending_from_direct_manifest(
+    manifest: &serde_json::Value,
+    label: &str,
+) -> Result<PendingAppUpdate, String> {
+    let version = manifest
+        .get("version")
+        .and_then(|v| v.as_str())
+        .filter(|value| parse_version(value).is_some())
+        .ok_or_else(|| "Update manifest has no version.".to_string())?
+        .to_string();
+    let build_id = manifest
+        .get("build_id")
+        .and_then(|v| v.as_str())
+        .filter(|value| value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .ok_or_else(|| "Update manifest has no build id.".to_string())?
+        .to_string();
+    let entry = manifest
+        .get("assets")
+        .and_then(|v| v.get(label))
+        .ok_or_else(|| format!("Update manifest has no {label} package."))?;
+    let asset_name = expected_asset_name(label);
+    if entry.get("name").and_then(|v| v.as_str()) != Some(asset_name.as_str()) {
+        return Err("Update manifest names an unexpected package.".to_string());
+    }
+    let sha256 = entry
+        .get("sha256")
+        .and_then(|v| v.as_str())
+        .map(|v| v.to_ascii_lowercase())
+        .filter(|v| valid_sha256(v))
+        .ok_or_else(|| "Update package has no SHA-256 digest to verify.".to_string())?;
+    let executable_entry = entry
+        .get("executable")
+        .and_then(|v| v.as_str())
+        .unwrap_or_else(|| default_executable_entry(label))
+        .to_string();
+    validate_executable_entry(&executable_entry)?;
+    Ok(PendingAppUpdate {
+        download_url: format!(
+            "https://github.com/{REPO}/releases/download/v{version}+{build_id}/{asset_name}"
+        ),
+        size: entry.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
+        version,
+        build_id,
+        asset_name,
+        sha256,
+        executable_entry,
+    })
+}
+
 fn pending_from_release(
     release: &serde_json::Value,
     assets: &HashMap<String, ReleaseAsset>,
@@ -314,25 +371,75 @@ fn pending_from_release(
     })
 }
 
+/// Only the Veiga channel may offer a release executable. The
+/// Cowplantcartel channel (and any unknown channel) skips the
+/// executable check entirely: no release manifest and no
+/// `releases/latest` request is made.
+fn exe_update_channel_enabled(channel: &str) -> bool {
+    crate::update::channel_is_veiga(channel)
+}
+
+fn file_check_first() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.to_path_buf()))
+        .is_some_and(|dir| crate::update::pending_file_check(&dir).is_some())
+}
+
 /// Check the latest GitHub Release. A missing release, unsupported
 /// platform or network failure is reported as an error and the
-/// frontend simply opens as usual.
+/// frontend simply opens as usual. On the Cowplantcartel channel
+/// this returns "no executable update" before any release is read.
 pub fn check() -> Result<AppUpdateCheck, String> {
     let label = platform_label().ok_or_else(|| "Unsupported platform.".to_string())?;
-    let release = get_json(&format!(
-        "https://api.github.com/repos/{REPO}/releases/latest"
-    ))?;
-    if release.get("draft").and_then(|v| v.as_bool()) == Some(true)
-        || release.get("prerelease").and_then(|v| v.as_bool()) == Some(true)
-    {
-        return Err("Latest release is not a stable release.".to_string());
+    if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
+        if let Ok(mut slot) = PENDING.lock() {
+            *slot = None;
+        }
+        return Ok(AppUpdateCheck {
+            available: false,
+            current_version: CURRENT_VERSION.to_string(),
+            current_build_id: CURRENT_BUILD_ID.to_string(),
+            version: None,
+            build_id: None,
+            asset_name: None,
+            total_bytes: 0,
+            file_check_first: file_check_first(),
+        });
     }
-    let assets = release_assets(&release);
-    let pending = if let Some(manifest_asset) = assets.get(MANIFEST_NAME) {
-        let manifest = get_json(&manifest_asset.download_url)?;
-        pending_from_manifest(&manifest, &assets, label)?
-    } else {
-        pending_from_release(&release, &assets, label)?
+    // Normal path: the manifest straight from the latest release.
+    // It needs no REST API request, so the unauthenticated hourly
+    // quota (403 once spent) cannot break the check. The API path
+    // below remains as a fallback for releases without a usable
+    // manifest.
+    let pending = match crate::update::latest_release_manifest()
+        .and_then(|manifest| pending_from_direct_manifest(&manifest, label))
+    {
+        Ok(pending) => pending,
+        Err(direct_error) => {
+            let release = get_json(&format!(
+                "https://api.github.com/repos/{REPO}/releases/latest"
+            ))
+            .map_err(|api_error| {
+                if api_error.contains("rate-limited") {
+                    api_error
+                } else {
+                    direct_error
+                }
+            })?;
+            if release.get("draft").and_then(|v| v.as_bool()) == Some(true)
+                || release.get("prerelease").and_then(|v| v.as_bool()) == Some(true)
+            {
+                return Err("Latest release is not a stable release.".to_string());
+            }
+            let assets = release_assets(&release);
+            if let Some(manifest_asset) = assets.get(MANIFEST_NAME) {
+                let manifest = get_json(&manifest_asset.download_url)?;
+                pending_from_manifest(&manifest, &assets, label)?
+            } else {
+                pending_from_release(&release, &assets, label)?
+            }
+        }
     };
     let available = is_newer(&pending.version, &pending.build_id);
     let result = AppUpdateCheck {
@@ -343,10 +450,7 @@ pub fn check() -> Result<AppUpdateCheck, String> {
         build_id: Some(pending.build_id.clone()),
         asset_name: Some(pending.asset_name.clone()),
         total_bytes: pending.size,
-        file_check_first: std::env::current_exe()
-            .ok()
-            .and_then(|exe| exe.parent().map(|dir| dir.to_path_buf()))
-            .is_some_and(|dir| crate::update::pending_file_check(&dir).is_some()),
+        file_check_first: file_check_first(),
     };
     if let Ok(mut slot) = PENDING.lock() {
         *slot = available.then_some(pending);
@@ -560,6 +664,11 @@ pub fn cleanup_leftovers() {
 /// replacement helper. The caller exits the app right after this
 /// returns so the helper can replace the executable and relaunch it.
 pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), String> {
+    // Unreachable on the Cowplantcartel channel (its check never
+    // records a pending executable), but fail closed anyway.
+    if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
+        return Err("No executable update is pending. Check for updates first.".to_string());
+    }
     let pending = PENDING
         .lock()
         .map_err(|_| "Update state unavailable.".to_string())?
@@ -777,6 +886,51 @@ mod tests {
             }
         });
         assert!(pending_from_manifest(&manifest, &assets, "windows-x64").is_err());
+    }
+
+    #[test]
+    fn direct_manifest_builds_release_download_url() {
+        let build = "a".repeat(40);
+        let manifest = serde_json::json!({
+            "version": "2.0.0",
+            "build_id": build,
+            "assets": {
+                "windows-x64": {
+                    "name": "Cloud-UI-Recolour-Tool-tauri-windows-x64.zip",
+                    "sha256": "b".repeat(64),
+                    "size": 12345
+                }
+            }
+        });
+        let pending =
+            pending_from_direct_manifest(&manifest, "windows-x64").expect("direct manifest");
+        assert_eq!(pending.size, 12345);
+        assert_eq!(
+            pending.download_url,
+            format!(
+                "https://github.com/{REPO}/releases/download/v2.0.0+{build}/Cloud-UI-Recolour-Tool-tauri-windows-x64.zip"
+            )
+        );
+        // A manifest naming another package or a short build id is
+        // rejected instead of being trusted for the download URL.
+        let mut tampered = manifest.clone();
+        tampered["assets"]["windows-x64"]["name"] = serde_json::json!("something-else.zip");
+        assert!(pending_from_direct_manifest(&tampered, "windows-x64").is_err());
+        let mut short_build = manifest;
+        short_build["build_id"] = serde_json::json!("abc");
+        assert!(pending_from_direct_manifest(&short_build, "windows-x64").is_err());
+    }
+
+    #[test]
+    fn exe_update_skipped_on_cowplant_channel() {
+        // The releases are Veiga releases: only the Veiga channel
+        // may read or offer them. Cowplantcartel (and any unknown
+        // channel) returns "no executable update" before any
+        // release request.
+        assert!(exe_update_channel_enabled("veiga"));
+        assert!(!exe_update_channel_enabled("cowplant"));
+        assert!(!exe_update_channel_enabled(""));
+        assert!(!exe_update_channel_enabled("unknown"));
     }
 
     #[test]
