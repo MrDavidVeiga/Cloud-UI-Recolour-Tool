@@ -1,5 +1,6 @@
 mod app_update;
 mod colours;
+mod combined_update;
 mod dbpf;
 mod layout;
 mod presets;
@@ -520,10 +521,30 @@ fn acknowledge_update_check(shown: bool) {
     update::acknowledge_check(&base_path(), shown);
 }
 
-/// Download and install the files found by check_updates, reporting
-/// through update-progress / update-done / update-error events.
+/// Check GitHub Releases for a newer executable. Network failures
+/// are ignored by the frontend, exactly like the file check. On
+/// the Cowplantcartel channel this reports nothing available
+/// before any release is read.
 #[tauri::command]
-fn apply_updates(app: AppHandle) {
+async fn check_app_update() -> Result<app_update::AppUpdateCheck, String> {
+    tauri::async_runtime::spawn_blocking(app_update::check)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Apply the combined update the prompt offered: download and
+/// verify everything, install the Base UI files, then swap the
+/// executable and relaunch once. Reports through the existing
+/// update-progress / update-done / update-error events; when the
+/// helper was launched the app exits instead of emitting done, so
+/// the helper can replace this executable and relaunch it.
+#[tauri::command]
+fn apply_combined_update(
+    app: AppHandle,
+    include_executable: bool,
+    include_files: bool,
+    file_check_completed: bool,
+) {
     let base = base_path();
     std::thread::spawn(move || {
         let app_progress = app.clone();
@@ -536,8 +557,18 @@ fn apply_updates(app: AppHandle) {
                 },
             );
         };
-        match update::apply(&base, &mut progress) {
-            Ok(count) => {
+        let plan = combined_update::CombinedPlan {
+            include_executable,
+            include_files,
+            file_check_completed,
+        };
+        match combined_update::apply_combined(&base, plan, &mut progress) {
+            Ok(outcome) if outcome.restarting => {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                app.exit(0);
+            }
+            Ok(outcome) => {
+                let count = outcome.files_installed;
                 let message = if count == 1 {
                     "1 file was updated. The replaced file was backed up to the .cloud-ui/update/backups folder."
                         .to_string()
@@ -547,42 +578,6 @@ fn apply_updates(app: AppHandle) {
                     )
                 };
                 let _ = app.emit("update-done", MessagePayload { message });
-            }
-            Err(error) => {
-                let _ = app.emit("update-error", MessagePayload { message: error });
-            }
-        }
-    });
-}
-
-/// Check GitHub Releases for a newer executable. Network failures
-/// are ignored by the frontend, exactly like the file check.
-#[tauri::command]
-async fn check_app_update() -> Result<app_update::AppUpdateCheck, String> {
-    tauri::async_runtime::spawn_blocking(app_update::check)
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-/// Download and stage the pending executable update, then exit so
-/// the helper copy can replace this executable and relaunch it.
-#[tauri::command]
-fn apply_app_update(app: AppHandle) {
-    std::thread::spawn(move || {
-        let app_progress = app.clone();
-        let mut progress = |percent: u32, message: &str| {
-            let _ = app_progress.emit(
-                "update-progress",
-                ProgressPayload {
-                    percent,
-                    message: message.to_string(),
-                },
-            );
-        };
-        match app_update::download_and_stage(&mut progress) {
-            Ok(()) => {
-                std::thread::sleep(std::time::Duration::from_millis(400));
-                app.exit(0);
             }
             Err(error) => {
                 let _ = app.emit("update-error", MessagePayload { message: error });
@@ -625,9 +620,8 @@ pub fn run() {
             check_existing_ui,
             check_updates,
             acknowledge_update_check,
-            apply_updates,
             check_app_update,
-            apply_app_update
+            apply_combined_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Cloud UI Recolour Tool");
