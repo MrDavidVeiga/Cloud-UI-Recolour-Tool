@@ -2,7 +2,9 @@
 // language logos and compatibility patches) plus the Inkscape
 // export helpers from utils.py.
 
-use crate::colours::{apply_replacements_original_aware, Replacement};
+use crate::colours::{
+    apply_career_title_colour, apply_replacements_original_aware, career_title_colour, Replacement,
+};
 use crate::dbpf::{create_dbpf_package, read_resources, Resource};
 use crate::runtime_palette::runtime_palette_resources;
 use crate::seasons_runtime::seasons_runtime_resources;
@@ -255,12 +257,14 @@ fn recolour_files(
     replacements: &[Replacement],
     output_dir: &Path,
     cancel: &AtomicBool,
+    career_title: Option<&str>,
 ) -> Result<(), GenerateError> {
     let results = parallel_map(files, Some(cancel), |file| {
         recolour_file(
             file,
             replacements,
             &output_dir.join(file.file_name().unwrap()),
+            career_title,
         )
     });
     check_cancel(cancel)?;
@@ -270,7 +274,12 @@ fn recolour_files(
     Ok(())
 }
 
-fn recolour_file(input: &Path, replacements: &[Replacement], output: &Path) -> Result<(), String> {
+fn recolour_file(
+    input: &Path,
+    replacements: &[Replacement],
+    output: &Path,
+    career_title: Option<&str>,
+) -> Result<(), String> {
     let contents = fs::read_to_string(input)
         .map_err(|e| format!("Could not read {}: {e}", input.display()))?;
     let is_layout = input
@@ -279,6 +288,20 @@ fn recolour_file(input: &Path, replacements: &[Replacement], output: &Path) -> R
         .map(|e| e.eq_ignore_ascii_case("layout"))
         .unwrap_or(false);
     let recoloured = apply_replacements_original_aware(&contents, replacements, is_layout);
+    // Career title collision fallback (see colours.rs): only the
+    // HUDCareerPanel layout, only its two title elements.
+    let recoloured = match career_title {
+        Some(colour)
+            if input
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.contains("HUDCareerPanel%%"))
+                .unwrap_or(false) =>
+        {
+            apply_career_title_colour(&recoloured, colour)
+        }
+        _ => recoloured,
+    };
     fs::write(output, recoloured).map_err(|e| format!("Could not write {}: {e}", output.display()))
 }
 
@@ -1030,11 +1053,28 @@ fn run_recolour_inner(
         }
     }
 
+    // Career title colour with its collision fallback; applied
+    // only when it differs from Dark Accent, so legible palettes
+    // generate exactly as before.
+    let career_title = career_title_colour(&request.colours);
+    let career_title = (career_title != request.colours.get("Dark Accent").cloned().unwrap_or_default())
+        .then_some(career_title.as_str());
+    if let Some(colour) = career_title {
+        log(&format!(
+            "- Career title colour falls back to {colour} (Dark Accent collides with HUD Background 1)"
+        ));
+    }
     log("- Recolouring .layout files");
-    recolour_files(&layout_files, replacements_layout, &output_path, cancel)?;
+    recolour_files(
+        &layout_files,
+        replacements_layout,
+        &output_path,
+        cancel,
+        career_title,
+    )?;
 
     log("- Recolouring .svg files");
-    recolour_files(&svg_files, replacements_svg, &svg_path, cancel)?;
+    recolour_files(&svg_files, replacements_svg, &svg_path, cancel, None)?;
 
     progress(20, "Exporting .png files…");
     log("- Exporting .png files");
@@ -1223,6 +1263,7 @@ fn run_recolour_inner(
             replacements_svg,
             &language_english_svg,
             cancel,
+            None,
         )?;
         log("- Exporting to .png");
         let template_svgs = find_files(&language_english_svg, "svg");
@@ -1290,6 +1331,7 @@ fn run_recolour_inner(
             replacements_svg,
             &language_custom_svg,
             cancel,
+            None,
         )?;
         log("- Exporting custom language logos to .png");
         let custom_svgs = find_files(&language_custom_svg, "svg");
@@ -1462,6 +1504,7 @@ fn run_recolour_inner(
                 replacements_layout,
                 &folder_processing,
                 cancel,
+                career_title,
             )?;
 
             let patch_svgs: Vec<PathBuf> = fs::read_dir(patch)
@@ -1489,7 +1532,7 @@ fn run_recolour_inner(
 
         log("- Recolouring and exporting patch .svg files");
         let results = parallel_map(&patch_svg_jobs, Some(cancel), |(input, output)| {
-            recolour_file(input, replacements_svg, output)
+            recolour_file(input, replacements_svg, output, None)
         });
         check_cancel(cancel)?;
         for result in results.into_iter().flatten() {
@@ -1901,6 +1944,68 @@ mod tests {
             "{selections}"
         );
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn generation_career_title_fallback_colourful_not_dark() {
+        // The generated HUDCareerPanel layout: both career titles
+        // fall back to Main Font in Colourful (Dark Accent ==
+        // HUD Background 1) and stay Dark Accent green in Dark;
+        // other Dark Accent elements keep the generic mapping.
+        for (preset, title) in [("Colourful", "0xff545354"), ("Dark", "0xff618422")] {
+            let (base, mut request) = generation_fixture(&format!("career-{preset}"), false);
+            request.preset = preset.to_string();
+            request.delete_processing = false;
+            request.colours = crate::colours::default_colours()
+                .into_iter()
+                .map(|(key, presets)| (key.to_string(), presets[preset].to_string()))
+                .collect();
+            fs::write(
+                base.join("Base UI").join(
+                    "S3_025C95B6_00000000_47814B6514E44E5C_HUDCareerPanel%%+LAYO.layout",
+                ),
+                concat!(
+                    "<layout>",
+                    "<prop name=\"ControlID\" value=\"0x09190b14\" />",
+                    "<prop name=\"TextColor\" value=\"0xff618422\" />",
+                    "<prop name=\"GlowColor\" value=\"0xff618422\" />",
+                    "<prop name=\"ControlID\" value=\"0x06525f03\" />",
+                    "<prop name=\"TextColor\" value=\"0xff618422\" />",
+                    "</layout>"
+                ),
+            )
+            .unwrap();
+            let svg = crate::colours::replacements_svg(preset, &request.colours);
+            let layout = crate::colours::replacements_layout(preset, &request.colours);
+            let cancel = AtomicBool::new(false);
+            let mut progress = |_: u32, _: &str| {};
+            let mut log = |_: &str| {};
+            let outcome = run_recolour(
+                &base, &request, &svg, &layout, &cancel, &mut progress, &mut log,
+            )
+            .unwrap();
+            assert!(outcome.ui_folder.join("TestUI_CloudUI.package").is_file());
+            // The package stores the layout RefPack-compressed; the
+            // recoloured layout text it was built from is in
+            // Processing (delete_processing is off in this test).
+            let package = fs::read_to_string(
+                outcome
+                    .ui_folder
+                    .join("Processing/Output Files")
+                    .join("S3_025C95B6_00000000_47814B6514E44E5C_HUDCareerPanel%%+LAYO.layout"),
+            )
+            .unwrap();
+            let package = package.as_str();
+            assert_eq!(
+                package.matches(&format!("name=\"TextColor\" value=\"{title}\"")).count(),
+                2,
+                "{preset} titles in generated layout"
+            );
+            // The glow keeps the generic Dark Accent mapping.
+            let glow = if preset == "Colourful" { "0xffc398ff" } else { "0xff618422" };
+            assert!(package.contains(&format!("name=\"GlowColor\" value=\"{glow}\"")), "{preset} glow");
+            let _ = fs::remove_dir_all(&base);
+        }
     }
 
     #[test]

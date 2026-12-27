@@ -19,6 +19,8 @@ import {
   contrastRatio,
   contrastChecks,
   contrastWarnings,
+  careerTitleColour,
+  CAREER_TITLE_MIN_CONTRAST,
   PaletteHistory,
   NEEDS_BAR_BACKGROUND_DEFAULT,
   NEEDS_FILL,
@@ -374,4 +376,31 @@ test("contrast checker covers the needs fill on its background", () => {
     contrastChecks(legacy, "Light").find((c) => c.label.startsWith("Needs fill")).background,
     "#ffffff",
   );
+});
+
+test("career title falls back to Main Font only on a near-identical collision", () => {
+  // Colourful: Dark Accent == HUD Background 1 (#c398ff), 1.00:1.
+  assert.equal(careerTitleColour(modeDefaults("Colourful")), "#545354");
+  // Dark keeps the PrismUI green title; Light keeps its Dark Accent.
+  assert.equal(careerTitleColour(modeDefaults("Dark")), "#618422");
+  assert.equal(careerTitleColour(modeDefaults("Light")), "#c398ff");
+  // David's Rose custom is low-contrast (1.34:1) but legible: kept.
+  const rose = {
+    ...modeDefaults("Colourful"),
+    "Dark Accent": "#ec5d89",
+    "HUD Background 1": "#df90a9",
+    "Main Font": "#5a3542",
+  };
+  assert.ok(contrastRatio("#ec5d89", "#df90a9") > CAREER_TITLE_MIN_CONTRAST);
+  assert.equal(careerTitleColour(rose), "#ec5d89");
+  // A custom collision triggers the fallback too.
+  const custom = {
+    ...modeDefaults("Dark"),
+    "Dark Accent": "#123456",
+    "HUD Background 1": "#123456",
+  };
+  assert.equal(careerTitleColour(custom), "#ebebeb");
+  // If Main Font collides as well, black/white wins by contrast.
+  const allCollide = { ...custom, "Main Font": "#123456" };
+  assert.equal(careerTitleColour(allCollide), "#ffffff");
 });

@@ -14,6 +14,7 @@ import {
   invertHex,
   regenerateFromAccent,
   contrastWarnings,
+  careerTitleColour,
   isLightColour,
   NEEDS_BAR_BACKGROUND_DEFAULT,
   PaletteHistory,
@@ -350,6 +351,10 @@ function previewReplacements() {
     ["rgb(0,229,255)", hexToRgbString(c["Loading Bar"])],
     // Internal placeholder for the needs-bar background elements.
     ["#e500ff", c["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT],
+    // Internal placeholder for the shift-days weekday letters: they
+    // follow the career title colour, including its Main Font
+    // fallback when Dark Accent collides with HUD Background 1.
+    ["#ff00e5", careerTitleColour(c)],
     ["rgb(229,0,255)", hexToRgbString(c["Needs Bar Background"] || NEEDS_BAR_BACKGROUND_DEFAULT)],
     ["#141414", pie],
     ["rgb(20,20,20)", hexToRgbString(pie)],
@@ -1607,6 +1612,19 @@ function markPreviewLoadingBars(svg) {
   );
 }
 
+// The shift-days weekday letters in UI_Preview.svg carry the Dark
+// Accent source fill (#618422) on their group, like the career
+// title they mirror. Mark only that group with the internal
+// placeholder, in memory, so the letters follow the career title
+// colour (with its collision fallback) while every other #618422
+// element keeps following Dark Accent. The file is unchanged.
+function markPreviewShiftDays(svg) {
+  return svg.replace(
+    'font-size="12" font-weight="bold" fill="#618422"',
+    'font-size="12" font-weight="bold" fill="#ff00e5"'
+  );
+}
+
 let lastPreviewSignature = null;
 async function renderPreview() {
   if (!(await ensurePreviewLoaded())) return;
@@ -1615,7 +1633,7 @@ async function renderPreview() {
   if (signature === lastPreviewSignature) return;
   lastPreviewSignature = signature;
   $("preview").innerHTML = applyReplacements(
-    markPreviewLoadingBars(state.previewSvg),
+    markPreviewShiftDays(markPreviewLoadingBars(state.previewSvg)),
     previewReplacements()
   );
 }
