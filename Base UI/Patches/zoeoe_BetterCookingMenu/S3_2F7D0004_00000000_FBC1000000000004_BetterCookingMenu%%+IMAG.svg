@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="28" height="28" viewBox="0 0 28 28">
+  <!-- ATLAS_AlchemyDialog_00 (37,681) 25x22 dark+green check, palette-exact -->
+  <defs><filter id="filterIdentityRaster" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" /></filter></defs>
+  <image style="filter:url(#filterIdentityRaster)" width="28" height="28" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACJUlEQVR4nO3WP2gTURwH8O/v3R2NgqHFIS4ak9XBQnyHXaQgnZzq2A6Ors7F4XB1cNG5CIpg/EMdg9KhmGa4QAZRUGi0DqVioalYk5zv/RzSmEvvLrk0162/6d378/v8HvfuD3ASJzFi0HEldl5PTxL0LQBgiMfOfG0XAMzDE23bvqKUuk5EGQCn4iQnoi3DMMqVSuVtF2OlV5l4GgAIegqAEwCllDe11vcB5Jk59m6YGcy8IaVcvrHkPWSlV3GAdSrCxW5TdBuFQmGBmZeZOR9b6kfz5oS++6ehP/kxAjVAwukDHccRRHSPmdNHwQDASgFXF7yJ1Bk+14cJMevM1772gaVS6Twzp8bBZhY9pDO92+DDav65AgDa7XYKwFRSmNb0OwwDQk7puNjfFvSX99bS80fVADYWGI4RKs+svV/bxkbUOhE1cBRs/YmJxhapQWsDO7w0p5CTCjvfBNyXJrzmCNg2gYa8uwI7zMlOgWezGjOLHizf2R2GxYkAuLPZ60pn+D+aBBYKui9M7PkSdNEksFDQawLrT60AmgQWCkahSWCRYBQ6LgYcPBZCiLbW+iczXwhDc1Lh9CTwec3A/u7QnC0A+wPBbDa7Wa/XQ8v2mh1ohDBM0/wQNSgAoFgsKgAPiCiysjhBRC0AK+Vy+UfkHP+Fbdu3tdYOc++bNgL2nZlfVavVOwPnHe6QUl4DMAfgMjPH/af5yMzvXNd9M2qhxx7/AJ8ZGqyWBTjUAAAAAElFTkSuQmCC" />
+</svg>

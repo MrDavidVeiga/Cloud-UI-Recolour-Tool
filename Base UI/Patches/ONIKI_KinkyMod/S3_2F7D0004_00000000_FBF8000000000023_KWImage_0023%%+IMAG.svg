@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
+  <!-- source element crop: ATLAS_Enrollment_00 (994FF6D1A6378374) embedded raster image18 X at 449,550 14x13 placed 9,9 on 32x32; atlas raster, not addon PNG -->
+  <defs><filter id="filterIdentityRaster" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" /></filter></defs>
+  <image style="filter:url(#filterIdentityRaster)" width="32" height="32" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABWUlEQVR4nO2UsUrEQBCG/01hcxDimsIn8BXEQiufQbAVfAC10cJaEc5WPRTfQmxtxELwxMpnmBEWxMLMrWPhHoSYOxKJhbJfl9lh/m/Z3QCRSCTyVyiKYpGI1lXVTOsjojURWe40XFVniOiNiJSIBqqa1PWJSD/0vKtq2mR27aAqxpgCwH343GTm06qEiPSdc9sAYK19AvDWZHZjVLVHRDdhh0pEF2MJETkY1733Q1XNm86dep41EikzXwNYCqXzLMtenXNbAGCtHSZJsmqMefkVgSDRY+YrACvlurX2MYRzm3mtBYJEyszPAOZDyeV5vmCMobazGl3CKqPRaK8UDgAZMx9Oeh2dCojIsXNuF/g6cwB3YWmDmc9+ItEm/Nttn/Y6ug4/KoU/qOrceE1VUyK6LUmcdBoe/oQfdeGTJFR1tlMJ7/0OEV3WhVckBt77/U7DI5FI5F/zCcKbHsBsfl8qAAAAAElFTkSuQmCC" />
+</svg>
