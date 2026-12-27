@@ -5492,12 +5492,12 @@
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
                               <value>0xff545354</value>
                               <value>0x00000000</value>
-                              <value>0xff517bb8</value>
+                              <value>0xff7fad2d</value>
+                              <value>0xff9acd3f</value>
+                              <value>0xff9acd3f</value>
                               <value>0xffffffff</value>
-                              <value>0xffffffff</value>
-                              <value>0xffffffff</value>
-                              <value>0x00000000</value>
-                              <value>0xffffffff</value>
+                              <value>0xff7fad2d</value>
+                              <value>0xff9acd3f</value>
                             </prop>
                           </object>
                           <value type="object" />
@@ -5673,7 +5673,7 @@
                         <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                         <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                         <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3accedff" />
+                        <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a7fad2d" />
                       </object>
                     </prop>
                     <prop name="ButtonFlags" propid="0xeec1d002" type="uint32" value="0x00000000" />
@@ -5726,12 +5726,12 @@
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
                               <value>0xff545354</value>
                               <value>0x00000000</value>
-                              <value>0xff517bb8</value>
+                              <value>0xff7fad2d</value>
+                              <value>0xff9acd3f</value>
+                              <value>0xff9acd3f</value>
                               <value>0xffffffff</value>
-                              <value>0xffffffff</value>
-                              <value>0xffffffff</value>
-                              <value>0x00000000</value>
-                              <value>0xffffffff</value>
+                              <value>0xff7fad2d</value>
+                              <value>0xff9acd3f</value>
                             </prop>
                           </object>
                           <value type="object" />
