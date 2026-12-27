@@ -1572,11 +1572,11 @@
                       <value>0xff545354</value>
                       <value>0xff3c4355</value>
                       <value>0xffffaacc</value>
-                      <value>0xffffd5e5</value>
-                      <value>0xffffd5e5</value>
+                      <value>0xff141414</value>
+                      <value>0xff141414</value>
                       <value>0xff3c4355</value>
                       <value>0xffffaacc</value>
-                      <value>0xffffd5e5</value>
+                      <value>0xff141414</value>
                     </prop>
                   </object>
                   <value type="object" />
@@ -4781,11 +4781,11 @@
                       <value>0xff545354</value>
                       <value>0xff3c4355</value>
                       <value>0xffffaacc</value>
-                      <value>0xffffd5e5</value>
-                      <value>0xffffd5e5</value>
+                      <value>0xff141414</value>
+                      <value>0xff141414</value>
                       <value>0xff3c4355</value>
                       <value>0xffffaacc</value>
-                      <value>0xffffd5e5</value>
+                      <value>0xff141414</value>
                     </prop>
                   </object>
                   <value type="object" />
@@ -5490,12 +5490,12 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000000" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="1" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xff545354</value>
-                              <value>0x00000000</value>
+                              <value>0xffebebeb</value>
+                              <value>0xff444444</value>
                               <value>0xff7fad2d</value>
                               <value>0xff9acd3f</value>
                               <value>0xff9acd3f</value>
-                              <value>0xffffffff</value>
+                              <value>0xff444444</value>
                               <value>0xff7fad2d</value>
                               <value>0xff9acd3f</value>
                             </prop>
@@ -5724,12 +5724,12 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.85" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xff545354</value>
-                              <value>0x00000000</value>
+                              <value>0xffebebeb</value>
+                              <value>0xff444444</value>
                               <value>0xff7fad2d</value>
                               <value>0xff9acd3f</value>
                               <value>0xff9acd3f</value>
-                              <value>0xffffffff</value>
+                              <value>0xff444444</value>
                               <value>0xff7fad2d</value>
                               <value>0xff9acd3f</value>
                             </prop>
