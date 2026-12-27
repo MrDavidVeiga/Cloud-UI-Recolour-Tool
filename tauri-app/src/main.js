@@ -23,6 +23,7 @@ import {
   PendingUpdateWarning,
   SerialTaskQueue,
   isNoPendingUpdateError,
+  decideCombinedCheck,
 } from "./update-gate.js";
 
 // The startup update check is asynchronous and can finish after
@@ -1984,22 +1985,28 @@ async function wireGenerateEvents() {
 }
 
 // ---------- Updates from GitHub ----------
-// On startup a newer executable is checked first in GitHub Releases.
-// If it is declined (or none exists), the Base UI files are compared
-// with the GitHub repository as before. Without internet both checks
-// fail silently and the tool opens as usual.
+// One combined check: a newer executable in GitHub Releases and
+// the Base UI files compared with the GitHub repository, both
+// before any prompt. One prompt offers everything found, one
+// download verifies it all, the files install first and the tool
+// restarts once with the new executable. Declining declines the
+// whole set; there is no follow-up file prompt. On the
+// Cowplantcartel channel the executable check always reports
+// nothing available, so the prompt is the files-only one. Without
+// internet the checks fail silently and the tool opens as usual.
 
 let updating = false;
-let updateMode = "files";
+let updateMode = "combined";
+// What the shown prompt offered; apply installs exactly this set.
+let combinedUpdatePlan = null;
 let updateListenersReady = false;
 let updateCheckStarted = false;
 // Manual ("Check for updates" button) checks are user-initiated:
 // they bypass the startup interaction gate and always report their
 // outcome in the footer status line instead of failing silently.
 let manualUpdateChecking = false;
-let updatePromptManual = false;
-// Startup, manual and follow-up checks share one backend pending
-// slot, so they must never overlap: a deferred startup check
+// Startup and manual checks share the backend pending slots, so
+// they must never overlap: a deferred startup check
 // acknowledging after a manual prompt was shown used to clear the
 // manual check's pending update, and Update now then failed with
 // "No update is pending".
@@ -2014,12 +2021,6 @@ function setUpdateCheckStatus(text, isError = false) {
   status.classList.toggle("is-error", isError);
 }
 
-function formatBytes(bytes) {
-  if (!bytes) return "";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function setUpdateProgress(percent, message) {
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
   $("update-progress-bar").style.width = `${value}%`;
@@ -2031,28 +2032,11 @@ function closeUpdatePopup() {
   if (updating) return;
   if (!$("update-now").hidden) pendingUpdate.set("declined");
   $("update-backdrop").hidden = true;
-  const wasManual = updatePromptManual;
-  updatePromptManual = false;
-  // Declining or closing the executable prompt still allows the
-  // Base UI file check to run.
-  if (updateMode === "app") {
-    updateMode = "files";
-    if (wasManual) {
-      // User-initiated: the follow-up file check also bypasses the
-      // startup gate and reports in the footer status line.
-      void manualFileCheckAfterAppPrompt();
-    } else {
-      updateGate.beginFollowUpCheck();
-      updateFlowQueue
-        .run(() => checkForFileUpdates())
-        .then((shown) => {
-          if (!shown) updateGate.finishCheck();
-        })
-        .catch(() => updateGate.finishCheck());
-    }
-  } else {
-    updateGate.finishCheck();
-  }
+  combinedUpdatePlan = null;
+  // Later/Esc/clicking outside declines the whole set. No file
+  // prompt follows; the combined check offers everything again on
+  // the next start, and generating warns in the meantime.
+  updateGate.finishCheck();
 }
 
 function finishUpdatePopup(title, message, percent) {
@@ -2086,7 +2070,7 @@ function recoverNoPendingUpdate(message) {
   $("update-now").disabled = false;
   $("update-later").disabled = false;
   $("update-backdrop").hidden = true;
-  updatePromptManual = false;
+  combinedUpdatePlan = null;
   setUpdateCheckStatus("Checking for updates...");
   void manualCheckForUpdates();
   return true;
@@ -2109,7 +2093,12 @@ $("update-now").addEventListener("click", () => {
   $("update-later").disabled = true;
   $("update-progress-wrap").hidden = false;
   setUpdateProgress(0, "Starting...");
-  invoke(updateMode === "app" ? "apply_app_update" : "apply_updates").catch((e) => {
+  const plan = combinedUpdatePlan;
+  invoke("apply_combined_update", {
+    includeExecutable: Boolean(plan?.includeExecutable),
+    includeFiles: Boolean(plan?.includeFiles),
+    fileCheckCompleted: Boolean(plan?.fileCheckCompleted),
+  }).catch((e) => {
     if (!recoverNoPendingUpdate(e)) {
       finishUpdatePopup("Update failed", String(e), 0);
     }
@@ -2133,13 +2122,9 @@ async function wireUpdateEvents() {
   });
   await listen("update-error", (event) => {
     if (recoverNoPendingUpdate(event.payload.message)) return;
-    const detail =
-      updateMode === "app"
-        ? "The current executable was not replaced. You can keep using the tool and try again next time it opens."
-        : "You can keep using the tool.";
     finishUpdatePopup(
       "Update failed",
-      `${event.payload.message}\n\n${detail}`,
+      event.payload.message,
       $("update-progress-track").getAttribute("aria-valuenow")
     );
   });
@@ -2170,78 +2155,77 @@ async function acknowledgeFileCheck(shown) {
   } catch (e) { /* Older backend: nothing to acknowledge. */ }
 }
 
-async function checkForFileUpdates({ manual = false } = {}) {
-  let result;
+function showCombinedUpdatePopup(prompt) {
+  pendingUpdate.set("available");
+  updateMode = "combined";
+  combinedUpdatePlan = prompt;
+  showUpdatePopup(prompt.title, prompt.body);
+}
+
+// The single combined check: executable and Base UI files are
+// both checked before any prompt, then decideCombinedCheck picks
+// the one prompt (both, executable only or files only), a deferral
+// while the user is already editing, up-to-date, or an error.
+// Manual checks bypass the interaction gate and throw on error so
+// the footer status line can report it; startup checks fail
+// silently. Returns true when a prompt was shown.
+async function runCombinedUpdateCheck({ manual = false } = {}) {
+  await wireUpdateEvents();
+  let appResult = null;
+  let appError = null;
   try {
-    result = await invoke("check_updates");
+    appResult = await invoke("check_app_update");
   } catch (e) {
-    // Startup: no internet or GitHub unreachable, open silently.
-    // Manual: surface the error to the caller for the status line.
-    if (manual) throw e;
-    return false;
+    appError = e;
   }
-  if (!result || !result.count) {
-    await acknowledgeFileCheck(true);
-    if (pendingUpdate.state === "checking") pendingUpdate.clear();
-    return false;
+  let fileResult = null;
+  let fileError = null;
+  try {
+    fileResult = await invoke("check_updates");
+  } catch (e) {
+    fileError = e;
   }
-  if (!manual && !updateGate.canShowPrompt()) {
+  const decision = decideCombinedCheck({
+    appResult,
+    appError,
+    fileResult,
+    fileError,
+    manual,
+    canShowPrompt: updateGate.canShowPrompt(),
+  });
+  if (decision.kind === "prompt") {
+    showCombinedUpdatePopup(decision.prompt);
+    if (decision.acknowledgeShown !== null) {
+      await acknowledgeFileCheck(decision.acknowledgeShown);
+    }
+    return true;
+  }
+  if (decision.acknowledgeShown !== null) {
+    await acknowledgeFileCheck(decision.acknowledgeShown);
+  }
+  if (decision.kind === "deferred") {
+    // Already editing: the whole prompt is deferred and the offer
+    // is not consumed, so the next start offers the same set.
     pendingUpdate.set("deferred");
-    await acknowledgeFileCheck(false);
     updateGate.finishCheck();
     return false;
   }
-  updateMode = "files";
-  updatePromptManual = manual;
-  pendingUpdate.set("available");
-  const size = formatBytes(result.total_bytes);
-  showUpdatePopup(
-    "Update available",
-    result.count === 1
-      ? `1 Base UI file has been updated on GitHub${size ? ` (${size})` : ""}. Download and replace it now? The replaced file will be backed up to the .cloud-ui/update/backups folder.`
-      : `${result.count} Base UI files have been updated on GitHub${size ? ` (${size})` : ""}. Download and replace them now? Replaced files will be backed up to the .cloud-ui/update/backups folder.`
-  );
-  await acknowledgeFileCheck(true);
-  return true;
-}
-
-function showAppUpdatePopup(appResult, manual = false) {
-  pendingUpdate.set("available");
-  updateMode = "app";
-  updatePromptManual = manual;
-  const size = formatBytes(appResult.total_bytes);
-  const build = appResult.build_id ? ` (build ${String(appResult.build_id).slice(0, 7)})` : "";
-  showUpdatePopup(
-    "Tool update available",
-    `A newer Cloud UI Recolour Tool executable is available on GitHub: version ${appResult.version}${build}${size ? ` (${size})` : ""}. Download it now? The download is verified, the current executable is backed up to the .cloud-ui/update/backups folder, and the tool restarts with the new executable. Base UI files are checked separately after the restart.`
-  );
-}
-
-function manualFileCheckAfterAppPrompt() {
-  return updateFlowQueue.run(manualFileCheckAfterAppPromptNow);
-}
-
-async function manualFileCheckAfterAppPromptNow() {
-  if (manualUpdateChecking || updating) return;
-  manualUpdateChecking = true;
-  $("check-updates-btn").disabled = true;
-  setUpdateCheckStatus("Checking for updates...");
-  try {
-    const shown = await checkForFileUpdates({ manual: true });
-    setUpdateCheckStatus(shown ? "Update available." : "You're up to date.");
-  } catch (e) {
-    setUpdateCheckStatus(`Could not check for updates: ${e}`, true);
-  } finally {
-    manualUpdateChecking = false;
-    $("check-updates-btn").disabled = updating;
+  if (decision.kind === "up-to-date") {
+    pendingUpdate.clear();
     updateGate.finishCheck();
+    return false;
   }
+  // Error with nothing to offer.
+  updateGate.finishCheck();
+  if (manual) throw decision.error;
+  if (pendingUpdate.state === "checking") pendingUpdate.clear();
+  return false;
 }
 
-// The footer "Check for updates" button: executable check first,
-// then the Base UI file check, prompting immediately when either
-// finds something. Concurrent checks and checks while an update is
-// being applied (or its popup is open) are ignored.
+// The footer "Check for updates" button: the combined check,
+// prompting immediately when it finds something. Concurrent checks
+// and checks while an update is being applied (or its popup is
+// open) are ignored.
 function manualCheckForUpdates() {
   if (manualUpdateChecking || updating) return Promise.resolve();
   if (!$("update-backdrop").hidden) return Promise.resolve();
@@ -2256,36 +2240,8 @@ function manualCheckForUpdates() {
 
 async function manualCheckForUpdatesNow() {
   try {
-    await wireUpdateEvents();
-    let appResult = null;
-    let appError = null;
-    try {
-      appResult = await invoke("check_app_update");
-    } catch (e) {
-      appError = e;
-    }
-    let fileChecked = false;
-    // After an executable update the Base UI file check goes first,
-    // mirroring the startup order.
-    if (appResult && appResult.file_check_first) {
-      fileChecked = true;
-      if (await checkForFileUpdates({ manual: true })) {
-        setUpdateCheckStatus("Update available.");
-        return;
-      }
-    }
-    if (appResult && appResult.available) {
-      showAppUpdatePopup(appResult, true);
-      setUpdateCheckStatus("Update available.");
-      return;
-    }
-    if (!fileChecked && (await checkForFileUpdates({ manual: true }))) {
-      setUpdateCheckStatus("Update available.");
-      return;
-    }
-    if (appError) throw appError;
-    pendingUpdate.clear();
-    setUpdateCheckStatus("You're up to date.");
+    const shown = await runCombinedUpdateCheck({ manual: true });
+    setUpdateCheckStatus(shown ? "Update available." : "You're up to date.");
   } catch (e) {
     setUpdateCheckStatus(`Could not check for updates: ${e}`, true);
   } finally {
@@ -2305,31 +2261,10 @@ function checkForUpdates() {
 }
 
 async function checkForUpdatesNow() {
-  await wireUpdateEvents();
-
-  let appResult = null;
   try {
-    appResult = await invoke("check_app_update");
+    await runCombinedUpdateCheck();
   } catch (e) {
-    appResult = null; // No release yet or GitHub unreachable.
-  }
-  // After an executable update the Base UI file check goes first,
-  // so a newer executable cannot defer it again.
-  if (appResult && appResult.file_check_first) {
-    if (await checkForFileUpdates()) return;
-  }
-  if (appResult && appResult.available) {
-    if (!updateGate.canShowPrompt()) {
-      // Already editing: defer to the next start.
-      pendingUpdate.set("deferred");
-      updateGate.finishCheck();
-      return;
-    }
-    showAppUpdatePopup(appResult);
-    return;
-  }
-
-  if (!(await checkForFileUpdates())) {
+    // Startup checks never block opening the tool.
     if (pendingUpdate.state === "checking") pendingUpdate.clear();
     updateGate.finishCheck();
   }

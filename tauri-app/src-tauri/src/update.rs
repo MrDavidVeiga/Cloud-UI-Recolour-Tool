@@ -24,8 +24,11 @@
 //! Accepted updates are downloaded to a temporary folder first and
 //! verified against the expected blob SHA; only then are they moved
 //! into place, with the replaced files copied to the
-//! `.cloud-ui/update/backups/files` folder. Any network failure is silent: the tool simply opens as
-//! usual.
+//! `.cloud-ui/update/backups/files` folder. Download/verification
+//! (staging) and installation are separate steps so the combined
+//! updater (combined_update.rs) can verify the executable and
+//! every file before installing anything, then restart once. Any
+//! network failure is silent: the tool simply opens as usual.
 
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
@@ -1383,21 +1386,40 @@ fn install_downloaded_files(
     Ok(installed)
 }
 
-/// Download every pending file to a temporary folder, verify each
-/// blob SHA, back up the files being replaced and move the new ones
-/// into place. Nothing is replaced unless every download succeeds;
-/// if installing fails part-way, the error reports how many files
-/// were already installed.
-pub fn apply(base: &Path, progress: &mut dyn FnMut(u32, &str)) -> Result<usize, String> {
+/// Pending files downloaded and verified in the staging folder,
+/// waiting to be installed. Nothing has been replaced yet.
+pub struct StagedFiles {
+    pending: PendingUpdate,
+    temp_root: PathBuf,
+}
+
+/// File count and total download size of the pending file update,
+/// if the last check ran. The combined updater peeks before
+/// downloading anything, so a lost pending update installs
+/// nothing and progress can be weighted by bytes.
+pub fn pending_summary() -> Option<(usize, u64)> {
+    let pending = PENDING.lock().ok()?;
+    pending.as_ref().map(|pending| {
+        (
+            pending.files.len(),
+            pending.files.iter().map(|file| file.size).sum(),
+        )
+    })
+}
+
+/// Download every pending file to the staging folder and verify
+/// each blob SHA. Nothing is replaced here; on any failure the
+/// staging folder is removed and the installed files and baseline
+/// are untouched. Progress reports file bytes downloaded so far.
+pub fn stage_pending_files(
+    base: &Path,
+    progress: &mut dyn FnMut(u64, &str),
+) -> Result<StagedFiles, String> {
     let pending = PENDING
         .lock()
         .map_err(|_| "Update state unavailable.".to_string())?
         .take()
         .ok_or_else(|| "No update is pending. Check for updates first.".to_string())?;
-    let files = pending.files.clone();
-    if files.is_empty() {
-        return Ok(0);
-    }
 
     let temp_root = crate::layout::update_temp_dir(base);
     let _ = fs::remove_dir_all(&temp_root);
@@ -1406,11 +1428,11 @@ pub fn apply(base: &Path, progress: &mut dyn FnMut(u32, &str)) -> Result<usize, 
     // repository path, exactly where install_downloaded_files
     // looks for it; the Docs/ mapping applies only to the final
     // destination.
-    let total = files.len();
-    for (index, file) in files.iter().enumerate() {
-        let percent = ((index as u32) * 90) / (total as u32);
+    let total = pending.files.len();
+    let mut downloaded: u64 = 0;
+    for (index, file) in pending.files.iter().enumerate() {
         progress(
-            percent,
+            downloaded,
             &format!("Downloading file {} of {}...", index + 1, total),
         );
         let url = raw_file_url(download_reference(&pending.commit, BRANCH), &file.path);
@@ -1436,14 +1458,31 @@ pub fn apply(base: &Path, progress: &mut dyn FnMut(u32, &str)) -> Result<usize, 
             let _ = fs::remove_dir_all(&temp_root);
             e.to_string()
         })?;
+        downloaded += file.size;
+        progress(
+            downloaded,
+            &format!("Downloading file {} of {}...", index + 1, total),
+        );
     }
 
-    // Back up replaced files, then move the new ones into place.
-    progress(95, "Installing updated files...");
+    Ok(StagedFiles { pending, temp_root })
+}
+
+/// Install staged, verified files: back up the files being
+/// replaced, move the new ones into place and only then advance
+/// the baseline. If installing fails part-way, the error reports
+/// how many files were already installed and the baseline stays
+/// where it was, so the remaining files are offered again.
+pub fn install_staged_files(base: &Path, staged: StagedFiles) -> Result<usize, String> {
+    let StagedFiles { pending, temp_root } = staged;
+    if pending.files.is_empty() {
+        let _ = fs::remove_dir_all(&temp_root);
+        return Ok(0);
+    }
     let installed = match install_downloaded_files(
         base,
         &temp_root,
-        &files,
+        &pending.files,
         &pending.baseline_before_apply,
         &pending.baseline_after_apply,
     ) {
@@ -1459,9 +1498,9 @@ pub fn apply(base: &Path, progress: &mut dyn FnMut(u32, &str)) -> Result<usize, 
         &pending.baseline_after_apply,
         pending.recovery_decided,
     );
-    progress(100, "Update complete.");
     Ok(installed)
 }
+
 
 #[cfg(test)]
 mod tests {

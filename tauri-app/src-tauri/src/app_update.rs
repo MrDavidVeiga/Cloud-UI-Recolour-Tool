@@ -13,8 +13,10 @@
 //! executable, and hands the replacement to a short-lived copy of the
 //! current executable. That helper waits for this process to exit,
 //! backs up the old executable, moves the new one into place and
-//! relaunches it. Base UI files are not touched here; the existing
-//! file updater handles them after the restart.
+//! relaunches it. Staging and launching the helper are separate
+//! steps so the combined updater (combined_update.rs) can download
+//! and verify everything, install the Base UI files, and only then
+//! swap the executable and restart once.
 //!
 //! A release should contain the three platform zips produced by the
 //! Build Tauri workflow plus `update-manifest.json`:
@@ -80,9 +82,12 @@ pub struct AppUpdateCheck {
     pub build_id: Option<String>,
     pub asset_name: Option<String>,
     pub total_bytes: u64,
-    /// A previous executable update left a pending file check:
-    /// Base UI files must be checked before offering another
-    /// executable, so rolling releases cannot starve the file check.
+    /// A legacy pending-file-check marker is present (written by
+    /// an older version's executable-only update, or when the file
+    /// check could not complete before a restart). The combined
+    /// check always checks files before prompting, so this is
+    /// informational; the marker still steers baseline recovery
+    /// in update.rs.
     pub file_check_first: bool,
 }
 
@@ -164,7 +169,11 @@ fn release_assets(release: &serde_json::Value) -> HashMap<String, ReleaseAsset> 
 }
 
 fn parse_version(value: &str) -> Option<Vec<u64>> {
-    let core = value.trim().trim_start_matches('v').split(['-', '+']).next()?;
+    let core = value
+        .trim()
+        .trim_start_matches('v')
+        .split(['-', '+'])
+        .next()?;
     let parts: Vec<u64> = core
         .split('.')
         .map(|part| part.parse::<u64>().ok())
@@ -386,36 +395,19 @@ fn file_check_first() -> bool {
         .is_some_and(|dir| crate::update::pending_file_check(&dir).is_some())
 }
 
-/// Check the latest GitHub Release. A missing release, unsupported
-/// platform or network failure is reported as an error and the
-/// frontend simply opens as usual. On the Cowplantcartel channel
-/// this returns "no executable update" before any release is read.
-pub fn check() -> Result<AppUpdateCheck, String> {
-    let label = platform_label().ok_or_else(|| "Unsupported platform.".to_string())?;
-    if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
-        if let Ok(mut slot) = PENDING.lock() {
-            *slot = None;
-        }
-        return Ok(AppUpdateCheck {
-            available: false,
-            current_version: CURRENT_VERSION.to_string(),
-            current_build_id: CURRENT_BUILD_ID.to_string(),
-            version: None,
-            build_id: None,
-            asset_name: None,
-            total_bytes: 0,
-            file_check_first: file_check_first(),
-        });
-    }
+/// Fetch the pending executable from the latest GitHub Release,
+/// without deciding whether it may be offered. Only called on the
+/// Veiga channel.
+fn fetch_pending(label: &str) -> Result<PendingAppUpdate, String> {
     // Normal path: the manifest straight from the latest release.
     // It needs no REST API request, so the unauthenticated hourly
     // quota (403 once spent) cannot break the check. The API path
     // below remains as a fallback for releases without a usable
     // manifest.
-    let pending = match crate::update::latest_release_manifest()
+    match crate::update::latest_release_manifest()
         .and_then(|manifest| pending_from_direct_manifest(&manifest, label))
     {
-        Ok(pending) => pending,
+        Ok(pending) => Ok(pending),
         Err(direct_error) => {
             let release = get_json(&format!(
                 "https://api.github.com/repos/{REPO}/releases/latest"
@@ -435,12 +427,39 @@ pub fn check() -> Result<AppUpdateCheck, String> {
             let assets = release_assets(&release);
             if let Some(manifest_asset) = assets.get(MANIFEST_NAME) {
                 let manifest = get_json(&manifest_asset.download_url)?;
-                pending_from_manifest(&manifest, &assets, label)?
+                pending_from_manifest(&manifest, &assets, label)
             } else {
-                pending_from_release(&release, &assets, label)?
+                pending_from_release(&release, &assets, label)
             }
         }
-    };
+    }
+}
+
+/// Check the latest GitHub Release. A missing release, unsupported
+/// platform or network failure is reported as an error and the
+/// frontend simply opens as usual. On the Cowplantcartel channel
+/// this returns "no executable update" before any release or
+/// manifest is read: `fetch` is never called there.
+fn check_with_channel(
+    channel: &str,
+    fetch: impl FnOnce() -> Result<PendingAppUpdate, String>,
+) -> Result<AppUpdateCheck, String> {
+    if !exe_update_channel_enabled(channel) {
+        if let Ok(mut slot) = PENDING.lock() {
+            *slot = None;
+        }
+        return Ok(AppUpdateCheck {
+            available: false,
+            current_version: CURRENT_VERSION.to_string(),
+            current_build_id: CURRENT_BUILD_ID.to_string(),
+            version: None,
+            build_id: None,
+            asset_name: None,
+            total_bytes: 0,
+            file_check_first: file_check_first(),
+        });
+    }
+    let pending = fetch()?;
     let available = is_newer(&pending.version, &pending.build_id);
     let result = AppUpdateCheck {
         available,
@@ -458,10 +477,28 @@ pub fn check() -> Result<AppUpdateCheck, String> {
     Ok(result)
 }
 
+pub fn check() -> Result<AppUpdateCheck, String> {
+    let label = platform_label().ok_or_else(|| "Unsupported platform.".to_string())?;
+    check_with_channel(crate::update::RELEASE_CHANNEL, || fetch_pending(label))
+}
+
+/// Download size of the pending executable update, if the last
+/// check found one. The combined updater peeks before downloading
+/// anything, so a lost pending update installs nothing. Fails
+/// closed on channels that may not offer an executable.
+pub fn pending_summary() -> Option<u64> {
+    if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
+        return None;
+    }
+    PENDING.lock().ok()?.as_ref().map(|pending| pending.size)
+}
+
 fn validate_executable_entry(entry: &str) -> Result<(), String> {
     let normalized = entry.replace('\\', "/");
     if normalized.starts_with('/')
-        || normalized.split('/').any(|part| part == ".." || part.is_empty())
+        || normalized
+            .split('/')
+            .any(|part| part == ".." || part.is_empty())
         || !normalized
             .rsplit('/')
             .next()
@@ -472,14 +509,16 @@ fn validate_executable_entry(entry: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Download the update zip, reporting bytes downloaded so far;
+/// the caller weights them into the single combined progress bar.
 fn download_package(
     pending: &PendingAppUpdate,
-    progress: &mut dyn FnMut(u32, &str),
+    progress: &mut dyn FnMut(u64, &str),
 ) -> Result<Vec<u8>, String> {
     if pending.size > MAX_PACKAGE_BYTES {
         return Err("Update package is unexpectedly large.".to_string());
     }
-    progress(2, "Downloading the new executable...");
+    progress(0, "Downloading the new executable...");
     let response = agent()
         .get(&pending.download_url)
         .call()
@@ -498,12 +537,9 @@ fn download_package(
             return Err("Update package is unexpectedly large.".to_string());
         }
         bytes.extend_from_slice(&buffer[..read]);
-        if pending.size > 0 {
-            let percent = 2 + ((bytes.len() as u64 * 68) / pending.size).min(68) as u32;
-            progress(percent, "Downloading the new executable...");
-        }
+        progress(bytes.len() as u64, "Downloading the new executable...");
     }
-    progress(72, "Verifying the download...");
+    progress(bytes.len() as u64, "Verifying the download...");
     let digest = Sha256::digest(&bytes)
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -590,15 +626,16 @@ fn extract_zip_entry(zip: &[u8], wanted: &str) -> Result<Vec<u8>, String> {
             let bytes = match method {
                 0 => compressed.to_vec(),
                 8 => {
-                    let mut decoder =
-                        flate2::read::DeflateDecoder::new(Cursor::new(compressed));
+                    let mut decoder = flate2::read::DeflateDecoder::new(Cursor::new(compressed));
                     let mut output = Vec::with_capacity(uncompressed_size as usize);
                     decoder
                         .read_to_end(&mut output)
                         .map_err(|e| format!("Could not unpack the updated executable: {e}"))?;
                     output
                 }
-                _ => return Err("Update package uses an unsupported compression method.".to_string()),
+                _ => {
+                    return Err("Update package uses an unsupported compression method.".to_string())
+                }
             };
             if bytes.len() as u64 != uncompressed_size {
                 return Err("Updated executable has an unexpected size.".to_string());
@@ -660,20 +697,43 @@ pub fn cleanup_leftovers() {
     }
 }
 
-/// Download, verify and stage the pending executable, then spawn the
-/// replacement helper. The caller exits the app right after this
-/// returns so the helper can replace the executable and relaunch it.
-pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), String> {
+/// A downloaded, verified executable staged beside the current
+/// one, with its replacement helper prepared. Nothing has been
+/// installed yet: discarding removes both files and leaves the
+/// current executable untouched.
+pub struct StagedExecutable {
+    staged: PathBuf,
+    target: PathBuf,
+    backup: PathBuf,
+    helper: PathBuf,
+    folder: PathBuf,
+    build_id: String,
+}
+
+impl StagedExecutable {
+    pub fn discard(self) {
+        let _ = fs::remove_file(&self.staged);
+        let _ = fs::remove_file(&self.helper);
+    }
+}
+
+/// Download, verify and stage the pending executable, preparing
+/// the replacement helper copy as well, so every failure that can
+/// happen before the swap happens before the combined updater
+/// installs any files. Progress reports zip bytes downloaded.
+/// The swap itself is launch_helper, called only after the files
+/// are in place.
+pub fn stage_executable(progress: &mut dyn FnMut(u64, &str)) -> Result<StagedExecutable, String> {
     // Unreachable on the Cowplantcartel channel (its check never
     // records a pending executable), but fail closed anyway.
     if !exe_update_channel_enabled(crate::update::RELEASE_CHANNEL) {
-        return Err("No executable update is pending. Check for updates first.".to_string());
+        return Err("No update is pending. Check for updates first.".to_string());
     }
     let pending = PENDING
         .lock()
         .map_err(|_| "Update state unavailable.".to_string())?
         .take()
-        .ok_or_else(|| "No executable update is pending. Check for updates first.".to_string())?;
+        .ok_or_else(|| "No update is pending. Check for updates first.".to_string())?;
     let target = std::env::current_exe().map_err(|e| e.to_string())?;
     let folder = target
         .parent()
@@ -681,19 +741,23 @@ pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), Str
         .to_path_buf();
 
     let package = download_package(&pending, progress)?;
-    progress(80, "Unpacking the new executable...");
+    progress(pending.size, "Unpacking the new executable...");
     let executable = extract_zip_entry(&package, &pending.executable_entry)?;
 
     let staged = staged_path(&target);
     let _ = fs::remove_file(&staged);
-    {
+    let write_staged = (|| -> Result<(), String> {
         let mut file = fs::File::create(&staged).map_err(|e| {
             format!(
                 "Could not write beside the executable. Move the tool to a writable folder and try again. ({e})"
             )
         })?;
         file.write_all(&executable).map_err(|e| e.to_string())?;
-        file.sync_all().map_err(|e| e.to_string())?;
+        file.sync_all().map_err(|e| e.to_string())
+    })();
+    if let Err(error) = write_staged {
+        let _ = fs::remove_file(&staged);
+        return Err(error);
     }
     #[cfg(unix)]
     {
@@ -702,7 +766,10 @@ pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), Str
     }
 
     let backup_folder = crate::layout::executable_backups_dir(&folder);
-    fs::create_dir_all(&backup_folder).map_err(|e| e.to_string())?;
+    if let Err(error) = fs::create_dir_all(&backup_folder) {
+        let _ = fs::remove_file(&staged);
+        return Err(error.to_string());
+    }
     let backup = backup_folder.join(
         target
             .file_name()
@@ -713,41 +780,59 @@ pub fn download_and_stage(progress: &mut dyn FnMut(u32, &str)) -> Result<(), Str
     // would keep the target locked while it tries to replace it.
     let helper = helper_path(&target);
     let _ = fs::remove_file(&helper);
-    fs::copy(&target, &helper).map_err(|e| {
+    if let Err(error) = fs::copy(&target, &helper) {
         let _ = fs::remove_file(&staged);
-        format!("Could not prepare the update helper: {e}")
-    })?;
+        return Err(format!("Could not prepare the update helper: {error}"));
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = fs::set_permissions(&helper, fs::Permissions::from_mode(0o755));
     }
 
-    // Record that the file check must run first after the restart
-    // and that a missing baseline belongs to this (old) build.
-    crate::update::write_pending_file_check(
-        &folder,
-        CURRENT_BUILD_ID,
-        &pending.build_id,
-    );
-    progress(96, "Restarting with the new executable...");
-    Command::new(&helper)
+    Ok(StagedExecutable {
+        staged,
+        target,
+        backup,
+        helper,
+        folder,
+        build_id: pending.build_id,
+    })
+}
+
+/// Launch the replacement helper for a staged executable. The
+/// caller exits the app right after this returns so the helper
+/// can replace the executable (with backup and rollback) and
+/// relaunch it. `write_file_check_marker` records the legacy
+/// pending-file-check marker, used only when the Base UI file
+/// check could not complete before this restart; in the normal
+/// combined flow the files are already installed and no marker
+/// is written.
+pub fn launch_helper(
+    staged: StagedExecutable,
+    write_file_check_marker: bool,
+) -> Result<(), String> {
+    if write_file_check_marker {
+        // Record that the file check must run after the restart
+        // and that a missing baseline belongs to this (old) build.
+        crate::update::write_pending_file_check(&staged.folder, CURRENT_BUILD_ID, &staged.build_id);
+    }
+    Command::new(&staged.helper)
         .arg("--apply-app-update")
-        .arg(&staged)
-        .arg(&target)
-        .arg(&backup)
+        .arg(&staged.staged)
+        .arg(&staged.target)
+        .arg(&staged.backup)
         .arg(std::process::id().to_string())
-        .current_dir(&folder)
+        .current_dir(&staged.folder)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| {
-            let _ = fs::remove_file(&staged);
-            let _ = fs::remove_file(&helper);
+            let _ = fs::remove_file(&staged.staged);
+            let _ = fs::remove_file(&staged.helper);
             format!("Could not start the update helper: {e}")
         })?;
-    progress(100, "Restarting...");
     Ok(())
 }
 
@@ -756,19 +841,18 @@ fn valid_helper_paths(staged: &Path, target: &Path, backup: &Path) -> bool {
         return false;
     };
     staged.parent() == Some(folder)
-        && staged
-            .file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with(".Cloud UI Recolour Tool.update-"))
+        && staged.file_name().is_some_and(|name| {
+            name.to_string_lossy()
+                .starts_with(".Cloud UI Recolour Tool.update-")
+        })
         && target
             .file_name()
             .is_some_and(|name| name.to_string_lossy().starts_with("Cloud UI Recolour Tool"))
-        && backup
-            .parent()
-            .is_some_and(|parent| {
-                crate::layout::executable_backup_parents(folder)
-                    .iter()
-                    .any(|accepted| accepted.as_path() == parent)
-            })
+        && backup.parent().is_some_and(|parent| {
+            crate::layout::executable_backup_parents(folder)
+                .iter()
+                .any(|accepted| accepted.as_path() == parent)
+        })
         && backup.file_name() == target.file_name()
 }
 
@@ -934,6 +1018,24 @@ mod tests {
     }
 
     #[test]
+    fn cowplant_check_reads_no_release_or_manifest() {
+        // The combined check still asks for an executable on the
+        // Cowplantcartel channel; it must answer "not available"
+        // before any release or manifest is read, so the combined
+        // prompt degenerates to files only.
+        let result = check_with_channel("cowplant", || {
+            panic!("Cowplant check must not fetch a release")
+        })
+        .expect("cowplant check");
+        assert!(!result.available);
+        assert_eq!(result.total_bytes, 0);
+        assert!(result.version.is_none());
+        let result = check_with_channel("", || panic!("unknown channel must not fetch a release"))
+            .expect("unknown channel check");
+        assert!(!result.available);
+    }
+
+    #[test]
     fn extracts_deflated_executable_and_rejects_traversal() {
         // Minimal deflated zip with one entry, like the workflow zips.
         let name = b"Cloud UI Recolour Tool/Cloud UI Recolour Tool.exe";
@@ -994,11 +1096,7 @@ mod tests {
         push16(&mut zip, 0);
 
         assert_eq!(
-            extract_zip_entry(
-                &zip,
-                "Cloud UI Recolour Tool/Cloud UI Recolour Tool.exe"
-            )
-            .unwrap(),
+            extract_zip_entry(&zip, "Cloud UI Recolour Tool/Cloud UI Recolour Tool.exe").unwrap(),
             data
         );
         assert!(validate_executable_entry("../Cloud UI Recolour Tool.exe").is_err());
