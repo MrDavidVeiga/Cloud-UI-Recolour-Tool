@@ -3057,4 +3057,32 @@
        inkscape:label="Selected - Duochrome 1: #171717 2: #7fad2d"
        style="stroke-width:1.329;filter:url(#filter36)"
        transform="matrix(0.19908415,0,0,0.19908415,-109.78443,-9.7444906)"
-       clip-path="url(#clipPath13)" /></g></svg>
+       clip-path="url(#clipPath13)" /></g><g transform="translate(167.7,172.24) scale(0.16)"><defs>
+    <!-- filter copied from ATLAS_HUDCareerPanel_00: hud-career-panel-raster-filter-ebebeb -->
+    <filter id="shift-days-icon-filter-ebebeb" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+      <feFlood flood-color="#ebebeb" flood-opacity="1" result="color"/>
+      <feComposite in="color" in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <g id="shift-days-of-work" inkscape:label="Shift days of work">
+    <rect x="0" y="0" width="196" height="72" rx="6" style="opacity:0.75;fill:#111111"/>
+    <!-- Button background: element rect1-8-1-7-2 copied as-is from ATLAS_HUDCareerPanel_00
+         (Edits layer, fill/stroke #444444 HUD Accent Dark), translated from atlas bbox (94.09,77.02,30.12x23.96) to (4,6) -->
+    <g transform="translate(-90.09,-71.02)">
+      <rect style="stroke-width:0.2;stroke-dasharray:none;stroke-opacity:0.170172" id="shift-days-button-bg" width="22.423126" height="30.247446" x="42.222191" y="117.2222" rx="3.7216058" ry="5.2656145" transform="matrix(1.3431397,0,0,0.79213615,37.380938,-15.817791)" fill="#444444" stroke="#444444"/>
+    </g>
+    <!-- Icon: image supplied by David (image__1.png, 310x240, glyph bbox 50,40 220x148, pixels #ebebeb), embedded as-is, glyph fitted to 24-wide icon area centred in button, tinted by #ebebeb filter (Main Font) so palette recolour applies -->
+    <image id="shift-days-button-icon" x="1.545" y="5.289" width="33.818" height="26.182" preserveAspectRatio="none" filter="url(#shift-days-icon-filter-ebebeb)" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATYAAADwCAMAAAC9pLiGAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAAADZQTFRFAAAA6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vroGcv7AAAABJ0Uk5TABDv/2Bwv1DfMK8oGI9Az4CftDkMOwAAAxVJREFUeJzt3Ntu00AUQNG0hYIAif//Ta4qd6kPHoGmTbwTl6Ra+2kUu83xytModq52Cl397wEuM2wpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbKkN2a4OXP3YboTNwpbClsKWwpbClsKWwpbClsKW2pDt5bL6NTl6s6y+bTfCZmFLYUthS2FLYUthS2FLYUthS23I9mpZzbZP2B4IWwpbClsKWwpbClsKWwpbCtuR3S6r68kbf32KEU4cthS2FLYUthS2FLYUthS2FLbUydleLKvfk6Njw3W3rMY26/ujf3tob5fVuLhPR/y/WdhS2FLYUthS2FLYUthS2FLYUidne72svk+OvllWXyZHxwV/OGKC68lr46axu8nR9WFLYUthS2FLYUthS2FLYUthS52c7Wby2rvJ232cnHcattkEo/HBjQ3X+q0cth22BycYYVsxwQjbiglG2FZMMMK2YoIRthUTjLCtmGCEbcUEowtiG6+NrdfnyXlPwTYaG671N41h22F7cIJZ2PZOMAvb3glmYds7wSxseyeYhW3vBLOw7Z1gFra9E8x6Yrbb/ads3OOPiR/KNuvngedh+ytsKWwpbClsKWwpbClsKWypDdmOGes0PX5xZ7q5wobtPmw7bA+GLYUthS2FLYUtdZFs75fVqR+lfrzxmMbsQZHRmd6ohQ3bfdh22P4JWwpbClsKWwpb6sLZxlcwh35hcZoOvY3rTB/6xoYthi2FLYUthS2FLYUthS31DNnO9AdksWGLYUthS2FLYUthS2FLYUs9Q7anCFsKWwpbClsKWwpbClsKWwpb6ii2cSHbAY6fkMK2ImwpbClsKWwpbClsqWfDJmwxbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsKWwpbClsqT8pNJUAdqDIsgAAAABJRU5ErkJggg=="/>
+    <text x="41" y="19" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#ebebeb">§146/hour</text>
+    <text x="41" y="36" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#ebebeb">2:00 PM - 7:00 PM</text>
+    <g font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#ebebeb">
+      <text x="41" y="58">M</text>
+      <text x="57" y="58">T</text>
+      <text x="73" y="58">W</text>
+      <text x="89" y="58">T</text>
+      <text x="105" y="58" opacity="0.5">F</text>
+      <text x="121" y="58" opacity="0.5">S</text>
+      <text x="137" y="58" opacity="0.5">S</text>
+    </g>
+  </g>
+</g></svg>
