@@ -404,6 +404,32 @@ export function contrastRatio(foreground, background) {
 // base but carry a near-white Main Font on dark surfaces; their
 // glyph/text states follow the Dark logic (hover white, pressed
 // inverse), decided by the font colour itself. Mirrors colours.rs.
+// The career panel title is Dark Accent, and the Runtime Palette
+// copies its colour to the shift-days weekday letters. When Dark
+// Accent nearly matches HUD Background 1 (Colourful: both #c398ff)
+// title and days vanish on the panel, so generation writes those
+// two title elements in Main Font instead and the preview mirrors
+// it. Only a near-identical collision triggers this: palettes that
+// are merely low-contrast but legible (David's Rose custom, 1.34:1)
+// keep their Dark Accent title. Mirrors colours.rs.
+export const CAREER_TITLE_MIN_CONTRAST = 1.25;
+
+export function careerTitleColour(colours) {
+  const darkAccent = colours["Dark Accent"];
+  const background = colours["HUD Background 1"];
+  const mainFont = colours["Main Font"];
+  if (contrastRatio(darkAccent, background) >= CAREER_TITLE_MIN_CONTRAST) {
+    return darkAccent;
+  }
+  if (contrastRatio(mainFont, background) >= CAREER_TITLE_MIN_CONTRAST) {
+    return mainFont;
+  }
+  return contrastRatio("#000000", background) >=
+    contrastRatio("#ffffff", background)
+    ? "#000000"
+    : "#ffffff";
+}
+
 export function isLightColour(hex) {
   return relativeLuminance(hex) > 0.35;
 }

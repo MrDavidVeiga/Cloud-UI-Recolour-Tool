@@ -122,6 +122,104 @@ fn is_light_colour(hex_color: &str) -> bool {
     0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4) > 0.35
 }
 
+
+/// Relative luminance of a hex colour (WCAG), mirroring
+/// relativeLuminance in colours.js.
+fn relative_luminance(hex_color: &str) -> f64 {
+    let h = hex_color.trim_start_matches('#');
+    if h.len() != 6 {
+        return 0.0;
+    }
+    let channel = |i: usize| {
+        let v = u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0) as f64 / 255.0;
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+}
+
+/// WCAG contrast ratio between two hex colours, mirroring
+/// contrastRatio in colours.js.
+pub fn contrast_ratio(foreground: &str, background: &str) -> f64 {
+    let a = relative_luminance(foreground);
+    let b = relative_luminance(background);
+    let (lighter, darker) = if a >= b { (a, b) } else { (b, a) };
+    (lighter + 0.05) / (darker + 0.05)
+}
+
+/// The career panel title is Dark Accent, and the Runtime Palette
+/// copies its colour to the shift-days weekday letters. When Dark
+/// Accent nearly matches HUD Background 1 (Colourful: both
+/// #c398ff) title and days vanish on the panel, so generation
+/// writes those two title elements in Main Font instead; the
+/// runtime then copies the legible title colour to the days with
+/// no DLL change. Only a near-identical collision triggers this:
+/// merely low-contrast but legible palettes (a Rose custom at
+/// 1.34:1) keep their Dark Accent title. If Main Font collides
+/// too, black or white wins by contrast. Mirrors colours.js.
+pub const CAREER_TITLE_MIN_CONTRAST: f64 = 1.25;
+
+pub fn career_title_colour(colours: &BTreeMap<String, String>) -> String {
+    let get = |key: &str| colours.get(key).cloned().unwrap_or_default();
+    let dark_accent = get("Dark Accent");
+    let background = get("HUD Background 1");
+    let main_font = get("Main Font");
+    if contrast_ratio(&dark_accent, &background) >= CAREER_TITLE_MIN_CONTRAST {
+        return dark_accent;
+    }
+    if contrast_ratio(&main_font, &background) >= CAREER_TITLE_MIN_CONTRAST {
+        return main_font;
+    }
+    if contrast_ratio("#000000", &background) >= contrast_ratio("#ffffff", &background) {
+        "#000000".to_string()
+    } else {
+        "#ffffff".to_string()
+    }
+}
+
+/// ControlIDs of the two career title Text elements in
+/// HUDCareerPanel%%+LAYO.layout: ActiveCareerPanel (mTitleText)
+/// and CareerPanel (mCurrentJobText), the elements the Runtime
+/// Palette reads for the weekday letter colour.
+const CAREER_TITLE_CONTROL_IDS: [&str; 2] = ["0x06525f03", "0x09190b14"];
+
+/// Rewrite only the two career title TextColor values in a
+/// recoloured HUDCareerPanel layout to `colour` (alpha byte kept).
+/// Every other Dark Accent element keeps the generic mapping.
+pub fn apply_career_title_colour(text: &str, colour: &str) -> String {
+    let rgb = colour.trim_start_matches('#').to_ascii_lowercase();
+    if rgb.len() != 6 {
+        return text.to_string();
+    }
+    let lower = text.to_ascii_lowercase();
+    let mut out = text.to_string();
+    // Rewrite from the last title backwards so earlier offsets in
+    // `lower` stay valid while `out` changes length-neutrally.
+    let mut starts: Vec<usize> = CAREER_TITLE_CONTROL_IDS
+        .iter()
+        .filter_map(|id| lower.find(&format!("value=\"{id}\"")))
+        .collect();
+    starts.sort_unstable_by(|a, b| b.cmp(a));
+    for start in starts {
+        let Some(prop_rel) = lower[start..].find("name=\"textcolor\"") else {
+            continue;
+        };
+        let prop = start + prop_rel;
+        let Some(value_rel) = lower[prop..].find("value=\"0x") else {
+            continue;
+        };
+        let value_start = prop + value_rel + "value=\"0x".len();
+        // value is 0xAARRGGBB: keep the alpha byte, replace RGB.
+        if value_start + 8 <= out.len() {
+            out.replace_range(value_start + 2..value_start + 8, &rgb);
+        }
+    }
+    out
+}
+
 /// One replacement: (source pattern, replacement, require non-digit after match).
 pub type Replacement = (String, String, bool);
 
@@ -3405,5 +3503,55 @@ mod tests {
         let mut dark = colours_for("Dark");
         dark.insert("Needs Bar Background".to_string(), "#123abc".to_string());
         assert_eq!(infer_preset(&dark), Some("Dark"));
+    }
+
+    #[test]
+    fn career_title_falls_back_only_on_near_identical_collision() {
+        // Colourful: Dark Accent == HUD Background 1 (#c398ff).
+        assert_eq!(
+            career_title_colour(&colours_for("Colourful")),
+            "#545354"
+        );
+        // Dark keeps the PrismUI green; Light keeps its Dark Accent.
+        assert_eq!(career_title_colour(&colours_for("Dark")), "#618422");
+        assert_eq!(career_title_colour(&colours_for("Light")), "#c398ff");
+        // A Rose custom at 1.34:1 is legible and stays Dark Accent.
+        let mut rose = colours_for("Colourful");
+        rose.insert("Dark Accent".to_string(), "#ec5d89".to_string());
+        rose.insert("HUD Background 1".to_string(), "#df90a9".to_string());
+        rose.insert("Main Font".to_string(), "#5a3542".to_string());
+        assert!(contrast_ratio("#ec5d89", "#df90a9") > CAREER_TITLE_MIN_CONTRAST);
+        assert_eq!(career_title_colour(&rose), "#ec5d89");
+        // A custom collision triggers; Main Font colliding too
+        // falls through to black/white by contrast.
+        let mut custom = colours_for("Dark");
+        custom.insert("Dark Accent".to_string(), "#123456".to_string());
+        custom.insert("HUD Background 1".to_string(), "#123456".to_string());
+        assert_eq!(career_title_colour(&custom), "#ebebeb");
+        custom.insert("Main Font".to_string(), "#123456".to_string());
+        assert_eq!(career_title_colour(&custom), "#ffffff");
+    }
+
+    #[test]
+    fn career_title_rewrite_touches_only_the_two_titles() {
+        let layout = concat!(
+            "<prop name=\"ControlID\" value=\"0x09190b14\" />",
+            "<prop name=\"TextColor\" value=\"0xffc398ff\" />",
+            "<prop name=\"GlowColor\" value=\"0xffc398ff\" />",
+            "<prop name=\"ControlID\" value=\"0x06525f03\" />",
+            "<prop name=\"TextColor\" value=\"0x80c398ff\" />",
+            "<prop name=\"TextColor\" value=\"0xffc398ff\" />"
+        );
+        assert_eq!(
+            apply_career_title_colour(layout, "#545354"),
+            concat!(
+                "<prop name=\"ControlID\" value=\"0x09190b14\" />",
+                "<prop name=\"TextColor\" value=\"0xff545354\" />",
+                "<prop name=\"GlowColor\" value=\"0xffc398ff\" />",
+                "<prop name=\"ControlID\" value=\"0x06525f03\" />",
+                "<prop name=\"TextColor\" value=\"0x80545354\" />",
+                "<prop name=\"TextColor\" value=\"0xffc398ff\" />"
+            )
+        );
     }
 }
