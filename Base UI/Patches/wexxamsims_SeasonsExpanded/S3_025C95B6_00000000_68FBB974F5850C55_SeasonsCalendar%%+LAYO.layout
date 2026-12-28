@@ -45,8 +45,8 @@
               <prop name="Bottom" propid="4" type="float" value="0.333333343" />
             </struct>
           </prop>
-          <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="2" />
-          <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1.33333,1.33333" />
+          <prop name="GlowType" propid="0x0f3c0010" type="uint32" value="0" />
+          <prop name="GlowScale" propid="0x0f3c0012" type="pointf" value="1,1" />
           <prop name="GlowColor" propid="0x0f3c0013" type="uint32" value="0xffffffff" />
         </object>
       </prop>
