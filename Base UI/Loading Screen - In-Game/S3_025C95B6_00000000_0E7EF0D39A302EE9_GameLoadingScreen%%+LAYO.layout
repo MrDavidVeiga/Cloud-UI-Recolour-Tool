@@ -35,7 +35,7 @@
         <prop name="FillDrawable" propid="0xeec1b007" type="object">
           <object cls="StdDrawable" clsid="0xb03c196f">
             <prop name="Image" propid="0x0f3ac75e" type="image" count="8">
-              <value type="image" key="" />
+              <value type="image" key="2f7d0004:00000000:746bc3b0b07111c6" />
               <value type="image" key="" />
               <value type="image" key="" />
               <value type="image" key="" />
@@ -52,7 +52,7 @@
               <value type="image" key="" />
               <value type="image" key="" />
               <value type="image" key="" />
-              <value type="image" key="2f7d0004:00000000:746bc3b0b07111c6" />
+              <value type="image" key="" />
             </prop>
             <prop name="HitMask" propid="0x0f3c000d" type="hitmask" />
             <prop name="ScaleType" propid="0xef3c000a" type="uint32" value="2" />
