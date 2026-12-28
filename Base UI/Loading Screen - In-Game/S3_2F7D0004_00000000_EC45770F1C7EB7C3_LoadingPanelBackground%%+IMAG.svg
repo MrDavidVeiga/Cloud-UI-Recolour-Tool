@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect x="9" y="9" width="494" height="494" rx="18" ry="18" fill="#111111"/>
+  <rect x="8" y="4" width="483" height="265" rx="26" ry="26" fill="#111111"/>
 </svg>
