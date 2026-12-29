@@ -32,6 +32,7 @@ Compared to v1.0.0 (the Python/tkinter version). No function from v1.0.0 was rem
 
 ### Base UI
 
+- Arro CleanMainMenu patch: the New Game button is back to the PrismUI Green Dark original position, aligned with the saves strip, so clicking it no longer changes its size or place, and the Add New Game glow now follows Main Accent (`#7fad2d` source) instead of fixed blue, recoloured per preset. Everything else in the patch is unchanged.
 - The in-game loading panel background now follows David_Mtv/VeigaSims' PrismUI Green Dark positioning exactly: the panel shape is centred on the panel (not the image canvas) at the package's own position and size for the Game, New Game and Travel loading screens, and the Game layout draws it as the panel image again. Content, bar and the startup/AppLoadingScreen are unchanged.
 - The in-game loading bar (Game, New Game and Travel) now centres on the screen like the panel: the bar container and background moved 1.5 units right in all three layouts, correcting the remaining ~1.5 px left offset measured at 2560x1440 after the earlier 5-unit alignment. Panel, content positions, bar design and colours are unchanged; the startup/AppLoadingScreen bar was already centred and is untouched.
 - In `ATLAS_InGameWall_00`, the `Original Image` raster now shows only the white close (X) glyph: it is clipped to the glyph's exact bounds (678,608, 13x15) and visible, with the full original raster kept underneath the clip. Every other element, layer and filter is unchanged.
