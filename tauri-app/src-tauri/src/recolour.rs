@@ -1553,7 +1553,7 @@ fn run_recolour_inner(
         for (folder_name, folder_processing, folder_output) in &patch_folders {
             check_cancel(cancel)?;
             log(&format!("- Generate patch .package for: {folder_name}"));
-            let mut resource_data = read_resources(folder_processing);
+            let resource_data = read_resources(folder_processing);
             let patch_resource_count = resource_data.len();
             let output_package_name = format!(
                 "addon_{}_{}.package",
