@@ -7,7 +7,6 @@ use crate::colours::{
 };
 use crate::dbpf::{create_dbpf_package, read_resources, Resource};
 use crate::runtime_palette::runtime_palette_resources;
-use crate::seasons_runtime::seasons_runtime_resources;
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -1556,27 +1555,6 @@ fn run_recolour_inner(
             log(&format!("- Generate patch .package for: {folder_name}"));
             let mut resource_data = read_resources(folder_processing);
             let patch_resource_count = resource_data.len();
-            // The Seasons runtime script belongs only in the
-            // Seasons Expanded addon: it recolours that mod's
-            // calendar button per state and is useless (and a
-            // needless script load) in every other package.
-            if folder_name == "wexxamsims_SeasonsExpanded" {
-                for resource in seasons_runtime_resources() {
-                    if resource_data.iter().any(|existing| {
-                        existing.type_id == resource.type_id
-                            && existing.group_id == resource.group_id
-                            && existing.instance_id == resource.instance_id
-                    }) {
-                        log(&format!(
-                            "- Seasons Runtime resource {} already present; keeping the existing one",
-                            resource.name
-                        ));
-                    } else {
-                        resource_data.push(resource);
-                    }
-                }
-                log("- Seasons Runtime included in the Seasons Expanded addon package");
-            }
             let output_package_name = format!(
                 "addon_{}_{}.package",
                 ui_name.replace(' ', ""),
