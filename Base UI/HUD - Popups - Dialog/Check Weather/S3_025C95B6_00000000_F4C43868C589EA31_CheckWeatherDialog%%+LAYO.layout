@@ -655,7 +655,7 @@
         <prop name="Area" propid="0xeec1b005" type="rectf" value="32,36,760,65" />
         <prop name="Caption" propid="0xeec1b00a" type="string" value="Sunset Valley Weather Forecast" />
         <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x007f7f7f" />
-        <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
+        <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xff618422" />
         <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0x062eae07" />
         <prop name="SoundGroup" propid="0xeec1b010" type="uint32" value="1" />
         <prop name="TextBorder" propid="0x6f43fcce" type="struct">
@@ -666,7 +666,7 @@
             <prop name="Bottom" propid="4" type="float" value="0" />
           </struct>
         </prop>
-        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xff618422" />
+        <prop name="TextColor" propid="0x6f43fccd" type="uint32" value="0xfffffffe" />
         <prop name="HorizontalAlign" propid="0x6f43fccf" type="uint32" value="1" />
         <prop name="VerticalAlign" propid="0x6f43fcd0" type="uint32" value="1" />
         <prop name="WordWrap" propid="0x6f43fcd1" type="uint32" value="4" />
