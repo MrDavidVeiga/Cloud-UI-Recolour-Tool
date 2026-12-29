@@ -4079,7 +4079,7 @@
                 <prop name="Autoloop" propid="0x4f2b0006" type="bool" value="False" />
                 <prop name="LoopType" propid="0x4f2b0007" type="uint32" value="0" />
                 <prop name="Color1" propid="0xa03be100" type="uint32" value="0x00000000" />
-                <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3accedff" />
+                <prop name="Color2" propid="0xa03be101" type="uint32" value="0x3a7fad2d" />
               </object>
             </prop>
             <prop name="Children" propid="0xeec1b00b" type="object" count="1">
@@ -4490,7 +4490,7 @@
                 <prop name="WindowFlags" propid="0xeec1b000" type="uint32" value="0x0000200a" />
                 <prop name="ControlID" propid="0xeec1b001" type="uint32" value="0xd6da8d04" />
                 <prop name="CommandID" propid="0xeec1b002" type="uint32" value="0" />
-                <prop name="Area" propid="0xeec1b005" type="rectf" value="547,15,617,85" />
+                <prop name="Area" propid="0xeec1b005" type="rectf" value="479,-5,549,65" />
                 <prop name="FillColor" propid="0xeec1b006" type="uint32" value="0x00000000" />
                 <prop name="ShadeColor" propid="0xeec1b004" type="uint32" value="0xffffffff" />
                 <prop name="TextFont" propid="0xeec1b00e" type="uint32" value="0" />
@@ -5390,14 +5390,14 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.9" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xffebebeb</value>
-                              <value>0xff444444</value>
-                              <value>0xff7fad2d</value>
-                              <value>0xff9acd3f</value>
-                              <value>0xff9acd3f</value>
-                              <value>0xff444444</value>
-                              <value>0xff7fad2d</value>
-                              <value>0xff9acd3f</value>
+                              <value>0xff545354</value>
+                              <value>0xff7a89a2</value>
+                              <value>0xff545354</value>
+                              <value>0xffffffff</value>
+                              <value>0xffffffff</value>
+                              <value>0xff3c4355</value>
+                              <value>0xffffffff</value>
+                              <value>0xffffffff</value>
                             </prop>
                           </object>
                           <value type="object" />
@@ -5607,14 +5607,14 @@
                             <prop name="ImageDrawableFlags" propid="0x4f3c4a27" type="uint32" value="0x00000003" />
                             <prop name="Scale" propid="0x4f3c4a2a" type="float" value="0.85" />
                             <prop name="StateColors" propid="0x4f3c4a2b" type="uint32" count="8">
-                              <value>0xffebebeb</value>
-                              <value>0xff444444</value>
-                              <value>0xff7fad2d</value>
-                              <value>0xff9acd3f</value>
-                              <value>0xff9acd3f</value>
-                              <value>0xff444444</value>
-                              <value>0xff7fad2d</value>
-                              <value>0xff9acd3f</value>
+                              <value>0xff545354</value>
+                              <value>0xff7a89a2</value>
+                              <value>0xff545354</value>
+                              <value>0xffffffff</value>
+                              <value>0xffffffff</value>
+                              <value>0xff3c4355</value>
+                              <value>0xffffffff</value>
+                              <value>0xffffffff</value>
                             </prop>
                           </object>
                           <value type="object" />
