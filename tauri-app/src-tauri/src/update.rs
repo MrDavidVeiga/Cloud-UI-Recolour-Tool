@@ -162,6 +162,7 @@ struct PendingUpdate {
     baseline_before_apply: BTreeMap<String, String>,
     baseline_after_apply: BTreeMap<String, String>,
     recovery_decided: bool,
+    missing_recovery_decided: bool,
     /// Branch head the check saw; downloads are pinned to it so a
     /// branch move between check and accept cannot fail verification.
     commit: String,
@@ -862,6 +863,7 @@ struct Baseline {
     files: BTreeMap<String, String>,
     version: u64,
     recovery_decided: bool,
+    missing_recovery_decided: bool,
 }
 
 fn parse_baseline(text: &str) -> Option<Baseline> {
@@ -882,6 +884,10 @@ fn parse_baseline(text: &str) -> Option<Baseline> {
             .get("recovery_decided")
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
+        missing_recovery_decided: json
+            .get("missing_recovery_decided")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
     })
 }
 
@@ -889,10 +895,16 @@ fn load_baseline(base: &Path) -> Option<Baseline> {
     parse_baseline(&fs::read_to_string(baseline_path(base)).ok()?)
 }
 
-fn save_baseline(base: &Path, baseline: &BTreeMap<String, String>, recovery_decided: bool) {
+fn save_baseline(
+    base: &Path,
+    baseline: &BTreeMap<String, String>,
+    recovery_decided: bool,
+    missing_recovery_decided: bool,
+) {
     let json = serde_json::json!({
         "version": 2,
         "recovery_decided": recovery_decided,
+        "missing_recovery_decided": missing_recovery_decided,
         "files": baseline,
     });
     let target = crate::layout::baseline_file_for_write(base);
@@ -1004,6 +1016,45 @@ fn plan_updates(
     (changed, next_baseline)
 }
 
+/// Online wall files restored after one build removed them along
+/// with the Blog dialog. Updating from that build installs these
+/// with the old executable, whose removed-files cleanup then
+/// deletes the just-installed copies while the baseline already
+/// records them as synced, so the normal planning would treat
+/// them as a local deletion and never offer them again.
+const RESTORED_WALL_FILES: &[&str] = &[
+    "Base UI/HUD - Online/S3_025C95B6_00000000_8C36994015F03BAE_ShareToSocialNetworkDialog%%+LAYO.layout",
+    "Base UI/HUD - Online/S3_025C95B6_00000000_5291CAC367205FA3_CommentPostItem%%+LAYO.layout",
+    "Base UI/HUD - Online/S3_025C95B6_00000000_B739C031EF18ABF2_PostThreadItem%%+LAYO.layout",
+    "Base UI/HUD - Online/S3_025C95B6_00000000_E49587E62514842A_InGameWall%%+LAYO.layout",
+    "Base UI/HUD - Online/S3_2F7D0004_00000000_CC1282A4BAD01619_ATLAS_ShareToSocialNetworkDialog_00%%+IMAG.svg",
+    "Base UI/HUD - Online/S3_2F7D0004_00000000_C9614C76E0724F42_ATLAS_CommentPostItem_00%%+IMAG.svg",
+    "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843D_ATLAS_PostThreadItem_00%%+IMAG.svg",
+    "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843C_ATLAS_PostThreadItem_01%%+IMAG.svg",
+    "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843F_ATLAS_PostThreadItem_02%%+IMAG.svg",
+    "Base UI/HUD - Online/S3_2F7D0004_00000000_B113925B6945C07D_ATLAS_InGameWall_00%%+IMAG.svg",
+];
+
+/// Restored wall files the baseline records as synced but that
+/// are absent locally: offer them once for recovery. A copy that
+/// is present with different content is a local edit and is
+/// never offered here, so it stays untouched.
+fn missing_restored_files(
+    remote: &[RemoteFile],
+    local: &HashMap<String, Vec<String>>,
+    baseline: &BTreeMap<String, String>,
+) -> Vec<RemoteFile> {
+    remote
+        .iter()
+        .filter(|file| {
+            RESTORED_WALL_FILES.contains(&file.path.as_str())
+                && baseline.get(&file.path) == Some(&file.sha)
+                && !local.contains_key(&file.path)
+        })
+        .cloned()
+        .collect()
+}
+
 /// Full check planning: genuine GitHub-newer files plus the
 /// one-time recovery offers. Returns the files to offer, the
 /// baseline to record once the prompt has been shown, and whether
@@ -1020,8 +1071,9 @@ fn plan_check(
     baseline: &BTreeMap<String, String>,
     stored_version: u64,
     recovery_decided: bool,
+    missing_recovery_decided: bool,
     unknown_provenance: bool,
-) -> (Vec<RemoteFile>, BTreeMap<String, String>, bool) {
+) -> (Vec<RemoteFile>, BTreeMap<String, String>, bool, bool) {
     let (mut changed, mut next_baseline) = plan_updates(remote.clone(), local, baseline);
     let mut recovery_decided = recovery_decided;
     if unknown_provenance {
@@ -1045,7 +1097,29 @@ fn plan_check(
         }
         recovery_decided = true;
     }
-    (changed, next_baseline, recovery_decided)
+    let mut missing_recovery_decided = missing_recovery_decided;
+    if !missing_recovery_decided {
+        // One-time recovery of the restored wall files an older
+        // executable's cleanup may have deleted after installing
+        // them (see RESTORED_WALL_FILES). Recording the decision
+        // either way means declining, or a later deliberate
+        // deletion, never re-prompts; a present edited copy is
+        // not offered and stays as it is.
+        let already: Vec<String> = changed.iter().map(|f| f.path.clone()).collect();
+        for file in missing_restored_files(&remote, local, baseline) {
+            next_baseline.insert(file.path.clone(), file.sha.clone());
+            if !already.contains(&file.path) {
+                changed.push(file);
+            }
+        }
+        missing_recovery_decided = true;
+    }
+    (
+        changed,
+        next_baseline,
+        recovery_decided,
+        missing_recovery_decided,
+    )
 }
 
 /// Compare the baseline with GitHub and remember what is genuinely
@@ -1059,6 +1133,10 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
     let stored = load_baseline(base);
     let stored_version = stored.as_ref().map(|b| b.version).unwrap_or(2);
     let recovery_decided = stored.as_ref().map(|b| b.recovery_decided).unwrap_or(false);
+    let missing_recovery_decided = stored
+        .as_ref()
+        .map(|b| b.missing_recovery_decided)
+        .unwrap_or(false);
     let mut unknown_provenance = false;
     let baseline = match stored {
         Some(baseline) => baseline.files,
@@ -1095,12 +1173,13 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
             }
         },
     };
-    let (changed, next_baseline, recovery_decided) = plan_check(
+    let (changed, next_baseline, recovery_decided, missing_recovery_decided) = plan_check(
         remote,
         &local,
         &baseline,
         stored_version,
         recovery_decided,
+        missing_recovery_decided,
         unknown_provenance,
     );
     // Nothing is recorded yet: the frontend acknowledges once the
@@ -1121,6 +1200,7 @@ pub fn check(base: &Path) -> Result<UpdateCheck, String> {
             baseline_before_apply: next_baseline,
             baseline_after_apply,
             recovery_decided,
+            missing_recovery_decided,
             commit,
         });
     }
@@ -1146,11 +1226,12 @@ pub fn acknowledge_check(base: &Path, shown: bool) {
             (
                 pending.baseline_before_apply.clone(),
                 pending.recovery_decided,
+                pending.missing_recovery_decided,
             )
         })
     });
-    if let Some((baseline, recovery_decided)) = recorded {
-        save_baseline(base, &baseline, recovery_decided);
+    if let Some((baseline, recovery_decided, missing_recovery_decided)) = recorded {
+        save_baseline(base, &baseline, recovery_decided, missing_recovery_decided);
         clear_pending_file_check(base);
         // Files removed from the repository are cleaned up during
         // file installation, but that runs with the previous
@@ -1286,11 +1367,9 @@ fn cleanup_stray_root_license(
 /// Base UI files removed from the repository: duplicates that
 /// shipped twice (an identical tooltip layout in two folders, and
 /// a truncated fall-holiday icon whose filename has a stray space
-/// before the extension) and the University Life Blog app screens
-/// (BlogAppDialog, ShareToSocialNetworkDialog, CommentPostItem,
-/// PostThreadItem and InGameWall layouts with their atlases; five
-/// of them shipped with a second blob variant on another branch,
-/// listed too). The file updater only
+/// before the extension) and the University Life Blog app dialog
+/// (BlogAppDialog only; the online wall screens stay). The file
+/// updater only
 /// downloads what GitHub carries, so without this cleanup existing
 /// installs would keep generating both copies. Each entry is the
 /// repository path plus the blob SHA of the shipped copy; only that
@@ -1308,66 +1387,6 @@ const REMOVED_DUPLICATE_FILES: &[(&str, &str)] = &[
     (
         "Base UI/HUD - Online/S3_025C95B6_00000000_DB9911454298E0D6_BlogAppDialog%%+LAYO.layout",
         "49f93a17119e6e6239bbd2277368b1561bfa3694",
-    ),
-    (
-        "Base UI/HUD - Online/S3_025C95B6_00000000_8C36994015F03BAE_ShareToSocialNetworkDialog%%+LAYO.layout",
-        "755684bf492606d03e0501220acf1f974d9e0fd5",
-    ),
-    (
-        "Base UI/HUD - Online/S3_025C95B6_00000000_5291CAC367205FA3_CommentPostItem%%+LAYO.layout",
-        "0528888b2677ebd5672306b3f18e98a2e0872a23",
-    ),
-    (
-        "Base UI/HUD - Online/S3_025C95B6_00000000_B739C031EF18ABF2_PostThreadItem%%+LAYO.layout",
-        "245c548f7248aec81524a769c4e0ca445046d7d5",
-    ),
-    (
-        "Base UI/HUD - Online/S3_025C95B6_00000000_E49587E62514842A_InGameWall%%+LAYO.layout",
-        "454e0075ba979276d3a91322bf6b4923e00c5736",
-    ),
-    (
-        "Base UI/HUD - Online/S3_025C95B6_00000000_E49587E62514842A_InGameWall%%+LAYO.layout",
-        "b4ddf6d52c1b39fa2c50ca37f5095c65ebc265c5",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_CC1282A4BAD01619_ATLAS_ShareToSocialNetworkDialog_00%%+IMAG.svg",
-        "29c2a6438fb4dbad2ede9fba18c25deb83c84ae8",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_C9614C76E0724F42_ATLAS_CommentPostItem_00%%+IMAG.svg",
-        "60926ee8fc518d45dcb8280ec9121e6cff764a09",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_C9614C76E0724F42_ATLAS_CommentPostItem_00%%+IMAG.svg",
-        "c320149b9eb796a1a389d81f8cdd96acd3765892",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843D_ATLAS_PostThreadItem_00%%+IMAG.svg",
-        "2d34a77f6d86b255021a453827d8d9512ee3fdce",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843D_ATLAS_PostThreadItem_00%%+IMAG.svg",
-        "be6d17bc9bf7b3c9cffcb0a2578475652cf5f834",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843C_ATLAS_PostThreadItem_01%%+IMAG.svg",
-        "250ab327cf3d8dc26b9c9dec2b41230982afdabc",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843F_ATLAS_PostThreadItem_02%%+IMAG.svg",
-        "53a0f793e53b9561e329104d11c1042ec881fc92",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843F_ATLAS_PostThreadItem_02%%+IMAG.svg",
-        "19ac08f9d1db2a545c29e53aaa9fadcb71d7be3d",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_B113925B6945C07D_ATLAS_InGameWall_00%%+IMAG.svg",
-        "924a248787641836aa0d835db874969a5613002f",
-    ),
-    (
-        "Base UI/HUD - Online/S3_2F7D0004_00000000_B113925B6945C07D_ATLAS_InGameWall_00%%+IMAG.svg",
-        "3c3d5a57280bff54aa21b61ea4a16ce8b90a7a37",
     ),
 ];
 
@@ -1578,6 +1597,7 @@ pub fn install_staged_files(base: &Path, staged: StagedFiles) -> Result<usize, S
         base,
         &pending.baseline_after_apply,
         pending.recovery_decided,
+        pending.missing_recovery_decided,
     );
     Ok(installed)
 }
@@ -1821,7 +1841,7 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let (changed, next, decided) = plan_check(
+        let (changed, next, decided, _) = plan_check(
             vec![
                 remote("Base UI/poisoned.svg", "new"),
                 remote("Base UI/genuine.svg", "newer"),
@@ -1830,6 +1850,7 @@ mod tests {
             &baseline,
             1,
             false,
+            true,
             false,
         );
         assert_eq!(changed.len(), 2);
@@ -1861,7 +1882,7 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let (changed, next, decided) = plan_check(
+        let (changed, next, decided, _) = plan_check(
             vec![
                 remote("Base UI/atlas.svg", "remote"),
                 remote("UI_Preview.svg", "same"),
@@ -1870,6 +1891,7 @@ mod tests {
             &baseline,
             2,
             false,
+            true,
             true,
         );
         assert_eq!(changed.len(), 1);
@@ -2299,7 +2321,8 @@ mod tests {
                 "veiga-only-sha".to_string(),
             ),
         ]);
-        let (changed, next_baseline, _) = plan_check(remote, &local, &baseline, 2, true, false);
+        let (changed, next_baseline, _, _) =
+            plan_check(remote, &local, &baseline, 2, true, true, false);
         let offered: Vec<(&str, &str)> = changed
             .iter()
             .map(|file| (file.path.as_str(), file.sha.as_str()))
@@ -2332,6 +2355,56 @@ mod tests {
                 .map(String::as_str),
             Some("veiga-only-sha")
         );
+    }
+
+    #[test]
+    fn missing_restored_wall_files_are_offered_once() {
+        // Baseline records the restored files as synced (the old
+        // executable installed them, advanced the baseline, then
+        // its cleanup deleted them): absent copies are offered
+        // for recovery, a present edited copy is preserved, and
+        // an absent file outside the restored set stays a silent
+        // local deletion.
+        let restored = RESTORED_WALL_FILES[0];
+        let edited = RESTORED_WALL_FILES[1];
+        let baseline: BTreeMap<String, String> = [
+            (restored.to_string(), "synced".to_string()),
+            (edited.to_string(), "synced".to_string()),
+            ("Base UI/deleted.svg".to_string(), "synced".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        let local: HashMap<String, Vec<String>> =
+            [(edited.to_string(), vec!["edited".to_string()])]
+                .into_iter()
+                .collect();
+        let remote = vec![
+            remote(restored, "synced"),
+            remote(edited, "synced"),
+            remote("Base UI/deleted.svg", "synced"),
+        ];
+        let (changed, next, _, missing_decided) =
+            plan_check(remote.clone(), &local, &baseline, 2, true, false, false);
+        assert_eq!(changed.len(), 1);
+        assert_eq!(changed[0].path, restored);
+        assert!(missing_decided);
+        assert_eq!(next.get(restored).map(String::as_str), Some("synced"));
+        // Decision recorded: declining (or deleting later) never
+        // re-prompts for the still-absent copy.
+        let (changed, _, _, _) = plan_check(remote, &local, &baseline, 2, true, true, false);
+        assert!(changed.is_empty());
+    }
+
+    #[test]
+    fn missing_recovery_decision_roundtrips_in_baseline() {
+        let text = r#"{"version":2,"recovery_decided":true,"missing_recovery_decided":true,"files":{"UI_Preview.svg":"abc"}}"#;
+        let baseline = parse_baseline(text).expect("valid baseline");
+        assert!(baseline.missing_recovery_decided);
+        // Baselines written before the flag existed default to
+        // undecided, so the one-time recovery still runs.
+        let text = r#"{"version":2,"recovery_decided":true,"files":{"UI_Preview.svg":"abc"}}"#;
+        let baseline = parse_baseline(text).expect("valid baseline");
+        assert!(!baseline.missing_recovery_decided);
     }
 
     #[test]
