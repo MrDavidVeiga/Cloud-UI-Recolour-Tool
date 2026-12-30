@@ -207,7 +207,7 @@
        id="rect1"
        width="482.4502"
        height="358.38263"
-       x="3.0734043"
+       x="8.27490"
        y="6.1422448"
        ry="22.309996"
        inkscape:label="MAIN" />
@@ -220,7 +220,7 @@
        y="1047.0474"
        ry="14.192348"
        inkscape:label="Saves box"
-       transform="matrix(0.19165743,0,0,0.4386231,92.877257,-370.74792)"
+       transform="matrix(0.19165743,0,0,0.4386231,97.747257,-370.74792)"
        rx="35.776939" />
     <rect
        style="display:inline;fill:#171717;filter:url(#filter2-4)"
@@ -231,7 +231,7 @@
        y="1047.0474"
        ry="14.192348"
        inkscape:label="Saves box"
-       transform="matrix(0.19165743,0,0,0.4386231,262.50055,-371.09776)"
+       transform="matrix(0.19165743,0,0,0.4386231,267.37055,-371.09776)"
        rx="35.776939" />
   </g>
 </svg>
