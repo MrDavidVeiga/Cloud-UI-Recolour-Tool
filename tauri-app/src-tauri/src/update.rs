@@ -1152,6 +1152,19 @@ pub fn acknowledge_check(base: &Path, shown: bool) {
     if let Some((baseline, recovery_decided)) = recorded {
         save_baseline(base, &baseline, recovery_decided);
         clear_pending_file_check(base);
+        // Files removed from the repository are cleaned up during
+        // file installation, but that runs with the previous
+        // executable's list before the swap, so a copy removed by
+        // this build would survive the restart. Clean up again on
+        // the first acknowledged check of the new executable, even
+        // with nothing pending: only the exact shipped copies (or
+        // the baseline copy) are backed up and removed, an edited
+        // copy stays.
+        cleanup_removed_duplicates(
+            base,
+            &crate::layout::file_backups_dir(base),
+            &baseline,
+        );
     }
 }
 
@@ -1270,10 +1283,14 @@ fn cleanup_stray_root_license(
     backup_and_remove_stray(backup_root, "LICENSE", &root_copy, "root-copy");
 }
 
-/// Duplicate Base UI files removed from the repository: the same
-/// resource shipped twice (an identical tooltip layout in two
-/// folders, and a truncated fall-holiday icon whose filename has a
-/// stray space before the extension). The file updater only
+/// Base UI files removed from the repository: duplicates that
+/// shipped twice (an identical tooltip layout in two folders, and
+/// a truncated fall-holiday icon whose filename has a stray space
+/// before the extension) and the University Life Blog app screens
+/// (BlogAppDialog, ShareToSocialNetworkDialog, CommentPostItem,
+/// PostThreadItem and InGameWall layouts with their atlases; five
+/// of them shipped with a second blob variant on another branch,
+/// listed too). The file updater only
 /// downloads what GitHub carries, so without this cleanup existing
 /// installs would keep generating both copies. Each entry is the
 /// repository path plus the blob SHA of the shipped copy; only that
@@ -1287,6 +1304,70 @@ const REMOVED_DUPLICATE_FILES: &[(&str, &str)] = &[
     (
         "Base UI/HUD - Live Mode/Navigation Panel/S3_2F7D0004_78000000_6BC162224DACDDDE_glb_i_fallholiday%%+IMAG .svg",
         "7c51396e5dfb5f569ce7757128874b88659d6590",
+    ),
+    (
+        "Base UI/HUD - Online/S3_025C95B6_00000000_DB9911454298E0D6_BlogAppDialog%%+LAYO.layout",
+        "49f93a17119e6e6239bbd2277368b1561bfa3694",
+    ),
+    (
+        "Base UI/HUD - Online/S3_025C95B6_00000000_8C36994015F03BAE_ShareToSocialNetworkDialog%%+LAYO.layout",
+        "755684bf492606d03e0501220acf1f974d9e0fd5",
+    ),
+    (
+        "Base UI/HUD - Online/S3_025C95B6_00000000_5291CAC367205FA3_CommentPostItem%%+LAYO.layout",
+        "0528888b2677ebd5672306b3f18e98a2e0872a23",
+    ),
+    (
+        "Base UI/HUD - Online/S3_025C95B6_00000000_B739C031EF18ABF2_PostThreadItem%%+LAYO.layout",
+        "245c548f7248aec81524a769c4e0ca445046d7d5",
+    ),
+    (
+        "Base UI/HUD - Online/S3_025C95B6_00000000_E49587E62514842A_InGameWall%%+LAYO.layout",
+        "454e0075ba979276d3a91322bf6b4923e00c5736",
+    ),
+    (
+        "Base UI/HUD - Online/S3_025C95B6_00000000_E49587E62514842A_InGameWall%%+LAYO.layout",
+        "b4ddf6d52c1b39fa2c50ca37f5095c65ebc265c5",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_CC1282A4BAD01619_ATLAS_ShareToSocialNetworkDialog_00%%+IMAG.svg",
+        "29c2a6438fb4dbad2ede9fba18c25deb83c84ae8",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_C9614C76E0724F42_ATLAS_CommentPostItem_00%%+IMAG.svg",
+        "60926ee8fc518d45dcb8280ec9121e6cff764a09",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_C9614C76E0724F42_ATLAS_CommentPostItem_00%%+IMAG.svg",
+        "c320149b9eb796a1a389d81f8cdd96acd3765892",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843D_ATLAS_PostThreadItem_00%%+IMAG.svg",
+        "2d34a77f6d86b255021a453827d8d9512ee3fdce",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843D_ATLAS_PostThreadItem_00%%+IMAG.svg",
+        "be6d17bc9bf7b3c9cffcb0a2578475652cf5f834",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843C_ATLAS_PostThreadItem_01%%+IMAG.svg",
+        "250ab327cf3d8dc26b9c9dec2b41230982afdabc",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843F_ATLAS_PostThreadItem_02%%+IMAG.svg",
+        "53a0f793e53b9561e329104d11c1042ec881fc92",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_05133C697A2A843F_ATLAS_PostThreadItem_02%%+IMAG.svg",
+        "19ac08f9d1db2a545c29e53aaa9fadcb71d7be3d",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_B113925B6945C07D_ATLAS_InGameWall_00%%+IMAG.svg",
+        "924a248787641836aa0d835db874969a5613002f",
+    ),
+    (
+        "Base UI/HUD - Online/S3_2F7D0004_00000000_B113925B6945C07D_ATLAS_InGameWall_00%%+IMAG.svg",
+        "3c3d5a57280bff54aa21b61ea4a16ce8b90a7a37",
     ),
 ];
 
