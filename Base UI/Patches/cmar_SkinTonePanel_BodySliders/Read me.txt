@@ -1,0 +1,3 @@
+All credit goes to CmarNYC for this mod! This patch updates the Skin Tone Panel Body Sliders variant CASBasics layout colours to match Cloud UI. cmar_SkinTonePanel_BodySliders1.38.package was used to create this patch.
+
+The original mod is required for this patch to work. Place this patch in Overrides and the original mod in Packages. Use only one Skin Tone Panel variant patch at a time.
